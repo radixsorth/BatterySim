@@ -98,6 +98,11 @@ struct SolutionWindow: UI::Window
 			printf("Chyba %s\n", ex);
 			running = false;
 		}
+		catch(...)
+		{
+			printf("Neznama chyba\n");
+			running = false;
+		}
 		glutPostRedisplay();	//Redraw
 	}
 
@@ -116,12 +121,6 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		addElem(new ConcentrationView(&sol));
-		/*concentrationPlot = new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f);
-		concentrationPlot->set(sol.xsL, sol.ce, 0, L, 0, 1300, "Celectrolyte")->addXLines(xB,xC);
-		addElem(concentrationPlot);
-
-		addElem((new UI::MousePlot(0.1f, 0.1f, 0.35f, 0.4f))->set(sol.xs1, sol.csR1, xA, xB, 0, csmax1, "Csurf1"));
-		addElem((new UI::MousePlot(0.55f, 0.1f, 0.35f, 0.4f))->set(sol.xs3, sol.csR3, xC, xD, 0, csmax1, "Csurf3"));*/
 	}
 
 	void switchToPotentials()
@@ -191,7 +190,7 @@ int main(int argc, char **argv)
 {
 	if (argc > 1) sol.loadIAppCycle(argv[1]);
 	else sol.loadIAppCycle("iapp.txt");
-	feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
+	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
 	glutInit(&argc, argv);	//Inicializuje glut
 	mainWindow.init(800, 800, "Battery Simulator");
 	return 0;

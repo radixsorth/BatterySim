@@ -17,5 +17,6 @@ Program reaguje na nasledujici klavesy
 	s - ulozi aktualni hodnoty koncentraci do adresare "res" (musi existovat)
 	Sipka nahoru - Zvysi hodnotu Iapp
 	sipka dolu     - Snizi hodnotu Iapp
+	Kolecko (zmacknuti) - Prepina graf nad kterym je mys mezi automatickym a rucnim skalovanim
 	Kolecko nahoru - Priblizi graf, nad kterym je mys
 	Kolecko dolu - Oddali graf, nad kterym je mys

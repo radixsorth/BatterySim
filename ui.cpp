@@ -104,7 +104,21 @@ void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) 
 void Plot::draw()
 {
 	if (!xs || !ys) throw "Plot doesn't have any data";
-	real minY = this->minY*scaleY, maxY = this->maxY*scaleY;
+
+	real minY = this->minY, maxY = this->maxY;
+	if (autoScale)
+	{
+		minY = ys->min(); maxY = ys->max();
+		real part = maxY !=0? 0.1*maxY : 1;
+		minY -= part;
+		maxY += part;
+	}
+	else
+	{
+		real mid = 0.5*(this->minY + this->maxY);
+		minY = (this->minY != 0)? mid - (mid-this->minY)*scaleY : 0;
+		maxY = mid + (this->maxY-mid)*scaleY;
+	}
 	real diffX = (maxX-minX)/w, diffY = (maxY-minY)/h;
 	if (diffX == 0 || diffY == 0) throw "Plot range can't be 0";
 

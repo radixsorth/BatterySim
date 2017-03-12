@@ -41,12 +41,13 @@ struct Plot: UIElem
 	const Vector *xs, *ys;
 	real minX, maxX, minY, maxY;
 	float scaleY;
+	bool autoScale;
 	std::string desc;
 
 	float x,y,w,h;
 	std::vector<float> xLines;
 
-	Plot(float x, float y, float w, float h): xs(NULL),ys(NULL),scaleY(1),x(x),y(y),w(w),h(h){}
+	Plot(float x, float y, float w, float h): xs(NULL),ys(NULL),scaleY(1),autoScale(false),x(x),y(y),w(w),h(h){}
 	Plot* setRect(float x, float y, float w, float h){this->x=x; this->y=y; this->w=w; this->h=h; return this;}
 	Plot* set(const Vector & xs, const Vector & ys, real minX, real maxX, real minY, real maxY, const char* desc = "")
 	{
@@ -100,6 +101,7 @@ struct MousePlot: Plot
 		if (!handleEvents(x,y)) return;
 		if (butt == 4) scaleY *=2; //Mouse wheel down
 		else if (butt == 3) scaleY /= 2; //Mouse wheel dup
+		else if (butt == 1) autoScale = !autoScale;
 	}
 
 	virtual void draw() override

@@ -191,66 +191,6 @@ void setBoundaryTemperature(Vector & te, Vector & te_aux, real dx)
 	te.get(-1) = te_aux.get(-1) = T_env_temp;*/
 }
 
-inline double calculateDiffTemp(const Vector & te, double dx, int i)
-{
-	return (te[i+1] - 2.0*te[i] + te[i-1])/(dx*dx);
-}
-
-void saveTemp(const Vector & te)
-{
-	double dx =  L / (N-1);
-  
-	FILE* file;
-	file = fopen("aux/temp", "a");
-	if (!file) return;
-	for (int k = 0; k < N; k++) {
-		fprintf(file, "%.12lf    %.12lf\n", k*dx, te[k]);
-	}
-	fprintf(file, "\n");
-	fprintf(file, "\n");
-	fclose(file);
-}
-
-void save(const Vector & a, const Vector & b, const Vector & c, const Vector & d, const Vector & e)
-{
-	double dx =  L / (N-1);
-  
-	FILE* file;
-	file = fopen("aux/react", "a");
-	if (!file) return;
-	for (int k = 0; k < N; k++) {
-		fprintf(file, "%.12lf		%.12lf		%.12lf		%.12lf		%.12lf		%.12lf\n", 
-			k*dx, a[k], b[k], c[k], d[k], e[k]);
-	}
-	fprintf(file, "\n");
-	fprintf(file, "\n");
-	fclose(file);
-}
-
-void save2(const Vector & a, const Vector & b, const Vector & c)
-{
-	double dx =  L / (N-1);
-  
-	FILE* file;
-	file = fopen("aux/diff", "a");
-	if (!file) return;
-	for (int k = 0; k < N; k++) {
-		fprintf(file, "%.12lf		%.12lf		%.12lf		%.12lf\n", 
-			k*dx, a[k], b[k], c[k]);
-	}
-	fprintf(file, "\n");
-	fprintf(file, "\n");
-	fclose(file);
-}
-
-void limit(real & x, const real &l1, const real &l2, const real &l3)
-{
-	real minL = min(min(l1,l2),l3);
-	real maxL = max(max(l1,l2),l3);
-	if (x < minL) x = minL;
-	if (x > maxL) x = maxL;
-}
-
 double diffCoef(int i)
 {
 	if (IsPositiveEl(i)) return lambda_pos_temp/(rho_pos_temp*Cp_pos_temp);
@@ -263,18 +203,32 @@ void Solution::simTempDiffusion(real dt)
 	const double dxInv = (N-1)/L;
 	const double discr = dt*dxInv*dxInv; // dt/dx^2
 
+	const int iterPerResidual = 10;
+	double residual = 100;
+	int iter = 0;
 	te_aux.copy(te);
-	for (int iter = 0; iter < 20; iter++)
+	for (iter = 0; iter < max_it_temp && residual > eps_temp; iter+=iterPerResidual)
 	{
-		for (int i = 1; i < te.N()-1; i++)
+		//Gauss-Seidel iteration
+		for (int innerIter = 0; innerIter < iterPerResidual; innerIter++)
+			for (int i = 1; i < te.N()-1; i++)
 		{
-			double aip = discr*diffCoef(i);
-			double aim = discr*diffCoef(i-1);
-			double aii = 1 + aip + aim;
-			te[i] = (te_aux[i] + aip*te[i+1] + aim*te[i-1])/aii;
+			double aip = -discr*diffCoef(i), aim = -discr*diffCoef(i-1), aii = 1 - aip - aim;
+			te[i] = (te_aux[i] - aip*te[i+1] - aim*te[i-1])/aii;
 		}
 		setBoundaryTemperature(te, te_aux, dx);
+
+		//Residual computation
+		residual = 0;
+		for (int i = 1; i < te.N()-1; i++)
+		{
+			double aip = -discr*diffCoef(i), aim = -discr*diffCoef(i-1), aii = 1 - aip - aim;
+			double resI = te_aux[i] - aip*te[i+1] - aim*te[i-1] - aii*te[i];
+			residual += resI*resI;
+		}
+		residual = sqrt(residual);
 	}
+	//printf("ended in %d iters with residual %.12lf\n", iter, residual);
 }
 
 void Solution::simTemperature(real dt)
@@ -305,18 +259,18 @@ void Solution::simTemperature(real dt)
 		q_tot[i] = reaction;
 
 		//derivace potencialu - testovaci
-		/*if ( i < iB) dphi1[i] = differentiate(phis1, dx, i);
+		if ( i < iB) dphi1[i] = differentiate(phis1, dx, i);
 		dphi2[i] = differentiate(phie, dx, i);
-		dce[i] = differentiate(ce, dx, i);*/
+		dce[i] = differentiate(ce, dx, i);
 
 		te[i] += dt*reaction/coeff;
 	}
 	setBoundaryTemperature(te, te_aux, dx);
 		
-	/*int kk = (int) (t/dt);
+	int kk = (int) (t/dt);
 	if (kk % 10000 == 0) {//100000
-	  saveTemp(te);
-	  save(ocpv, q_rxn, q_rev, q_ohm, q_tot);
-	  save2(dphi1, dphi2, dce);
-	}*/
+	  te.save("te", xA, xD);
+	  Vector::Save("qParts", xA, xD, &ocpv, &q_rxn, &q_rev, &q_ohm, &q_tot);
+	  Vector::Save("diffPhi", xA, xD, &dphi1, &dphi2, &dce);
+	}
 }

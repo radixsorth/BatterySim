@@ -14,14 +14,15 @@ extern real Iapp;				// [A/m^2]
 
 // numerical solver setup
 const real eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
+const real eps_temp = 1e-3;				// terminating residual size for temperature diffusion
 const int max_it=1e6;					// maximum iterations
-//const int N=1e4;					// vector dimensions
+const int max_it_temp = 30;				// max iterations for temperature diffusion
+//const int N=1e4;						// vector dimensions
 const int it_print=1000;				// print at this iteration mod if V >= 2
-const int V=2;					// verbosity 0: none 2: some 10: full
-const real Vlada_damping = 0.005;			// iteration damping 1 ... full iteration 0... no progress
+const int V=0;							// verbosity 0: none 2: some 10: full
+const real Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
 
 // global physical constants
-const real InitT   = 293.15;              		// [K]        battery temperature
 const real R   = 8.3145;              		// [J/mol/K]  universal gas constant
 const real F   = 96458.3;             		// [C/mol]    Faraday constant
 const real tp0= 0.363;         			// [1]        transferrence number of Li ions
@@ -65,7 +66,9 @@ const real brugg2 = 4.0;      	       		// [1]        Brugg coefficient
 const real eps2 = 0.724; 	    			// [1]        separator porosity
 
 //temperature params
-const real h_temp = 10.0;//4000.0;			// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
+const bool simulate_temperature = false;
+const real InitT   = 293.15;              		// [K]        battery temperature
+const real h_temp = 1e3;//4000.0;			// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
 const real u_ref_temp_pos = 1.0;		// []			open circuit potential under reference temp positive
 const real u_ref_temp_neg = 1.0;		// []			open circuit potential under reference temp negative
 const real lambda_pos_temp = 1.580;		// [W m^-1 K^-1]	thermal conductivity
@@ -80,7 +83,7 @@ const real rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const real rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 
-// Concentration profiles
+// Initial concentration profiles
 // [mol/m^3]
 inline real c_init(real x){	
 	const double s1 = 5.0e6, s2 =4e5, s3=1.985e6;
@@ -92,34 +95,13 @@ inline real c_init(real x){
 	return res + (x - xC)*s3;//*/
 	//return 200.0 + 200.0 * sin(PI/L*(x - L/2.0));
 }
-/*
-inline real c(real x) {return c_init(x)}DiffStepsToPotential
-inline real csurf1(real x) { return csurf1_factor*csmax1; }
-inline real csurf3(real x) { return csurf3_factor*csmax3; }
-*/
-real c(real x);
-real csurf1(real x);
-real csurf3(real x);
 
-inline double abs(double x){return x > 0? x : -x;}
+real c_el(int i); //Concentration in electrolyte via global cell index <0,N-1>
+real t_el(int i); //Temperature in electrolyte via global cell index <0,N-1>
 
 // open-circuit pontential
-// x.... position
-// ei .. domain index
-inline real U(real x, int ei)
-{
-	real theta;
-	switch (ei)
-	{
-		case 1:
-			theta=csurf1(x)/csmax1;
-			return (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005);  	// Dao
-		case 3:
-			theta=csurf3(x)/csmax3;
-			return 0.15 - 0.10*theta + 0.00778/theta;   // Dao
-	}
-	return 0;
-}
+// i.... global cell index
+real U(int i);
 
 // tortuosity factor (eps ^ brugg)
 // ei .... domain index
@@ -136,10 +118,10 @@ inline real tau(SimParts ei)		// [-]        dimensionless tortuosity factor
 	return 0;
 }
 
-// returns kappa as function of concentration
+// returns kappa as function of concentration, i - global cell index
 real kappa(int i);
 
-// x .... position
+// i .... global cell index
 // ei ... domain index
 inline real kappa_eff(int i, SimParts ei)
 {
@@ -154,7 +136,7 @@ const int iB = xB/L * (N-1) + 1; //Index of element where separator starts (posi
 const int iC = xC/L * (N-1) + 1; //Index of element where negative electrode starts (position xC);
 const int DiffStepsToPotential = 1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
-const real time_delta = 0.00005; //dt in simulation
+const real time_delta = 5e-5; //dt in simulation
 const int maxTime = 1500; //max time in seconds to create history
 
 inline bool IsPositiveEl(int i){return i < iB;}

@@ -86,11 +86,13 @@ struct Solution
 		_actIaap = -1;
 		te.fill(InitT); te_aux.fill(InitT);
 		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L/(N-1));
+		for (unsigned int i = 0; i < cs1.size(); i++) {cs1[i].fill(csurf1_factor*csmax1);}
+		for (unsigned int i = 0; i < cs3.size(); i++) {cs3[i].fill(csurf3_factor*csmax3);}
+		copyCStoCSR();
 		Q1.zero();
 		Q3.zero();
 		simPotencial(time_delta);
 		U_hist[0] = phis1[0] - phis3[-1];
-		copyCStoCSR();
     }
 
     void simPotencial(real dt);
@@ -120,7 +122,7 @@ struct Solution
 		if (counter >= DiffStepsToPotential) {simPotencial(dt); counter = 0;}
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
-		simTemperature(dt);
+		if (simulate_temperature) simTemperature(dt);
 		simIAppCycles(dt);
 
 		int timeBef = (int) t;
