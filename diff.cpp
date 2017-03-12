@@ -12,13 +12,13 @@ real csurf1(real x)
 {
 	real dx = (xB - xA)/(iB-1);
 	int i = (x - xA)/dx;
-	return (sol.cs1[i])[sol.cs1[i].N()-1];
+	return (sol.cs1[i])[sol.cs1[i].N()-2];
 }
 real csurf3(real x)
 {
 	real dx = (xD - xC)/(N-iC-1);
 	int i = (x - xC)/dx;
-	return (sol.cs3[i])[sol.cs3[i].N()-1];
+	return (sol.cs3[i])[sol.cs3[i].N()-2];
 }
 
 
@@ -58,7 +58,7 @@ void Solution::simDiffusion(real dt)
 void SimSolidDiffusion(Vector & cs, Vector & cs_aux, real dt, real J, real R_solid, real diff_solid)
 {
 	//VAR(d,uc)[_] = param[D] * h_sq * ( VAR(u,uc)[p] - 2*VAR(u,uc)[_] + VAR(u,uc)[m] ) + pd[_].diff_coef * h * ( VAR(u,uc)[p] - VAR(u,uc)[_] );
-	real dx = R_solid/(cs.N() -1);
+	real dx = R_solid/(cs.N() -2); //-2 because last point is just virtual, x should be equal to R in i = N-2;
 	for (int i = 1; i < cs.N()-1; i++)
 		cs_aux[i] = cs[i] + diff_solid*dt/(dx*dx)*(cs[i-1] - 2*cs[i] + cs[i+1]) + dt/dx*2*diff_solid/(dx*i)*(cs[i] - cs[i-1]);
 	for (int i = 1; i < cs.N()-1; i++) cs[i] = cs_aux[i];

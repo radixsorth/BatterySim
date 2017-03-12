@@ -2,6 +2,8 @@
 #include "params.h"
 #include "vector.h"
 
+void pause(); //Pauses the simulation
+
 struct Solution
 {
     Vector xs1, xs2, xs3, xsL, xsSolid; //X values for all types of vectors
@@ -28,7 +30,7 @@ struct Solution
 		for (int i = 0; i < xs1.N(); i++) xs1[i] = xA + i*(xB-xA)/(Np-1);
 		for (int i = 0; i < xs2.N(); i++) xs2[i] = xB + i*(xC-xB)/(Ns-1);
 		for (int i = 0; i < xs3.N(); i++) xs3[i] = xC + i*(xD-xC)/(Nn-1);
-		for (int i = 0; i < xsSolid.N(); i++) xsSolid[i] = i*R1s/(N_solid-1);
+		for (int i = 0; i < xsSolid.N(); i++) xsSolid[i] = i*R1s/(N_solid-2); //-2 because last not is virtual and behind R1s
 
         init();
     }
@@ -42,8 +44,8 @@ struct Solution
 
     void copyCStoCSR()
 	{
-		for (unsigned int i = 0; i < cs1.size(); i++) csR1[i] = (cs1[i])[cs1[i].N()-1];
-		for (unsigned int i = 0; i < cs3.size(); i++) csR3[i] = (cs3[i])[cs3[i].N()-1];
+		for (unsigned int i = 0; i < cs1.size(); i++) csR1[i] = (cs1[i])[cs1[i].N()-2];
+		for (unsigned int i = 0; i < cs3.size(); i++) csR3[i] = (cs3[i])[cs3[i].N()-2];
 	}
     
     void init()
@@ -70,22 +72,11 @@ struct Solution
 	{
 		static int counter = 0;
 		counter++;
-		try{
-			if (counter > 50) {simPotencial(dt); counter = 0;}
-			for (int i = 0; i < 100; i++)
-			{
-	//			simPotencial(dt);
-				simDiffusion(dt);
-				simSolidDiffusion(dt);
-				t+=dt;
-			}
-			copyCStoCSR();
-		}
-		catch(const char *ex)
-		{
-			void pause();
-			pause();
-		}
+		if (counter >= DiffStepsToPotential) {simPotencial(dt); counter = 0;}
+		simDiffusion(dt);
+		simSolidDiffusion(dt);
+		copyCStoCSR();
+		t+=dt;
 	}
 };
 

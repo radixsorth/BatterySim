@@ -234,7 +234,7 @@ void renderScene(void)	//Draw result to window, pure OpenGL
 			renderQuadOutline(selElemIndex*invN, 0, invN, 1);
 			createSubFigure(0.1f, 0.1f, 0.8f, 0.4f);
 			sprintf(buff, "Csolid in elem %d", selElemIndex);
-			renderPlot(sol.xsSolid, *selElem, selElemIndex<iB? R1s : R3s, csmax1, buff);
+			renderPlot(sol.xsSolid, *selElem, sol.xsSolid[sol.xsSolid.N()-1], csmax1, buff);
 		}
 		else //Show csR1 and csR3
 		{
@@ -279,8 +279,16 @@ void renderScene(void)	//Draw result to window, pure OpenGL
 
 void stepFunc() //Main program cycle
 {
-	if (Gui.running)
-		for (int i = 0; i < 5; i++) sol.step();
+	try
+	{
+		if (Gui.running)
+			for (int i = 0; i < ItersToRender; i++)
+				sol.step();
+	}
+	catch(const char *ex)
+	{
+		pause();
+	}
 	glutPostRedisplay();	//Redraw
 }
 
