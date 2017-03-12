@@ -21,6 +21,15 @@ double fluxm(const Vector & u, const Vector & te, int x)
 	return Diff(te, x-1)*(u[x]-u[x-1]);
 }
 
+double jeNeg(const Vector & j3, const Vector & js3, int x)
+{
+	return j3[x] - (j3[x] > 0)? js3[x] : 0;
+}
+double jsNeg(const Vector & j3, const Vector & js3, int x)
+{
+	return j3[x] - (j3[x] < 0)? js3[x] : 0;
+}
+
 void Solution::simDiffusion(real dt)
 {
 	const double transf_pos = a1 * (1.0 - tp0);
@@ -34,7 +43,7 @@ void Solution::simDiffusion(real dt)
 		ce_aux[i] = coeff*(fluxp(ce, te, i)-fluxm(ce, te, i));
 	}
 	for (int i =0; i < iB; i++) 	ce_aux[i] += dt*transf_pos*j1[i];
-	for (int i =iC; i < N; i++) 	ce_aux[i] += dt*transf_neg*j3[i-iC];
+	for (int i =iC; i < N; i++) 	ce_aux[i] += dt*transf_neg*jeNeg(j3, js3, i-iC);
 	
 	for (int i = 1; i < N; i++) {ce[i] += ce_aux[i]; if (ce[i] < 0) ce[i] = 0;}
 	ce[0] = ce[1]; ce[ce.N()-1]=ce[ce.N()-2];
@@ -62,7 +71,7 @@ void Solution::simSolidDiffusion(real dt)
 	for (unsigned int i = 0; i < cs1.size(); i++)
 		SimSolidDiffusion(cs1[i], cs_aux, dt, j1[i], R1s, diff_solid1);
 	for (unsigned int i = 0; i < cs3.size(); i++)
-		SimSolidDiffusion(cs3[i], cs_aux, dt, j3[i], R3s, diff_solid3);
+		SimSolidDiffusion(cs3[i], cs_aux, dt, jsNeg(j3, js3, i), R3s, diff_solid3);
 	copyCStoCSR();
 }
 

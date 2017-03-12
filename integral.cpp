@@ -292,7 +292,7 @@ void compute_phi(Vector*phi, Vector*J, SimParts ei)
 
 // compute eta1 and eta3 from the Buttler-Volmer relationship
 // eta = 2RT/F argsinh( j / delta )
-int compute_eta(Vector*eta, Vector*j, SimParts ei)
+int compute_eta1(Vector*eta, Vector*j, SimParts ei)
 {
 	int N = eta->N();
 	for (int ii=0;ii<N;ii++)
@@ -305,7 +305,19 @@ int compute_eta(Vector*eta, Vector*j, SimParts ei)
 	}
 	return 1;
 }
-
+int compute_eta3(Vector*eta, Vector*j, SimParts ei)
+{
+	int N = eta->N();
+	for (int ii=0;ii<N;ii++)
+	{
+		int i = IinEi(ei,ii);
+		real deltaVal =  delta(ei, ii);
+		real jVal = j->get(ii);
+		if (deltaVal == 0) deltaVal = 1e-10;
+		eta->get(ii) = 2.0*R*t_el(i)/F * asinh ( jVal / deltaVal ) - sol.parasiticPotential3(ii);
+	}
+	return 1;
+}
 
 void Solution::simPotencial(real dt)
 {
@@ -328,8 +340,8 @@ void Solution::simPotencial(real dt)
 	compute_phi(&phie3, &J3, E3);
 
 	// 6. compute eta1 and eta3 from the Buttler-Volmer relationship
-	compute_eta(&eta1, &j1, E1);
-	compute_eta(&eta3, &j3, E3);
+	compute_eta1(&eta1, &j1, E1);
+	compute_eta3(&eta3, &j3, E3);
 
 	// 5. shift potentials
 	phis3.shift_data(- (phis3.get(phis3.N()-1)) );					// phi_s3(xD) = 0;
@@ -345,4 +357,3 @@ void Solution::simPotencial(real dt)
 	copyPhie();
 	copyJe();
 }
-

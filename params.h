@@ -6,7 +6,7 @@
 typedef double real;
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 
-const real IappCycVal[] = {100}; //{100,0,-100.1,0};
+const real IappCycVal[] = {-30}; //{100,0,-100.1,0};
 const real IappCycTime[] = {2,1,2,1};
 
 extern real Iapp;				// [A/m^2]
@@ -82,6 +82,14 @@ const real rho_pos_temp = 2328.5;		// [kg m^-3]		density
 const real rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const real rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
+//Aging params
+const real initPFilm = 2e-6; //[m] initial film size of the byproduct
+const real rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
+const real Mp = 7.3e4;     //[mol/kg]
+const real ios = 1.5e-6;   //[A/m^2]
+const real RSei = 0.01;	 //[Ohm*m^2] initial resistance of the film
+const real Kp = 1;		 //[S/m] conductivity of the byproduct
+const real URefS = 0.4;    //[V] reference voltage for the byproduct reaction
 
 // Initial concentration profiles
 // [mol/m^3]
@@ -134,7 +142,7 @@ const int N=100; 		//Number of elements to divide area in
 const int N_solid = 50; //Number of elements for each N element (for simulation of solid diffusion)
 const int iB = (int)(xB/L * (N-1) + 1); //Index of element where separator starts (position xB)
 const int iC = (int)(xC/L * (N-1) + 1); //Index of element where negative electrode starts (position xC);
-const int DiffStepsToPotential = (int)5e2; //How many diffusion steps should be done for one potential one
+const int DiffStepsToPotential = (int)3e2; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
 const real time_delta = 5e-4; //dt in simulation
 

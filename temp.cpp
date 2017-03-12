@@ -191,7 +191,7 @@ void setBoundaryTemperature(Vector & te, Vector & te_aux, real dx)
 	te.get(-1) = te_aux.get(-1) = T_env_temp;*/
 }
 
-double diffCoef(int i)
+static double diffCoef(int i)
 {
 	if (IsPositiveEl(i)) return lambda_pos_temp/(rho_pos_temp*Cp_pos_temp);
 	else if (IsNegativeEl(i)) return lambda_neg_temp/(rho_neg_temp*Cp_neg_temp);

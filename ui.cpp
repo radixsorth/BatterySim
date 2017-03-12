@@ -198,30 +198,9 @@ void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) 
 	}
 }
 
-void Plot::findMinMaxY(float &minY, float &maxY)
-{
-	minY = (float)this->minY, maxY = (float)this->maxY;
-	if (autoScale)
-	{
-		minY = (float)ys->vec_min(); maxY = (float)ys->vec_max();
-		float part = maxY != 0.0f? 0.1f*maxY : 1.0f;
-		minY -= part;
-		maxY += part;
-		if (this->minY == 0) {minY = 0; maxY += part;}
-	}
-	/*else
-	{
-		float mid = 0.5f*(float)(this->minY + this->maxY);
-		minY = (this->minY != 0.0)? mid - (float)(mid-this->minY)*scaleY : 0.0f;
-		maxY = mid + (float)(this->maxY-mid)*scaleY;
-	}*/
-}
-
 void Plot::drawDataSet(const VectorX & data)
 {
-	float minY, maxY, diffY, cw = colWidth(&data);
-	findMinMaxY(minY, maxY);
-	diffY = (maxY-minY)/h;
+	float cw = colWidth(&data),	diffY = (maxY-minY)/h;
 
 	glBegin(GL_LINES);
 	for (int i = 1; i < data.N(); i++)
@@ -244,16 +223,16 @@ void Plot::draw()
 	glColor3f(0,0,0);
 	if (!desc.empty()) RenderText(x, y + h - 0.01f, desc, 'e');
 
-	if (!ys) return;
-	float minX = (float)ys->xStart, maxX = (float)ys->xEnd;
-	float minY, maxY;
-	findMinMaxY(minY, maxY);
-	if (minX==maxX) maxX = minX + 1;
+	if (ys) {this->minX = ys->xStart; this->maxX = ys->xEnd;}
 	float diffX = (maxX-minX)/w, diffY = (maxY-minY)/h;
+	if (diffX == 0) {maxX += 1; diffX +=1;}
 	if (diffX == 0 || diffY == 0) throw "Plot range can't be 0";
 
 	renderAxis(1, 0, minX, maxX);
 	renderAxis(0, 1, minY, maxY);
+
+	if (minY <= 0.0f && maxY >=0.0f) //Draw zero line
+		RenderLine(this->x, y - minY/diffY, this->w, 0.0f);
 
 	glBegin(GL_LINES);
 	for (unsigned int i = 0; i < xLines.size(); i++)
@@ -265,7 +244,7 @@ void Plot::draw()
 	glEnd();
 
 	glColor3f(1,0,0);
-	drawDataSet(*ys);
+	if (ys) drawDataSet(*ys);
 }
 
 void MouseMultiPlot::removeData(Vector * toRemove){

@@ -1,5 +1,5 @@
 SOURCES = solution.cpp integral.cpp diff.cpp temp.cpp
-CFLAGS = -Wall -O3  -fopenmp
+CFLAGS = -Wall -g  -fopenmp
 LIBS = -lglut -lGL -lGLU
 
 all: gui

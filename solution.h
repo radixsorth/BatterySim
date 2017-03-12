@@ -19,7 +19,8 @@ template <class T> void Remove(std::vector<T> & vec, T elemToRemove)
 
 struct DataVector
 {
-	VectorX te, ce, J1, J2, J3, Je, Q1, Q3, j1, j3, phis1, phis3, phie1, phie2, phie3, phie, eta1, eta3, csR1, csR3, U_hist;
+	VectorX te, ce, J1, J2, J3, Je, Q1, Q3, j1, j3, phis1, phis3, phie1, phie2, phie3, phie, eta1, eta3, csR1, csR3, U_hist,
+		PFilm3, js3, Qs3; //Aging values filmThickness, side reaction current, total loss of capacity
 	std::vector<VectorX> cs1, cs3;
 	double t, _IappRemainingTime;
 	int _actIaap;
@@ -41,6 +42,7 @@ struct DataVector
 		eta1.clone(src.eta1); eta3.clone(src.eta3);
 		csR1.clone(src.csR1); csR3.clone(src.csR3);
 		U_hist.clone(src.U_hist);
+		PFilm3.clone(src.PFilm3); js3.clone(src.js3); Qs3.clone(src.Qs3);
 
 		if (cs1.size() != src.cs1.size()) cs1.resize(src.cs1.size());
 		if (cs3.size() != src.cs3.size()) cs3.resize(src.cs3.size());
@@ -53,6 +55,7 @@ struct OnSaveEventHandler
 {
 	virtual void onSave(double time, const char * path) = 0;
 	virtual void onLoad(double time, const char * path) = 0;
+	virtual ~OnSaveEventHandler(){}
 };
 
 struct Solution : DataVector
@@ -81,8 +84,6 @@ struct Solution : DataVector
 
 	Solution(int numElems)
 	{
-		if (system(MK_DIR_CMD ExportDir) != 0) printf("Unable to create export directory!\n");
-		if (system(MK_DIR_CMD SaveDir) != 0) printf("Unable to create save directory!\n");
 		lastSave = 0; saveAfter = 10; actBackUP = 0;
 
 		_iAppCycleVal.load(IappCycVal, sizeof(IappCycVal) / sizeof(real));
@@ -102,6 +103,7 @@ struct Solution : DataVector
 
 		J3.setSizeAndX(Nn, xC, xD); Q3.setSizeAndX(Nn, xC, xD); phie3.setSizeAndX(Nn, xC, xD); j3.setSizeAndX(Nn, xC, xD);
 		phis3.setSizeAndX(Nn, xC, xD); eta3.setSizeAndX(Nn, xC, xD); csR3.setSizeAndX(Nn, xC, xD);
+		PFilm3.setSizeAndX(Nn, xC, xD); js3.setSizeAndX(Nn, xC, xD); Qs3.setSizeAndX(Nn, xC, xD);
 
 		real lastSolid = R1s*(N_solid - 1) / (N_solid - 2); cs_aux.setSizeAndX(N_solid, 0, lastSolid);
 		cs1.resize(Np); cs3.resize(Nn);
@@ -164,6 +166,8 @@ struct Solution : DataVector
 		Q1.zero();
 		Q3.zero();
 		simPotencial(time_delta);
+		PFilm3.fill(initPFilm);
+		calcJs3();
 		saveVoltage();
 	}
 
@@ -172,6 +176,46 @@ struct Solution : DataVector
 	void simSolidDiffusion(real dt);
 	void simTemperature(real dt);
 	void simTempDiffusion(real dt);
+
+	double parasiticPotential3(int ii) //Only valid for negative electrode, ii is local index in it
+	{
+		const double j = j3[ii] + js3[ii];
+		double R = RSei + PFilm3[ii]/Kp;
+		return j*R;
+	}
+
+	double etaS3(int ii)
+	{
+		double phiDiff = phis3[ii] - phie3[ii];
+		double parasitic = parasiticPotential3(ii);
+		return phiDiff - URefS - parasitic;
+	}
+
+	void calcJs3()
+	{
+		for (int ii = 0; ii < js3.size(); ii++)
+		{
+			double coeff = -0.5 * F / (R*t_el(iC + ii)); //0.5 is alphaC
+			double expo = exp(coeff*fabs(etaS3(ii)));
+			double res = -ios*sgn(Iapp)*expo;
+			js3[ii] = res;
+		}
+	}
+
+	void simAging(real dt)
+	{
+		for (int ii = 0; ii < PFilm3.size(); ii++)
+		{
+			PFilm3[ii] += dt * fabs(js3[ii]) * Mp / (rho_p * F);
+		}
+
+		const real dx = js3.dx();
+		for (int ii = 0; ii < Qs3.size(); ii++)
+		{
+			Qs3[ii] += dt*dx*js3[ii];
+		}
+		calcJs3();
+	}
 
 	void loadIAppCycle(const char * filename);
 
@@ -203,6 +247,7 @@ struct Solution : DataVector
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
 		if (simulate_temperature) simTemperature(dt);
+		simAging(dt);
 		if (_useIappCycle) simIAppCycles(dt);
 
 		int timeBef = (int)t;

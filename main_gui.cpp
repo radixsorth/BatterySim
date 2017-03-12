@@ -118,7 +118,7 @@ struct HistoryView: UI::UIElemGroup, public UI::ButtonParent, public UI::InputPa
 	{	
 		_mmp = new UI::MouseMultiPlot(0.1f, y_upper - buttHeight - 0.03f, 0.8f, h_upper);
 		_mmp->desc = varName;
-		_mmp->setMinMax(currVar->vec_min() - 0.2*fabs(currVar->vec_min()), 1.2*currVar->vec_max() + 1e-12);
+		_mmp->fitData(currVar);
 		_mmp->addXLines((float)xB, (float)xC);
 		addElem(_mmp);
 
@@ -231,8 +231,8 @@ struct AllHistoryView: UI::Tabs, OnSaveEventHandler
 	virtual void onLoad(double time, const char * path) {onSave(time, path);}
 	virtual void draw()	{ UI::Tabs::draw(); if (_hist) _hist->draw();}
 	virtual void onMouseMove(float x, float y){
-		if (_hist && _hist->handleEvents(x, y)) _hist->onMouseMove(x,y);
-		else UI::Tabs::onMouseMove(x,y);
+		if (_hist) _hist->onMouseMove(x,y);
+		if (!_hist || !_hist->handleEvents(x, y)) UI::Tabs::onMouseMove(x,y);
 	}
 	virtual bool onKeyDown  (int key){return (_hist && _hist->onKeyDown(key)) || UI::Tabs::onKeyDown(key);}
 	virtual void onMouseDown(int butt, float x, float y){
@@ -278,6 +278,10 @@ struct ConcentrationView: UI::UIElem
 		}
 	}
 	virtual bool handleEvents(float mouseX, float mouseY) const {return true;}
+	virtual void onMouseUp(int butt, float x, float y) {
+		cePlot.onMouseUp(butt,x,y); csPlot.onMouseUp(butt,x,y);
+		csR1Plot.onMouseUp(butt,x,y); csR3Plot.onMouseUp(butt,x,y);
+	}
 	virtual void onMouseMove(float x, float y) {
 		cePlot.onMouseMove(x,y); csPlot.onMouseMove(x,y);
 		csR1Plot.onMouseMove(x,y); csR3Plot.onMouseMove(x,y);
@@ -367,6 +371,25 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
 
 		real rangeU = 6;
 		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(sol.U_hist, rangeU, "U history"));
+
+
+		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(sol.eta1, "Eta1"));
+		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.eta3, "Eta3"));
+	}
+
+	void switchToAging()
+	{
+		currViewName = "Aging";
+		clearElems();
+		static VectorX parasiticData;
+		const int Nn = N - iC;
+		parasiticData.setSizeAndX(Nn, xC, xD);
+		for (int ii = 0; ii < parasiticData.size(); ii++)
+			parasiticData[ii] = sol.parasiticPotential3(ii);
+		addElem((new UI::MousePlot(0.1f,  y_upper, 0.35f, h_lower))->set(parasiticData, 1e-4, "Parasitic resitance"));
+		addElem((new UI::MousePlot(0.55f, y_upper, 0.35f, h_lower))->set(sol.js3, -1e3, 0, "js3"));
+		addElem((new UI::MousePlot(0.1f,  y_lower, 0.35f, h_lower))->set(sol.PFilm3, 1e-4, "PFilm3"));
+		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.Qs3, -1e-1, 1e-1, "Qs3"));
 	}
 
 	void switchToConcentration()
@@ -429,16 +452,17 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
 		if (key == 1101) ChangeIapp(1);
 		else if(key == 1103) ChangeIapp(-1);
 		else if (key == ' ') running = !running;
+		else if (key == 'a') switchToAging();
 		else if (key == 'c') switchToConcentration();
-		else if (key == 'j') switchToJs();
-		else if (key == 'p') switchToPotentials();
-		else if (key == 'u') switchToVoltage();
-		else if (key == 's') sol.save();
-		else if (key == 'l') switchToLoad();
 		else if (key == 'd') sol.dump();
 		else if (key == 'h') switchToHistory(0);
-		else if (key == 't') switchToHistory(1);
 		else if (key == 'i') sol.switchUseCycle();
+		else if (key == 'j') switchToJs();
+		else if (key == 'l') switchToLoad();
+		else if (key == 'p') switchToPotentials();
+		else if (key == 's') sol.save();
+		else if (key == 'u') switchToVoltage();
+		else if (key == 't') switchToHistory(1);
 		else return false;
 		return true;
 	}

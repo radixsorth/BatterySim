@@ -7,6 +7,7 @@
 #include "params.h"
 
 template <class T> void clamp(T & x, T min, T max){if (x < min) x = min; if (x > max) x = max;}
+template <class T> int sgn(T val) { return val > 0? 1 : val < 0? -1 : 1; }
 
 inline bool IsNum(char c){return c >= '0' && c <= '9';}
 inline void SkipWhite(const char* &str){while (*str==' ' || *str =='	' || *str==10 || *str==13) str++;}
@@ -203,6 +204,7 @@ public:
 	real vec_avg() const {real res = 0; for (int i=0;i<m_N;i++) res += m_data[i]; return res/N();}
 	
 	void fill(real val = 0){for (int i = 0; i < m_N; i++) m_data[i]  = val;}
+	void zero()	{fill(0);}
 	void add (real val)    {for (int i = 0; i < m_N; i++) m_data[i] += val;}
 	void shift_data(real value_to_add){ add(value_to_add); }
 
@@ -251,12 +253,6 @@ public:
 		m_N++;
 	}
 	
-	void zero()
-	{
-		if (m_data) 
-		for (int i=0;i<m_N;i++) m_data[i]=0;
-	}
-	
 	void clear()
 	{
 		resize(0);
@@ -300,6 +296,8 @@ struct VectorX: Vector
 	{
 		return getLinearValue( (x-xStart)/(xEnd-xStart) );
 	}
+	real dx(){return size()>1? (xEnd-xStart)/(size()-1) : 1;}
+	real dxInv(){return size()>1? (size()-1)/(xEnd-xStart) : 1;}
 };
 
 #endif //__VECTOR_H__

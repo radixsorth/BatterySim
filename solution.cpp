@@ -3,6 +3,7 @@
 #include <sstream>
 #include <fstream>
 #include <stdlib.h>
+#include <algorithm>
 #include "solution.h"
 
 Solution sol(N);
@@ -26,13 +27,14 @@ real U(int i)
 	{
 		int ii = i; //Local S1 index is same as the global one
 		real theta=sol.csR1[ii]/csmax1;
-		return (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005);  	// Dao
+		real res = (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005);  	// Dao
+		return res;
 	}
 	else if (IsNegativeEl(i))
 	{
 		int ii = i - iC;  //Must first calculate local S3 index!
 		real theta=sol.csR3[ii]/csmax3;
-		return 0.15 - 0.10*theta + 0.00778/theta;   // Dao
+		return 0.15 - 0.10*theta + std::min(0.00778/theta, 0.1);   // Dao + stabilization for low theta
 	}
 	return 0;
 }
@@ -98,6 +100,8 @@ void DataVector::dataSaveLoad(const char * dirPath, bool save)
 	SaveLoad(phie, path + "/phie.txt", save);
 	SaveLoad(eta1, path + "/eta1.txt", save);
 	SaveLoad(eta3, path + "/eta3.txt", save);
+	SaveLoad(PFilm3, path + "/PFilm3.txt", save);
+	SaveLoad(js3, path + "/Js3.txt", save);
 
 	for (unsigned int i = 0; i < cs1.size(); i++)
 		SaveLoad(cs1[i], path + "/cs1_" + to_str(i) + ".txt", save);

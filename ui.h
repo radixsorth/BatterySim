@@ -85,7 +85,10 @@ template<class T> struct ElemGroup: virtual public UIElem
 		}
 		focus(toFocus);
 	}
-	virtual void onMouseUp(int butt, float x, float y){for (int i = (int)_elems.size()-1; i>=0; i--) _elems[i]->onMouseUp(butt, x, y);}
+	virtual void onMouseUp(int butt, float x, float y){
+		for (int i = (int)_elems.size()-1; i>=0; i--)
+			_elems[i]->onMouseUp(butt, x, y);
+	}
 	virtual void onMouseMove(float x, float y){
 		for (int i = (int)_elems.size()-1; i>=0; i--)
 			_elems[i]->onMouseMove(x, y);
@@ -118,6 +121,7 @@ struct RectangleArea: virtual public UIElem
 {
 	float x,y,w,h;
 	RectangleArea(float x, float y, float w, float h):x(x),y(y),w(w),h(h){}
+	void setPos(float x, float y){this->x = x; this->y = y;}
 	bool isCompletelyInside(const RectangleArea & parent) const
 	{
 		return (x >= parent.x && x+w <= parent.x+parent.w && y >= parent.y && y+h <= parent.y+parent.h);
@@ -287,30 +291,39 @@ struct PromptBox: NotifyBox, UIElemGroup, ButtonParent, InputParent
 struct Plot: RectangleArea
 {
 	const VectorX *ys;
-	real minY, maxY;
-	bool autoScale;
+	real  minX, maxX, minY, maxY;
 	std::string desc;
 
 	std::vector<float> xLines;
 
-	Plot(float x, float y, float w, float h): RectangleArea(x,y,w,h),ys(NULL),autoScale(false){}
+	Plot(float x, float y, float w, float h): RectangleArea(x,y,w,h),ys(NULL),minX(0),maxX(1),minY(0),maxY(1){}
 	Plot* setRect(float x, float y, float w, float h){this->x=x; this->y=y; this->w=w; this->h=h; return this;}
 	Plot* set(const VectorX & ys, real minY, real maxY, const char* desc = "")
 	{
 		this->ys = &ys;
+		this->minX = ys.xStart;
+		this->maxX = ys.xEnd;
 		this->minY = minY;
 		this->maxY = maxY;
 		this->desc = desc;
 		return this;
 	}
 	Plot* set(const VectorX & ys, real maxY, const char * desc = ""){ return set(ys, 0, maxY, desc);}
+	Plot* set(const VectorX & ys, const char * desc = ""){ set(ys, 0, 1, desc); fitData(&ys); return this; }
 	Plot* setMinMax(real minY, real maxY){this->minY = minY; this->maxY = maxY; return this;}
 	Plot* addXLines(float x){xLines.push_back(x); return this;}
 	Plot* addXLines(float x1, float x2){xLines.push_back(x1); xLines.push_back(x2); return this;}
-	virtual bool handleEvents(float mouseX, float mouseY) const	{return ys!=0 && isInside(mouseX, mouseY);}
+	void fitData(const VectorX * data)
+	{
+		if (!data) return;
+		real dMin = data->vec_min(), dMax = data->vec_max();
+		if (dMin >= 1e100) dMin = 0;
+		if (dMax <= -1e100) dMax = 1;
+		setMinMax(dMin - 0.2*fabs(dMin), 1.2*dMax + 1e-12);
+	}
+	void fitData(){fitData(ys);}
 	void renderAxis(float dirX, float dirY, real min, real max); //(dirX,dirY) gives the desired direction of axis (should be unit vector)
 	float colWidth(const VectorX * data){return data && data->size() > 1? w/(data->size()-1) : w;}
-	void findMinMaxY(float &minY, float &maxY);
 	void drawDataSet(const VectorX & data);
 	virtual void draw();
 };
@@ -319,9 +332,11 @@ struct MousePlot: Plot
 {
 	int mouseOver;
 	Label valLbl;
+	bool _dragging;
+	float _lastY;
 
-	MousePlot():Plot(0,0,0,0),mouseOver(-1),valLbl(0,0,""){}
-	MousePlot(float x, float y, float w, float h):Plot(x, y, w, h), mouseOver(-1),valLbl(0,0,""){}
+	MousePlot():Plot(0,0,0,0),mouseOver(-1),valLbl(0,0,""),_dragging(false){}
+	MousePlot(float x, float y, float w, float h):Plot(x, y, w, h), mouseOver(-1),valLbl(0,0,""),_dragging(false){}
 	MousePlot* findMouseOver(float x, float y)
 	{
 		mouseOver = -1;
@@ -329,31 +344,41 @@ struct MousePlot: Plot
 		if (ys==NULL) return this;
 		float xInPlot = x - this->x;
 		mouseOver = (int)( xInPlot/(w+1e-6) * ys->size() );
-		valLbl = Label(x, y, to_str((*ys)[mouseOver]));
 		return this;
 	}
 
 	void scale(float yMid, float scaleFactor) //yMid is in plot coords (0-1)
 	{
-		if (autoScale) return;
 		clamp(yMid, 0.0f, 1.0f);
 		float yVal =  minY + yMid*(maxY - minY);
 		minY = yVal - (yVal - minY)*scaleFactor;
 		maxY = yVal - (yVal - maxY)*scaleFactor;
 	}
 
-	virtual void onMouseMove(float x, float y){ findMouseOver(x,y); }
+	virtual void onMouseMove(float x, float y){
+		if (_dragging)
+		{
+			float rangeChange = 2.0f*(maxY - minY)*(_lastY-y);
+			maxY += rangeChange;
+			minY += rangeChange;
+			_lastY = y;
+		}
+		findMouseOver(x, y);
+		valLbl.setPos(x, y);
+	}
+	virtual void onMouseUp  (int butt, float x, float y){ if (butt == 0) _dragging = false; }
 	virtual void onMouseDown(int butt, float x, float y)
 	{
 		if (!handleEvents(x,y)) return;
-		if (butt == 4) scale(normalizedY(y), 3.0f/2.0f); //Mouse wheel down
+		if (butt == 0) {_dragging = true; _lastY = y;} //Left
+		else if (butt == 1) fitData(); //Middle
 		else if (butt == 3) scale(normalizedY(y), 2.0f/3.0f); //Mouse wheel up
-		else if (butt == 1) autoScale = !autoScale;
+		else if (butt == 4) scale(normalizedY(y), 3.0f/2.0f); //Mouse wheel down
 	}
 
 	virtual void updateLblText()
 	{
-		if (mouseOver > -1) valLbl.text = to_str((*ys)[mouseOver]);
+		if (ys && mouseOver > -1) valLbl.text = to_str((*ys)[mouseOver]);
 	}
 
 	virtual void draw()
@@ -388,28 +413,17 @@ struct MouseMultiPlot: public MousePlot
 	VectorX* _highlightedData;
 
 	MouseMultiPlot(float x, float y, float w, float h):MousePlot(x, y, w, h),_highlightedData(0){}
-	void addData(VectorX * newData){_data.push_back(newData);}
+	MouseMultiPlot* addData(VectorX* newData){_data.push_back(newData); return this;}
+	MouseMultiPlot* addData(VectorX& newData){return addData(&newData);}
 	void removeData(Vector * toRemove);
 
-	virtual void updateLblText()
-	{
-		if (mouseOver > -1){
-			if (_highlightedData)
-				valLbl.text = to_str((*_highlightedData)[mouseOver]);
-			else if (ys)
-				valLbl.text = to_str((*ys)[mouseOver]);
-		}
-	}
-
 	virtual void onMouseMove(float x, float y){
-		if (_data.size() == 0 || _data[0] == 0) return MousePlot::onMouseMove(x,y);
-		mouseOver = -1; _highlightedData = 0;
+		MousePlot::onMouseMove(x,y);
+
 		if (!isInside(x,y)) return;
 		float xInPlot = (x - this->x)/(w + 1e-6f), yInPlot = (y - this->y)/(h + 1e-6f);
 		mouseOver = (int) ( xInPlot * _data[0]->size() );
 
-		float minY, maxY;
-		findMinMaxY(minY, maxY);
 		float yVal = minY + (maxY-minY)*yInPlot;
 
 		float minDiff = 1e10;
@@ -423,14 +437,14 @@ struct MouseMultiPlot: public MousePlot
 				minDiff = diff;
 			}
 		}
-		if (_highlightedData)
-			valLbl = Label(x, y, to_str((*_highlightedData)[mouseOver]));
+		valLbl.setPos(x,y);
 	}
 	virtual void draw()
 	{
 		static const float colors[] = {0,1,0,	0,0,1,	0.5f,0.5f,0,	0,1,1,	1,0,1,	1,0.5f,0,	0,0.5f,1,	0.5f,0,1};
 		int numColors = sizeof(colors)/sizeof(float)/3;
-		ys = (_data.size() > 0)? _data[0] : 0;
+		ys = _highlightedData? _highlightedData : (_data.size() > 0)? _data[0] : 0;
+
 		MousePlot::draw();
 		for (unsigned int i = 0; i < _data.size(); i++)
 		{
