@@ -108,6 +108,12 @@ public:
 		fill(val_to_fill);
 	}
 	
+	void zero()
+	{
+		if (m_data) 
+		for (int i=0;i<m_N;i++) m_data[i]=0;
+	}
+	
 	Vector(int N = 0, real val_to_fill = 0)
 	{
 		m_data = NULL;

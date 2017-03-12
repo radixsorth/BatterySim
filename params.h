@@ -5,7 +5,7 @@
 typedef double real;
 enum SimParts{ E1=1, E2=2, E3=3, S1=4, S3=5};
 
-const real Iapp = 200;//10000;				// [A/m^2]
+const real Iapp = 10;//10000;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
 // numerical solver setup
@@ -15,7 +15,8 @@ const int max_it=1e6;					// maximum iterations
 const int it_print=1000;				// print at this iteration mod if V >= 2
 const int V=2;					// verbosity 0: none 2: some 10: full
 const real Vlada_damping = 0.005;			// iteration damping 1 ... full iteration 0... no progress
-const real time_delta = 0.000001; //dt in diffusion simulation
+//const real time_delta = 0.000001; //dt in diffusion simulation
+const real time_delta = 0.001; //dt in diffusion simulation
 
 // global physical constants
 const real T   = 293.15;              		// [K]        battery temperature

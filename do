@@ -1,0 +1,3 @@
+rm simulation
+make
+./simulation
