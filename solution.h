@@ -147,7 +147,7 @@ struct Solution : DataVector
 
 	real voltage()
 	{
-		return phis1.get(0) - phis3.get(-1);
+		return phis1.get(0);// - phis3.get(-1);
 	}
 
 	real SOC()

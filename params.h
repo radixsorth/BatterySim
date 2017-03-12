@@ -6,9 +6,11 @@
 typedef double real;
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 
+void Log(const char* str);
 real RemoveMult(const real& val, const real& mult);
 int FindTInCycle(const real* times, int numTimes, real& t);
 real SOC();
+real Voltage();
 
 extern real Iapp;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
@@ -45,9 +47,9 @@ inline real TimeBasedCycle(real t)
 
 inline real ChargingCycle(real t)
 {
-	int dir = Iapp <=0 ? -1 : 1;
-	if (dir < 0 && SOC() < 0.1) dir*=-1;
-	if (dir > 0 && SOC() > 0.9) dir*=-1;
+	int dir = Iapp <= 0 ? -1 : 1;
+	if (dir < 0 && Voltage() < 3.7) {dir*=-1; Log("Completely discharged.");}
+	if (dir > 0 && SOC() > 0.9) {dir*=-1; Log("Completely charged.");}
 	return dir*30;
 }
 
@@ -129,7 +131,7 @@ const real rho_sep_temp = 1008.98;		// [kg m^-3]		density
 //Aging params
 const bool simulate_aging = true;
 const real fakeAgingMultiplier = 1;  // use this to make aging faster
-const real initPFilm = 2e-6; //[m] initial film size of the byproduct
+const real initPFilm = 1e-9; //[m] initial film size of the byproduct
 const real rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
 const real Mp = 7.3e4;     //[mol/kg]
 const real ios = 1.5e-6;   //[A/m^2]
@@ -187,8 +189,10 @@ inline real kappa_eff(int i, SimParts ei)
 //-------------Other parts
 const int N=100; 		//Number of elements to divide area in
 const int N_solid = 50; //Number of elements for each N element (for simulation of solid diffusion)
-const int iB = (int)(xB/L * (N-1) + 1); //Index of element where separator starts (position xB)
-const int iC = (int)(xC/L * (N-1) + 1); //Index of element where negative electrode starts (position xC);
+const int iB = (int)(xB/L * (N-1.0) + 1.0); //Index of element where separator starts (position xB)
+const int iC = (int)(xC/L * (N-1.0) + 1.0); //Index of element where negative electrode starts (position xC);
+const real hNorm = L/(N-1.0);
+const real hInv =  (N-1.0)/L;
 const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
 const real time_delta = 1e-3; //dt in simulation

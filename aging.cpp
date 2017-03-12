@@ -22,13 +22,14 @@ double Solution::etaS3(int ii)
 
 void Solution::calcJs3()
 {
-	for (int ii = 0; ii < js3.size(); ii++)
+	if (Iapp > 0) for (int ii = 0; ii < js3.size(); ii++)
 	{
 		double coeff = -0.5 * F / (R*t_el(iC + ii)); //0.5 is alphaC
 		double expo = exp(coeff*fabs(etaS3(ii)));
 		double res = -ios*sgn(Iapp)*expo;
 		js3[ii] = fakeAgingMultiplier*res;
 	}
+	else js3.fill(0);
 	// Calculate integral of j3s (parasitic current density)
 	int_js3.integrate(js3, js3.xStart, js3.xEnd);
 }

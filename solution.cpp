@@ -4,7 +4,26 @@
 #include <fstream>
 #include <stdlib.h>
 #include <algorithm>
+#include <iostream>
+#include <ctime>
+#include <sstream>
 #include "solution.h"
+
+void Log(const char* str)
+{
+	std::time_t t = std::time(0);   // get time now
+	struct tm * now = localtime( & t );
+	std::stringstream res;
+	res << (now->tm_year + 1900) << '-'
+		 << (now->tm_mon + 1) << '-'
+		 <<  now->tm_mday << " "
+		 << now->tm_hour << ":" << now->tm_min << ":" << now->tm_sec << " "
+		 << str;
+	std::ofstream file("res/log.txt", std::ofstream::out | std::ofstream::app);
+	if (file.is_open()) file << res.str() << std::endl;
+	file.close();
+	std::cout << res.str() << std::endl;
+}
 
 Solution sol(N);
 real Iapp = 0;
@@ -12,6 +31,7 @@ real Iapp = 0;
 real c_el(int i){return std::max(1.0, sol.ce.get(i));}
 real t_el(int i){return sol.te.get(i);}
 real SOC(){return sol.SOC();}
+real Voltage(){return sol.voltage();}
 
 real kappa(int i)
 {

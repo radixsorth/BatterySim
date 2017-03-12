@@ -101,6 +101,15 @@ real xR(int ei)
 	return 0;
 }
 
+// returns derivation of upsilon' * U
+double upsDerivMultU(int i)
+{
+	double upsDer = 0;
+	if (i==0) upsDer = hInv * (upsilon(1) - upsilon(0));
+	else if (i == N-1) upsDer = hInv * (upsilon(N-1) - upsilon(N-2));
+	else upsDer = 0.5 * hInv * (upsilon(i+1) - upsilon(i-1));
+	return upsDer*U(i);
+}
 
 // improved iteration scheme ... using Q as unknown function
 int equation(Vector *J, Vector *Q, SimParts ei)
@@ -183,7 +192,8 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 		// 3.4 compute outer integral 
 		for (int ii=0;ii<N;ii++)
 		{
-			arg->get(ii) = alpha(IinEi(ei,ii)) * (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0 - beta(IinEi(ei, ii));
+			int i = IinEi(ei,ii);
+			arg->get(ii) = alpha(i) * (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0 - beta(i) + upsDerivMultU(i);
 		}
 		inner_int->get(0)=0;
 		for (int ii=1;ii<N;ii++) inner_int->get(ii) = inner_int->get(ii-1) + h/2.0*( arg->get(ii-1) + arg->get(ii) );
