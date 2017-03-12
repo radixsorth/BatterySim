@@ -1,8 +1,8 @@
 SOURCES = solution.cpp integral.cpp diff.cpp temp.cpp aging.cpp
-CFLAGS = -Wall -O3  -fopenmp
+CFLAGS = -Wall -O3 -fopenmp
 LIBS = -lglut -lGL -lGLU
 
-all: gui
+all: gui console
 
 gui:
 	g++ main_gui.cpp  ui.cpp $(SOURCES) $(CFLAGS) $(LIBS) -o battery_sim_gui

@@ -319,7 +319,7 @@ struct Plot: RectangleArea
 		real dMin = data->vec_min(), dMax = data->vec_max();
 		if (dMin >= 1e100) dMin = 0;
 		if (dMax <= -1e100) dMax = 1;
-		setMinMax(dMin - 0.2*fabs(dMin), 1.2*dMax + 1e-12);
+		setMinMax(dMin - 0.2*fabs(dMin), dMax + 0.2*fabs(dMax) + 1e-12);
 	}
 	void fitData(){fitData(ys);}
 	void renderAxis(float dirX, float dirY, real min, real max); //(dirX,dirY) gives the desired direction of axis (should be unit vector)
@@ -364,7 +364,7 @@ struct MousePlot: Plot
 			_lastY = y;
 		}
 		findMouseOver(x, y);
-		valLbl.setPos(x, y);
+		valLbl.setPos(x + 0.01, y);
 	}
 	virtual void onMouseUp  (int butt, float x, float y){ if (butt == 0) _dragging = false; }
 	virtual void onMouseDown(int butt, float x, float y)
@@ -378,7 +378,11 @@ struct MousePlot: Plot
 
 	virtual void updateLblText()
 	{
-		if (ys && mouseOver > -1) valLbl.text = to_str((*ys)[mouseOver]);
+		if (ys && mouseOver > -1)
+		{
+			valLbl.text =	to_str("x:") + to_str(ys->x(mouseOver)) + to_str("\n") +
+							to_str("y:") + to_str((*ys)[mouseOver]);
+		}
 	}
 
 	virtual void draw()

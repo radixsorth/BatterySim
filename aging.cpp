@@ -1,11 +1,16 @@
 #include "solution.h"
 
+double Solution::RFilm(int ii) //Only valid for negative electrode, ii is local index in it
+{
+	return RSei + PFilm3[ii]/Kp;
+}
+
 double Solution::parasiticPotential3(int ii) //Only valid for negative electrode, ii is local index in it
 {
 	if (!simulate_aging) return 0;
 	const double j = j3[ii] + js3[ii];
-	double R = RSei + PFilm3[ii]/Kp;
-	return j*R;
+	double R = RFilm(ii);
+	return j*F*R;
 }
 
 double Solution::etaS3(int ii)
@@ -24,6 +29,8 @@ void Solution::calcJs3()
 		double res = -ios*sgn(Iapp)*expo;
 		js3[ii] = fakeAgingMultiplier*res;
 	}
+	// Calculate integral of j3s (parasitic current density)
+	int_js3.integrate(js3, js3.xStart, js3.xEnd);
 }
 
 void Solution::simAging(real dt)

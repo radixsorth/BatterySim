@@ -364,6 +364,12 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		scrollArea->resetScroll();
 	}
 
+	VectorX histU;
+	virtual void onSecondChanged(double time)
+	{
+		histU.load(AuxUHistoryFilePath);
+	}
+
 	void switchToVoltage()
 	{
 		currViewName = "Voltage - U";
@@ -372,7 +378,6 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		sol.addOnTimeEH(this);
 
 		real rangeU = 6;
-		static VectorX histU;
 		histU.load(AuxUHistoryFilePath);
 		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(histU, rangeU, "U history"));
 
@@ -476,7 +481,6 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 	virtual void onSave(double time, const char * path) {addElem( new UI::NotifyBox(to_str("Made save in ") + to_str(time)) );}
 	virtual void onLoad(double time, const char * path) {addElem( new UI::NotifyBox(to_str("Loaded to time ") + to_str(time)) );}
 	virtual void onStep(double time) {}
-	virtual void onSecondChanged(double time) { switchToVoltage();}
 };
 
 SolutionWindow mainWindow;

@@ -127,7 +127,7 @@ const real rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const real rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 //Aging params
-const bool simulate_aging = false;
+const bool simulate_aging = true;
 const real fakeAgingMultiplier = 1;  // use this to make aging faster
 const real initPFilm = 2e-6; //[m] initial film size of the byproduct
 const real rho_p = 2.1e3;  //[kg/m^3] density of the byproduct

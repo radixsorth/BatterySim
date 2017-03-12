@@ -20,7 +20,7 @@ template <class T> void Remove(std::vector<T> & vec, T elemToRemove)
 struct DataVector
 {
 	VectorX te, ce, J1, J2, J3, Je, Q1, Q3, j1, j3, phis1, phis3, phie1, phie2, phie3, phie, eta1, eta3, csR1, csR3,
-		PFilm3, js3, Qs3; //Aging values filmThickness, side reaction current, total loss of capacity
+		PFilm3, js3, int_js3, Qs3; //Aging values filmThickness, side reaction current, total loss of capacity
 	std::vector<VectorX> cs1, cs3;
 	double t;
 	bool _useIappCycle;
@@ -104,7 +104,7 @@ struct Solution : DataVector
 
 		J3.setSizeAndX(Nn, xC, xD); Q3.setSizeAndX(Nn, xC, xD); phie3.setSizeAndX(Nn, xC, xD); j3.setSizeAndX(Nn, xC, xD);
 		phis3.setSizeAndX(Nn, xC, xD); eta3.setSizeAndX(Nn, xC, xD); csR3.setSizeAndX(Nn, xC, xD);
-		PFilm3.setSizeAndX(Nn, xC, xD); js3.setSizeAndX(Nn, xC, xD); Qs3.setSizeAndX(Nn, xC, xD);
+		PFilm3.setSizeAndX(Nn, xC, xD); js3.setSizeAndX(Nn, xC, xD); int_js3.setSizeAndX(Nn, xC, xD); Qs3.setSizeAndX(Nn, xC, xD);
 
 		real lastSolid = R1s*(N_solid - 1) / (N_solid - 2); cs_aux.setSizeAndX(N_solid, 0, lastSolid);
 		cs1.resize(Np); cs3.resize(Nn);
@@ -185,6 +185,7 @@ struct Solution : DataVector
 	void simTemperature(real dt);
 	void simTempDiffusion(real dt);
 
+	double RFilm(int ii); //Only valid for negative electrode, ii is local index in it
 	double parasiticPotential3(int ii); //Only valid for negative electrode, ii is local index in it
 	double etaS3(int ii);
 	void calcJs3();

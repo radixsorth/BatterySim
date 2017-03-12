@@ -4,9 +4,9 @@ int iL(int ei){return ei==E2? iB : (ei==E3 || ei==S3)? iC : 0;}
 int iR(int ei){return (ei==E1 || ei==S1)? iB-1 : ei==E2? iC-1 : N-1;}
 int IinEi(SimParts ei, int ii)
 {
-	if (ei==E1) return ii;
+	if (ei==E1 || ei == S1) return ii;
 	if (ei==E2) return iB + ii;
-	if (ei==E3) return iC + ii;
+	if (ei==E3 || ei == S3) return iC + ii;
 	return -1;
 }
 
@@ -26,7 +26,12 @@ real alpha(int i)
 real beta(int i)
 {
 	if (IsPositiveEl(i)) return Iapp/sigma1_eff*F/2.0/R/t_el(i);
-	if (IsNegativeEl(i)) return -Iapp/kappa_eff(i, E3)*F/2.0/R/t_el(i);	// FIXME kappa_eff3(x) dependency is not implemented, kappa_eff3=konst only for now
+	if (IsNegativeEl(i)){
+		int ii = i - iC;
+		double originalPart = -Iapp/kappa_eff(i, E3)*F/2.0/R/t_el(i);	// FIXME kappa_eff3(x) dependency is not implemented, kappa_eff3=konst only for now
+		double parasiticPart = -alpha(i) * sol.int_js3[ii];
+		return originalPart + parasiticPart;
+	}
 	return 0;
 }
 
@@ -124,12 +129,17 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 	// 2. initial guess:::reuse given Q
 //	Q->get(0)=0;
 //	for (int i=1;i<N;i++) Q->get(i) = 0;
-	
+
 	// 2.2 Cache
 	for (int ii=0;ii<N;ii++)
 	{
 		int i = IinEi(ei, ii);
-		cache_int->get(ii) =  - gamma(ei) * log( c_el(i) / c_el(iL(ei)) ) - upsilon(i) * ( U(i) - U(iL(ei)) );
+		int iLe = iL(ei), iiLe = J->size() - 1;
+		double upsilonI = upsilon(i), upsilonILe = upsilon(iLe);
+		double originalPart = - gamma(ei) * log( c_el(i) / c_el(iLe) ) - ( upsilonI * U(i) - upsilonILe * U(iLe) );
+		double parasiticPart = 0;
+		if (ei==E3) parasiticPart = - F * (upsilonI * sol.RFilm(ii) * (sol.j3[ii] + sol.js3[ii]) -  upsilonILe * sol.RFilm(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
+		cache_int->get(ii) = originalPart + parasiticPart;
 	}
 	
 
@@ -253,7 +263,7 @@ real cei(int i, SimParts ei)
 		case E3: return -Iapp/kappa_eff(i, E3);
 
 		case S1: return -Iapp/sigma1_eff;
-		case S3: return 0;
+		case S3: return a3*F/sigma3_eff*sol.int_js3[i - iC];
 		case None: throw "Error none encountered";
 	}
 	return 0;
@@ -347,7 +357,7 @@ void Solution::simPotencial(real dt)
 	// 5. shift potentials
 	phis3.shift_data(- (phis3.get(phis3.N()-1)) );					// phi_s3(xD) = 0;
 	phie3.shift_data(- (phie3.get(0)) );						// phi_e3(xC) = 0;
-	phie3.shift_data(  (phis3.get(0)) - U(iL(E3)) - eta3.get(0) );			// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC)
+	phie3.shift_data(  (phis3.get(0)) - U(iL(E3)) - eta3.get(0) - parasiticPotential3(0) );	// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC) - (j3(xC) + js3(xC))*F*RFilm
 	phie2.shift_data(- (phie2.get(phie2.N()-1)) );					// phi_e2(xC) = 0;
 	phie2.shift_data(  (phie3.get(0)) );						// phi_e2(xC) = phi_e3(xC);
 	phie1.shift_data(- (phie1.get(phie1.N()-1)) );					// phi_e1(xB) = 0;

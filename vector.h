@@ -311,6 +311,15 @@ public:
 			get(i) = (V.get(i+1) - V.get(i-1))/(2.0*h);
 		get(m_N-1) = (V.get(m_N-1) - V.get(m_N-2))/h;
 	}
+
+	void integrate(const Vector &V, real xL, real xR)
+	{
+		if (V.N() != N()) return;
+		real h = (xR - xL)/((real) m_N - 1.0);
+		get(0) = 0;
+		for (int i = 1; i < m_N; i++)
+			get(i) = get(i-1) + 0.5*h*(V.get(i-1) + V.get(i));
+	}
 	
 	//Really always changes the vector size
 	void resize(int N, real val_to_fill = 0)
@@ -394,8 +403,9 @@ struct VectorX: Vector
 	{
 		return getLinearValue( (x-xStart)/(xEnd-xStart) );
 	}
-	real dx(){return size()>1? (xEnd-xStart)/(size()-1) : 1;}
-	real dxInv(){return size()>1? (size()-1)/(xEnd-xStart) : 1;}
+	real dx() const {return size()>1? (xEnd-xStart)/(size()-1) : 1;}
+	real dxInv() const {return size()>1? (size()-1)/(xEnd-xStart) : 1;}
+	real x(int i) const {return xStart + i*dx(); }
 };
 
 #endif //__VECTOR_H__
