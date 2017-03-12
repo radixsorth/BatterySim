@@ -2,19 +2,39 @@
 #include "params.h"
 #include "vector.h"
 
-void pause(); //Pauses the simulation
-
 struct Solution
 {
     Vector xs1, xs2, xs3, xsL, xsSolid, xTime; //X values for all types of vectors
-    Vector ce, ce_aux , De;
+
+	//Temperature
+	Vector te, te_aux;
+	Vector ocpv, q_rxn, q_rev, q_ohm, q_tot;
+	Vector dphi1, dphi2, dce;
+
+	Vector ce, ce_aux;
     std::vector<Vector> cs1, cs3;
 	Vector J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3, csR1, csR3, cs_aux, U_hist;
     real t, dx;
     int N;
 
-	Solution(int numElems): xsL(numElems), xTime(maxTime), ce(numElems), ce_aux(numElems), De(numElems-1), phie(numElems), U_hist(maxTime)
+	double _IappRemainingTime;
+	int _actIaap;
+	std::vector<real> _iAppCycleVal;
+	std::vector<real> _iAppCycleTime;
+
+
+	Solution(int numElems): xsL(numElems), xTime(maxTime), te(numElems), te_aux(numElems), ce(numElems), ce_aux(numElems), phie(numElems), U_hist(maxTime)
     {
+		t = 0;
+		_IappRemainingTime = 0;
+		_actIaap = -1;
+		int iAppCycSize = sizeof(IappCycTime)/sizeof(real);
+		for (int i = 0; i < iAppCycSize; i++)
+		{
+			_iAppCycleTime.push_back(IappCycTime[i]);
+			_iAppCycleVal.push_back(IappCycVal[i]);
+		}
+
 		N = numElems;
         t = 0; dx = L/(numElems-1.0); //domain step
         int Np = iB, Ns = iC-iB, Nn = N-iC;
@@ -32,6 +52,17 @@ struct Solution
 		for (int i = 0; i < xs3.N(); i++) xs3[i] = xC + i*(xD-xC)/(Nn-1);
 		for (int i = 0; i < xsSolid.N(); i++) xsSolid[i] = i*R1s/(N_solid-2); //-2 because last not is virtual and behind R1s
 		for (int i = 0; i < xTime.N(); i++) xTime[i] = i;
+
+		//Temperature
+		ocpv.resize(N);
+		q_rxn.resize(N);
+		q_rev.resize(N);
+		q_ohm.resize(N);
+		q_tot.resize(N);
+		dphi1.resize(N);
+		dphi2.resize(N);
+		dce.resize(N);
+
         init();
     }
 
@@ -50,24 +81,36 @@ struct Solution
     
     void init()
     {
-            for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L/(N-1));
-            for (int i = 0; i < De.N(); i++)
-            {
-                    De[i]=diff_el;
-                    if (i < iB) De[i]*=pow(eps1,4); //eps^brugg
-                    else if (i < iC) De[i]*=pow(eps2,4);
-                    else De[i]*=pow(eps3,4);
-            }
-            Q1.zero();
-            Q3.zero();
-            simPotencial(time_delta);
-			U_hist[0] = phis1[0] - phis3[-1];
-			copyCStoCSR();
+		t = 0;
+		_IappRemainingTime = 0;
+		_actIaap = -1;
+		te.fill(InitT); te_aux.fill(InitT);
+		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L/(N-1));
+		Q1.zero();
+		Q3.zero();
+		simPotencial(time_delta);
+		U_hist[0] = phis1[0] - phis3[-1];
+		copyCStoCSR();
     }
 
     void simPotencial(real dt);
     void simDiffusion(real dt);
 	void simSolidDiffusion(real dt);
+	void simTemperature(real dt);
+
+	void loadIAppCycle(const char * filename);
+
+	void simIAppCycles(real dt)
+	{
+		if (_iAppCycleTime.size() == 0) return;
+		_IappRemainingTime -= dt;
+		if (_IappRemainingTime <= 0)
+		{
+			_actIaap = (_actIaap < (int)_iAppCycleTime.size() -1)? _actIaap + 1 : 0;
+			_IappRemainingTime = _iAppCycleTime[_actIaap] + _IappRemainingTime;
+			Iapp = _iAppCycleVal[_actIaap];
+		}
+	}
 	
 	void step(real dt = time_delta)
 	{
@@ -76,7 +119,9 @@ struct Solution
 		if (counter >= DiffStepsToPotential) {simPotencial(dt); counter = 0;}
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
-		copyCStoCSR();
+		simTemperature(dt);
+		simIAppCycles(dt);
+
 		int timeBef = (int) t;
 		t+=dt;
 		if (timeBef != (int)t && timeBef < maxTime)

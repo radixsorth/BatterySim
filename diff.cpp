@@ -1,38 +1,24 @@
 #include "solution.h"
 
-Solution sol(N);
-
-real c(real x)
-{
-	real dx = L/(N-1);
-	int i = (x-xA)/dx;
-	return max(1e-10, sol.ce.get(i));
-}
-real csurf1(real x)
-{
-	real dx = (xB - xA)/(iB-1);
-	int i = (x - xA)/dx;
-	return min(csmax1, max(1e-10,(sol.cs1[i])[sol.cs1[i].N()-2]));
-}
-real csurf3(real x)
-{
-	real dx = (xD - xC)/(N-iC-1);
-	int i = (x - xC)/dx;
-	return min(csmax3, max(1e-10,(sol.cs3[i])[sol.cs3[i].N()-2]));
-}
-
 
 void handleEdge(Vector & u, const Vector & De, int x)
 {
 	u[x] = (De[x-1]*u[x-1] + De[x]*u[x+1])/(De[x-1]+De[x]);
 }
-double fluxp(const Vector & u, const Vector & De, int x)
+inline double Diff(const Vector & te, int i)
 {
-	return De[x]*(u[x+1]-u[x]);
+	//const real diff_el = 7.5e-10;  //[m^2/s]	Diffusivity in electrolyte
+	const real diff_el = 1e-4 * pow(10.0, -4.43 - 54/(te[i]-229-5e-3*1000) - 0.22*1e-3*1000); //[m^2/s] Comsol - article Diffusivity in electrolyte
+	return diff_el * tau(SimPart(i));
 }
-double fluxm(const Vector & u, const Vector & De, int x)
+
+double fluxp(const Vector & u, const Vector & te, int x)
 {
-	return De[x-1]*(u[x]-u[x-1]);
+	return Diff(te, x)*(u[x+1]-u[x]);
+}
+double fluxm(const Vector & u, const Vector & te, int x)
+{
+	return Diff(te, x-1)*(u[x]-u[x-1]);
 }
 
 void Solution::simDiffusion(real dt)
@@ -45,7 +31,7 @@ void Solution::simDiffusion(real dt)
 	ce_aux.fill(0);
 	for (int i = 1; i < ce_aux.N()-1; i++)
 	{
-		ce_aux[i] = coeff*(fluxp(ce, De, i)-fluxm(ce, De, i));
+		ce_aux[i] = coeff*(fluxp(ce, te, i)-fluxm(ce, te, i));
 	}
 	for (int i =0; i < iB; i++) 	ce_aux[i] += dt*transf_pos*j1[i];
 	for (int i =iC; i < N; i++) 	ce_aux[i] += dt*transf_neg*j3[i-iC];
@@ -76,7 +62,8 @@ void Solution::simSolidDiffusion(real dt)
 	for (unsigned int i = 0; i < cs1.size(); i++)
 		SimSolidDiffusion(cs1[i], cs_aux, dt, j1[i], R1s, diff_solid1);
 	for (unsigned int i = 0; i < cs3.size(); i++)
-		SimSolidDiffusion(cs3[i], cs_aux, dt, j3[i], R3s, diff_solid3);	
+		SimSolidDiffusion(cs3[i], cs_aux, dt, j3[i], R3s, diff_solid3);
+	copyCStoCSR();
 }
 
 

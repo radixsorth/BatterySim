@@ -2,6 +2,7 @@
 #define __VECTOR_H__
 #include <math.h>
 #include <stdio.h>
+#include "params.h"
 
 template <class T> T max(T a, T b){return a>=b?a:b;}
 template <class T> T min(T a, T b){return a<=b?a:b;}
@@ -81,8 +82,8 @@ public:
 	real diff(Vector *V)
 	{
 		if (V->N()!=N()) return 1e50;
-		real norm=0;
-		for (int i=0;i<m_N;i++) norm += ( get(i) - V->get(i) )*( get(i) - V->get(i) )*1.0/((real)m_N);
+		real norm=0, dx = 1.0/((real)m_N);
+		for (int i=0;i<m_N;i++) norm += ( get(i) - V->get(i) )*( get(i) - V->get(i) )*dx;
 		return sqrt(norm);
 	}
 	

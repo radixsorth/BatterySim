@@ -1,0 +1,139 @@
+#include <string.h>
+#include "ui.h"
+
+namespace UI
+{
+
+void RenderText(float x, float y, const char*  text, char orientation = 'e', float scale = 1.0f)
+{
+	scale *= 0.00015;
+	float width = glutStrokeLength(GLUT_STROKE_ROMAN, (const unsigned char*)text) * scale;
+	float height = glutStrokeHeight(GLUT_STROKE_ROMAN) * scale;
+	if (orientation == 'w') {x -= width + 0.01f; y-=0.5f*height;}
+	else if (orientation == 'e') {x += 0.01f; y -= 0.5f*height;}
+	else if (orientation == 's') {x -= 0.5f*width; y-= height + 0.01f;}
+	else if (orientation == 'c') {x -= 0.5f*width; y-= 0.5f*height; }
+
+	glPushMatrix();
+	glTranslatef(x,y,0);
+	glScalef(scale, scale, 0);
+	glutStrokeString(GLUT_STROKE_ROMAN, (const unsigned char*)text);
+	glPopMatrix();
+}
+void RenderText(float x, float y, const std::string&  text, char orientation = 'e', float scale = 1.0f){RenderText(x, y, text.c_str(), orientation, scale);}
+
+void ResetView()
+{
+	glLoadIdentity();
+	//Move window from <-1,1>x<-1,1> to <0,1>x<0,1>
+	glTranslatef(-1,-1,0); //Coordinate change
+	glScalef(2, 2, 1);     //Scale change
+}
+
+Window *GWindow = NULL;
+
+void mousePress(int button, int state, int x, int y){
+	if (!GWindow) return;
+	float mx = (1.0f*x)/glutGet(GLUT_WINDOW_WIDTH);
+	float my = 1.0f - (1.0f*y)/glutGet(GLUT_WINDOW_HEIGHT);
+	if (state == GLUT_UP) GWindow->onMouseUp(button, mx, my);
+	else GWindow->onMouseDown(button, mx, my);
+}
+void mouseMove(int x, int y){
+	float mx = (1.0f*x)/glutGet(GLUT_WINDOW_WIDTH);
+	float my = 1.0f - (1.0f*y)/glutGet(GLUT_WINDOW_HEIGHT);
+	if (GWindow) GWindow->onMouseMove(mx, my);
+}
+void keyboardS(int key, int x, int y){ if (GWindow) GWindow->onKeyDown(key+1000);}
+void keyboard(unsigned char key, int x, int y){ if (GWindow) GWindow->onKeyDown((int)key);}
+void renderF(){if (GWindow) GWindow->completeRender();}
+void idleF(){if (GWindow) GWindow->idle();}
+
+void Window::init(int win_w, int win_h, const char* title)
+{
+	GWindow = this;
+	w = win_w; h = win_h;
+	glutInitDisplayMode(GLUT_DEPTH | GLUT_DOUBLE | GLUT_RGBA);	//Chceme pouzivat RGBA model dva video buffery a hloubkovy buffer (to je pro 3D veci)
+	glutInitWindowPosition(100,100);	//Nastavi pozici okna
+	glutInitWindowSize(win_w, win_h);		//Nastavi velikost okna
+	glutCreateWindow(title);	//Nastavi nazev okna
+	glutIdleFunc(idleF);			//Nastavi funkci, ktera se pousti, kdyz se neni co delat
+	glutPassiveMotionFunc(mouseMove);
+	glutMouseFunc(mousePress);
+	glutKeyboardFunc(keyboard);
+	glutSpecialFunc(keyboardS);
+	glutDisplayFunc(renderF);
+	glutMainLoop();
+}
+
+void Window::completeRender(){
+	glClearColor(0.95, 0.95, 0.95, 1);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);	//Vymaze obrazovku
+	ResetView();
+	glColor3f(0,0,0);
+	draw();
+	glutSwapBuffers();
+}
+
+void Label::draw(){	RenderText(x, y, text.c_str(), 'e', textSize);}
+
+void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) gives the desired direction of axis (should be unit vector)
+{
+	dirX *= w; dirY *= h;
+	const float axisPointSize = 0.01f;
+	//The axis itself
+	glBegin(GL_LINES);
+	glVertex3f(x,y,0);
+	glVertex3f(x+dirX,y+dirY,0);
+	glEnd();
+
+	//Labels on the axis
+	const int num = 11;
+	for (int i = 0; i < num; i++)
+	{
+		float perc = i/(float)(num-1.0f);
+		glBegin(GL_LINES);
+		glVertex3f(x + perc*dirX - dirY*axisPointSize, y + perc*dirY + dirX*axisPointSize, 0);
+		glVertex3f(x + perc*dirX + dirY*axisPointSize, y + perc*dirY - dirX*axisPointSize, 0);
+		glEnd();
+		double val = (min + (max-min)*perc);
+		RenderText(x + perc*dirX, y + perc*dirY, to_str(val), (dirX > dirY)? 's' : 'w', 0.5f);
+	}
+}
+
+void Plot::draw()
+{
+	if (!xs || !ys) throw "Plot doesn't have any data";
+	real minY = this->minY*scaleY, maxY = this->maxY*scaleY;
+	real diffX = (maxX-minX)/w, diffY = (maxY-minY)/h;
+	if (diffX == 0 || diffY == 0) throw "Plot range can't be 0";
+
+	glColor3f(0,0,0);
+	if (!desc.empty()) RenderText(x, y + h - 0.01, desc, 'e');
+	renderAxis(1, 0, minX, maxX);
+	renderAxis(0, 1, minY, maxY);
+
+	glBegin(GL_LINES);
+	for (unsigned int i = 0; i < xLines.size(); i++)
+	{
+		float lineX = x +(xLines[i] - minX)/diffX;
+		glVertex3f(lineX, y, 0);
+		glVertex3f(lineX, y + h, 0);
+	}
+	glEnd();
+
+	const Vector &rxs = *xs, &rys = *ys;
+	glColor3f(1,0,0);
+	glBegin(GL_LINES);
+	for (int i = 1; i < rxs.N(); i++)
+	{
+		if (rxs[i-1] >= maxX) continue;
+		float x1 = (rxs[i-1]-minX)/diffX, y1 = (rys[i-1]-minY)/diffY;
+		float x2 = (rxs[i]-minX)/diffX, y2 = (rys[i]-minY)/diffY;
+		glVertex3f(x + x1, y + y1, 0);
+		glVertex3f(x + x2, y + y2, 0);
+	}
+	glEnd();
+}
+
+} //namespace UI

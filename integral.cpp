@@ -5,29 +5,27 @@ real Iapp = StartingIapp;
 // returns a F^2 / 2/R/T * (1/sigma + 1/kappa_eff)
 // x .... position
 // ei ... equation index 
-real alpha(real x, int ei)
+real alpha(int i)
 {
-	if (ei==1) return a1*F*F/2.0/R/T*(1.0/sigma1_eff + 1.0/kappa_eff(x,1));
-	if (ei==3) return a3*F*F/2.0/R/T*(1.0/sigma3_eff + 1.0/kappa_eff(x,3));
+	if (IsPositiveEl(i)) return a1*F*F/2.0/R/sol.te[i]*(1.0/sigma1_eff + 1.0/kappa_eff(i, E1));
+	if (IsNegativeEl(i)) return a3*F*F/2.0/R/sol.te[i]*(1.0/sigma3_eff + 1.0/kappa_eff(i, E3));
 	return 0;
 }
 
 // returns Iapp/sigma*F/2/R/T
 // x .... position
 // ei ... equation index 
-real beta(real x, int ei)
+real beta(int i)
 {
-	if (ei==E1) return Iapp/sigma1_eff*F/2.0/R/T;
-	if (ei==E3) return -Iapp/kappa_eff(x,3)*F/2.0/R/T;	// FIXME kappa_eff3(x) dependency is not implemented, kappa_eff3=konst only for now
+	if (IsPositiveEl(i)) return Iapp/sigma1_eff*F/2.0/R/sol.te[i];
+	if (IsNegativeEl(i)) return -Iapp/kappa_eff(i, E3)*F/2.0/R/sol.te[i];	// FIXME kappa_eff3(x) dependency is not implemented, kappa_eff3=konst only for now
 	return 0;
 }
 
 // returns 1-tp0
-// x .... position
 // ei ... equation index 
-real gamma(real x, int ei)
+real gamma(SimParts ei)
 {
-//return 0;
 	if (ei==1) return 1.0-tp0;
 	if (ei==3) return 1.0-tp0;
 	return 0;
@@ -51,9 +49,9 @@ real delta(real x, int ei)
 
 // returns F/2/R/T
 // ei ... equation index 
-real upsilon(int ei)
+real upsilon(int i)
 {
-	return F/2.0/R/T;
+	return F/2.0/R/sol.te[i];
 }
 
 // returns Iapp/a/F
@@ -86,6 +84,14 @@ real xR(int ei)
 	return 0;
 }
 
+int IinEi(int ei, int ii)
+{
+	if (ei==1) return ii;
+	if (ei==2) return iB + ii;
+	if (ei==3) return iC + ii;
+	return -1;
+}
+
 
 // improved iteration scheme ... using Q as unknown function
 int equation(Vector *J, Vector *Q, int ei)
@@ -115,7 +121,7 @@ int equation(Vector *J, Vector *Q, int ei)
 	for (int i=0;i<N;i++)
 	{
 		x=xL(ei) + (i)*h;
-		cache_int->get(i) =  - gamma(x,ei) * log( c(x) / c(xL(ei)) ) - upsilon(ei) * ( U(x,ei) - U(xL(ei),ei) );
+		cache_int->get(i) =  - gamma(ei) * log( c(x) / c(xL(ei)) ) - upsilon(i) * ( U(x,ei) - U(xL(ei),ei) );
 	}
 	
 
@@ -130,7 +136,7 @@ int equation(Vector *J, Vector *Q, int ei)
 			x=xL(ei) + (i)*h;
 			real deltaVal = delta(x,ei);
 			real qVal = Q->get(i);
-			if (deltaVal == 0 || qVal < -1e8)
+			if (abs(deltaVal) < 1e-10)
 				arg->get(i) = 0;
 			else
 				arg->get(i) = deltaVal*exp(qVal);
@@ -144,7 +150,6 @@ int equation(Vector *J, Vector *Q, int ei)
 		{
 			x=xL(ei) + (i)*h;
 			arg->get(i) = delta(x,ei)*exp(-Q->get(i));
-			if (arg->get(i)==0) arg->get(i) = 1e-10;
 		}
 		int_exp2->get(0)=0;
 		for (int i=1;i<N;i++) int_exp2->get(i) = int_exp2->get(i-1) +  h/2.0*( arg->get(i-1) + arg->get(i) );
@@ -154,15 +159,13 @@ int equation(Vector *J, Vector *Q, int ei)
 		if (V>=10) int_exp2->print();
 		if (V>=10) printf("integrals \tA=%e B=%e\n",A,B);
 		
-		if (A==0) A = 1e-15;
 		// 3.3 compute exp(z) where z = asinh(y) where y = \zeta in the paper .....chaos chaos chaos :-]
 		expz = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + A*B) ) / A;
 
 		// 3.4 compute outer integral 
 		for (int i=0;i<N;i++)
 		{
-			x=xL(ei) + (i)*h;
-			arg->get(i) = alpha(x,ei) * (expz * int_exp1->get(i) - 1.0/expz * int_exp2->get(i))/2.0 - beta(x,ei);
+			arg->get(i) = alpha(IinEi(ei,i)) * (expz * int_exp1->get(i) - 1.0/expz * int_exp2->get(i))/2.0 - beta(IinEi(ei, i));
 		}
 		inner_int->get(0)=0;
 		for (int i=1;i<N;i++) inner_int->get(i) = inner_int->get(i-1) + h/2.0*( arg->get(i-1) + arg->get(i) );
@@ -172,8 +175,8 @@ int equation(Vector *J, Vector *Q, int ei)
 		Q->get(0)=0;
 		for (int i=1;i<N;i++)
 		{
-			x=xL(ei) + (i)*h;
-// 			Q->get(i) = (1.0-Vlada_damping)*Q0->get(i) + Vlada_damping*( inner_int->get(i) - gamma(x,ei) * log( c(x) / c(xL(ei)) ) - upsilon(ei) * ( U(x,ei) - U(xL(ei),ei) ));
+			//real x=xL(ei) + (i)*h;
+			//Q->get(i) = (1.0-Vlada_damping)*Q0->get(i) + Vlada_damping*( inner_int->get(i) - gamma(x,ei) * log( c(x) / c(xL(ei)) ) - upsilon(ei) * ( U(x,ei) - U(xL(ei),ei) ));
 			//			Q->get(i) = (1.0-Vlada_damping)*Q0->get(i) + Vlada_damping*( inner_int->get(i) - gamma(x,ei) * log( c(x) / c(xL(ei)) ) - upsilon(ei) * ( U(x,ei) - U(xL(ei),ei) ));
 			Q->get(i) = (1.0-Vlada_damping)*Q0->get(i) + Vlada_damping*( inner_int->get(i) + cache_int->get(i) );
 			J->get(i) = (expz * int_exp1->get(i) - 1.0/expz * int_exp2->get(i))/2.0;
@@ -209,79 +212,76 @@ int equation(Vector *J, Vector *Q, int ei)
 
 // coefficient in the compute_phi function: phi' = a J + b Gamma + c
 // ei: equation identifier: E1 E2 E3 S1 S3real a()
-real a(real x, int ei)
+real aei(int i, SimParts ei)
 {
 	switch (ei)
 	{
-		case E1: return - a1*F/kappa_eff(x,1);
+		case E1: return - a1*F/kappa_eff(i,E1);
 		case E2: return 0;
-		case E3: return - a3*F/kappa_eff(x,3);
+		case E3: return - a3*F/kappa_eff(i,E3);
 
 		case S1: return a1*F/sigma1_eff;
 		case S3: return a3*F/sigma3_eff;
+	default: return 0;
 	}
 	return 0;
 }
 
 // coefficient in the compute_phi function: phi' = a J + b Gamma + c
 // ei: equation identifier: E1 E2 E3 S1 S3real a()
-real b(real x, int ei)
+real bei(int i, SimParts ei)
 {
 	switch (ei)
 	{
-		case E1: return 2.0*R*T*(1.0-tp0)/F;
-		case E2: return 2.0*R*T*(1.0-tp0)/F;
-		case E3: return 2.0*R*T*(1.0-tp0)/F;
-
-		case S1: return 0;
-		case S3: return 0;
+		case E1: case E2: case E3: return 2.0*R*sol.te[i]*(1.0-tp0)/F;
+		case S1: case S3:  return 0;
+		case None: throw "Error none encountered";
 	}
 	return 0;
 }
 
 // coefficient in the compute_phi function: phi' = a J + b Gamma + c
 // ei: equation identifier: E1 E2 E3 S1 S3real a()
-real c(real x, int ei)
+real cei(int i, SimParts ei)
 {
 	switch (ei)
 	{
 		case E1: return 0;
-		case E2: return -Iapp/kappa_eff(x,2);
-		case E3: return -Iapp/kappa_eff(x,3);
+		case E2: return -Iapp/kappa_eff(i, E2);
+		case E3: return -Iapp/kappa_eff(i, E3);
 
 		case S1: return -Iapp/sigma1_eff;
 		case S3: return 0;
+		case None: throw "Error none encountered";
 	}
 	return 0;
 }
 
 // ei: equation identifier: E1 E2 E3 S1 S3
-int compute_phi(Vector*phi, Vector*J, int ei, real XL, real XR)
+int compute_phi(Vector*phi, Vector*J, SimParts ei, real XL, real XR)
 {
 	// 1. allocate
 	int N = phi->N();
 	real h = (XR - XL)/((real)N-1.0);		// integration step
 	Vector *arg = new Vector(N);
-	real x;
 
 	// 2. prepare the integrand
-	for (int i=0;i<N;i++)
+	for (int ii=0;ii<N;ii++)
 	{
-		x = XL+i*h;
-		arg->get(i) = a(x,ei) * J->get(i)  + c(x, ei);
+		int i = IinEi(ei,ii);
+		arg->get(ii) = aei(i,ei) * J->get(ii)  + cei(i,ei);
 	}
 
 	// 3. integrate (assuming phi(XL)=0)
 	phi->get(0)=0;
 	for (int i=1;i<N;i++)
 	{
-		x= XL+i*h;
 		phi->get(i) = phi->get(i-1) + h/2.0*(arg->get(i-1) + arg->get(i));
 	}
 	for (int i=1;i<N;i++)
 	{
-		x= XL+i*h;
-		phi->get(i) += b(x, ei) * log ( c(x) / c(XL) );
+		real x= XL+i*h;
+		phi->get(i) += bei(IinEi(ei,i), ei) * log ( c(x) / c(XL) );
 	}
 
 	// 4. free
@@ -301,13 +301,13 @@ int compute_eta(Vector*eta, Vector*j, int ei)
 	real h = (xR(ei) - xL(ei))/((real)N-1.0);		// integration step
 	real x;
 	// 2. evaluate the formula
-	for (int i=0;i<N;i++)
+	for (int ii=0;ii<N;ii++)
 	{
-		x = xL(ei) + i*h;
+		x = xL(ei) + ii*h;
 		real deltaVal =  delta(x, ei);
-		real jVal = j->get(i);
+		real jVal = j->get(ii);
 		if (deltaVal == 0) deltaVal = 1e-10;
-		eta->get(i) = 2.0*R*T/F * asinh ( jVal / deltaVal );
+		eta->get(ii) = 2.0*R*sol.te[IinEi(ei,ii)]/F * asinh ( jVal / deltaVal );
 	}
 	return 1;
 }
