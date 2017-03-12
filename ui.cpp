@@ -61,6 +61,7 @@ void Window::init(int win_w, int win_h, const char* title)
 	glutCreateWindow(title);	//Nastavi nazev okna
 	glutIdleFunc(idleF);			//Nastavi funkci, ktera se pousti, kdyz se neni co delat
 	glutPassiveMotionFunc(mouseMove);
+	glutMotionFunc(mouseMove);
 	glutMouseFunc(mousePress);
 	glutKeyboardFunc(keyboard);
 	glutSpecialFunc(keyboardS);
@@ -183,6 +184,18 @@ void Plot::draw()
 		glVertex3f(x + x2, y + y2, 0);
 	}
 	glEnd();
+}
+
+void ScrollableArea::onMouseMove(float x, float y)
+{
+	ElemGroup::onMouseMove(x, y + yOffset());
+	if (GWindow->mouseButtons[0])
+	{
+		if (!_scrollBack.handleEvents(x,y)) return;
+		float procY = (y - this->y - _scrollAct.h/2)/(h - _scrollAct.h);
+		clamp(procY, 0.0f, 1.0f);
+		setYPos(procY*(_contentHeigh-h));
+	}
 }
 
 } //namespace UI

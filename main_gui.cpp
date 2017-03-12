@@ -23,6 +23,45 @@ void ChangeIapp(int sign)
 	Iapp += sign*mult;
 }
 
+
+double ParseNumPart(const char* &str, int powMult=1)
+{
+	double res = 0; int pow=1;
+	while (*str >= '0' && *str <= '9')
+	{
+		res *= 10; pow *=powMult;
+		res += *str - '0';
+		str++;
+	}
+	return res/pow;
+}
+
+double ParseRealNumber(const std::string & str, unsigned int start)
+{
+	const char* st = &(str.c_str()[start]);
+	double res = ParseNumPart(st);
+	if (*st=='.'){st++; res += ParseNumPart(st, 10);}
+	return res;
+}
+
+bool numeric_string_compare(const std::string& s1, const std::string& s2)
+{
+	for (unsigned int i = 0; i < s1.length(); i++)
+	{
+		if (s2.length() <= i) return true;
+		if (std::isdigit(s1[i]))
+		{
+			double n1 = ParseRealNumber(s1, i);
+			double n2 = ParseRealNumber(s2, i);
+			if (n1 < n2) return true;
+			if (n1 > n2) return false;
+		}
+		if (s1[i] < s2[i]) return true;
+		if (s1[i] > s2[i]) return false;
+	}
+	return false;
+}
+
 std::vector <std::string> ReadDirectory( const std::string& path = std::string() )
 {
 	std::vector <std::string> result;
@@ -40,7 +79,7 @@ std::vector <std::string> ReadDirectory( const std::string& path = std::string()
 	}
 
 	closedir( dp );
-	std::sort( result.begin(), result.end() );
+	std::sort( result.begin(), result.end(), numeric_string_compare);
 
 	return result;
 }
@@ -97,7 +136,10 @@ struct SolutionWindow: UI::Window
 	std::string currViewName;
 	enum Buttons {Button_PlayPause, Button_Load};
 
-	SolutionWindow(): running(false) {}
+	typedef void (SolutionWindow::*switchFunPtr)();
+	switchFunPtr switchFunc;
+
+	SolutionWindow(): running(false) {switchFunc = NULL;}
 
 	virtual void init (int win_w, int win_h, const char* title = "Solution window")
 	{
@@ -110,6 +152,8 @@ struct SolutionWindow: UI::Window
 		for (int i = 0; i < ItersToRender && running; i++)
 				running = sol.tryStep();
 		//running = false;
+
+		if (switchFunc) {(this->*switchFunc)(); switchFunc = NULL;}
 		glutPostRedisplay();	//Redraw
 	}
 
@@ -117,23 +161,24 @@ struct SolutionWindow: UI::Window
 	{
 		if (!bt) return;
 		else if (bt->id == Button_Load){
+			running = false;
 			sol.load(("saves/" + bt->text).c_str());
-			switchToConcentration();
+			switchFunc = &SolutionWindow::switchToConcentration; //Can't directly switch would kill the button
 		}
 		else if (bt->id == Button_PlayPause) running = !running;
 	}
 
 	void switchToLoad()
 	{
-		running = false;
 		currViewName = "Loading";
 		clearElems();
 
+		UI::ScrollableArea * scrollArea = addElem(new UI::ScrollableArea(0.1f, 0.1f, 0.8f, 0.8f));
 		std::vector <std::string> dirs = ReadDirectory("saves");
 		for (unsigned int i = 0; i < dirs.size(); i++)
 		{
 			std::string dirName = dirs[i];
-			addElem(new UI::Button(0.1f + (i%3)*0.25f, 0.8f - 0.08f*(i/3), 0.2f, 0.06f, Button_Load, dirName, this));
+			scrollArea->addElem(new UI::Button(0.1f + (i%3)*0.25f, -0.08f*(i/3), 0.2f, 0.06f, Button_Load, dirName, this));
 		} //for
 	}
 

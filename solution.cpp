@@ -6,7 +6,7 @@
 #include "solution.h"
 
 Solution sol(N);
-real Iapp = StartingIapp;
+real Iapp = 0;
 
 real c_el(int i){return max(1.0, sol.ce.get(i));}
 real t_el(int i){return sol.te.get(i);}
@@ -50,8 +50,8 @@ void Solution::loadIAppCycle(const char * filename)
 		std::istringstream iss(line);
 		real time, value;
 		if (!(iss >> value >> time)) continue;
-		_iAppCycleTime.push_back(time);
-		_iAppCycleVal.push_back(value);
+		_iAppCycleTime.push(time);
+		_iAppCycleVal.push(value);
 	}
 	_IappRemainingTime = 0;
 	_actIaap = -1;
@@ -61,6 +61,13 @@ void SaveLoad(Vector & vec, std::string path, bool save)
 {
 	if (save) vec.save(path.c_str());
 	else vec.load(path.c_str());
+}
+
+template <class T> std::string to_str(const T& x)
+{
+	std::stringstream ss;
+	ss << x;
+	return ss.str();
 }
 
 void DataVector::dataSaveLoad(const char * dirPath, bool save)
@@ -84,31 +91,30 @@ void DataVector::dataSaveLoad(const char * dirPath, bool save)
 	SaveLoad(phie3, path + "/phie3.txt", save);
 	SaveLoad(eta1, path + "/eta1.txt", save);
 	SaveLoad(eta3, path + "/eta3.txt", save);
-}
-
-template <class T> std::string to_str(const T& x)
-{
-	std::stringstream ss;
-	ss << x;
-	return ss.str();
-}
-
-void Solution::dataSaveLoad(const char * dirPath, bool save)
-{
-	static Vector params(2);
-	params[0] = t; params[1] = Iapp;
-
-	std::string path = dirPath;
-	SaveLoad(params, path+"/params.txt", save);
-
-	DataVector::dataSaveLoad(dirPath, save);
 
 	for (unsigned int i = 0; i < cs1.size(); i++)
 		SaveLoad(cs1[i], path + "/cs1_" + to_str(i) + ".txt", save);
 	for (unsigned int i = 0; i < cs3.size(); i++)
 		SaveLoad(cs3[i], path + "/cs3_" + to_str(i) + ".txt", save);
+}
 
-	t = params[0]; Iapp = params[1];
+void Solution::dataSaveLoad(const char * dirPath, bool save)
+{
+	std::string path = dirPath;
+	if (save && system((std::string("mkdir -p ") + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
+	static Vector params(4);
+	params[0] = t; params[1] = Iapp; params[2] = _IappRemainingTime; params[3] = _actIaap;
+
+	SaveLoad(params, path+"/params.txt", save);
+	SaveLoad(_iAppCycleTime, path+"/iapp_times.txt", save);
+	SaveLoad(_iAppCycleVal, path+"/iapp_vals.txt", save);
+
+	DataVector::dataSaveLoad(dirPath, save);
+
+	N = ce.N();
+	t = params[0]; _IappRemainingTime = params[2], _actIaap = (int) params[3];
+	Iapp = _iAppCycleVal[_actIaap]; //It's better to get Iapp this way than from params[1]
+	lastSave = (int) t;
 	xTime.resize(U_hist.size());
 	for (int i = 0; i < xTime.size(); i++) xTime[i] = i;
 }
@@ -116,7 +122,6 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 void Solution::save()
 {
 	std::string path = "saves/time_" + to_str(t);
-	if (system((std::string("mkdir -p ") + path).c_str()) !=0) printf("Some error in mkdir encountered\n");
 	dataSaveLoad(path.c_str(), true);
 	printf("\nMade save in %lf\n", t);
 }
@@ -128,7 +133,6 @@ void Solution::load(const char * path)
 	ce_aux.copy(ce);
 	te_aux.copy(te);
 	copyCStoCSR();
-	//t = time;
 }
 
 void Solution::saveVoltage()
@@ -145,12 +149,14 @@ void Solution::saveVoltage()
 
 void Solution::dump()
 {
-	if (system("mkdir -p dump1") !=0) {printf("Some error in mkdir encountered\n"); return;}
-	if (system("mkdir -p dump2") !=0) {printf("Some error in mkdir encountered\n"); return;}
-	if (system("mkdir -p dump3") !=0) {printf("Some error in mkdir encountered\n"); return;}
-	backUp[(actBackUP + 0) % 3].dataSaveLoad("dump3", true);
-	backUp[(actBackUP + 1) % 3].dataSaveLoad("dump2", true);
-	backUp[(actBackUP + 2) % 3].dataSaveLoad("dump1", true);
+	backUp[(actBackUP + 0) % 3].clone(*this);
+
+	this->clone(backUp[(actBackUP + 2) % 3]);
+	dataSaveLoad("saves/dumpLast", true);
+	this->clone(backUp[(actBackUP + 1) % 3]);
+	dataSaveLoad("saves/dump2", true);
+
+	this->clone(backUp[(actBackUP + 0) % 3]);
 }
 
 void Solution::parseParams(int argc, char **argv)

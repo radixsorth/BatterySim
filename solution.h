@@ -6,10 +6,15 @@ struct DataVector
 {
 	Vector te, ce, J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3, csR1, csR3, U_hist;
 	std::vector<Vector> cs1, cs3;
+	double t, _IappRemainingTime;
+	int _actIaap;
 
 	void dataSaveLoad(const char * dirPath, bool save);
 	void clone(DataVector & src)
 	{
+		t = src.t;
+		_IappRemainingTime = src._IappRemainingTime;
+		_actIaap = src._actIaap;
 		te.clone(src.te); ce.clone(src.ce); phie.clone(src.phie);
 		J1.clone(src.J1); J2.clone(src.J2); J3.clone(src.J3);
 		phie1.clone(src.phie1); phie2.clone(src.phie2); phie3.clone(src.phie3);
@@ -19,6 +24,11 @@ struct DataVector
 		eta1.clone(src.eta1); eta3.clone(src.eta3);
 		csR1.clone(src.csR1); csR3.clone(src.csR3);
 		U_hist.clone(src.U_hist);
+
+		if (cs1.size()!= src.cs1.size()) cs1.resize(src.cs1.size());
+		if (cs3.size()!= src.cs3.size()) cs3.resize(src.cs3.size());
+		for (unsigned int i = 0; i < cs1.size(); i++) cs1[i].clone(src.cs1[i]);
+		for (unsigned int i = 0; i < cs3.size(); i++) cs3[i].clone(src.cs3[i]);
 	}
 };
 
@@ -31,13 +41,11 @@ struct Solution: DataVector
 	Vector dphi1, dphi2, dce;
 
 	Vector te_aux, ce_aux, cs_aux;
-    real t, dx;
+	real dx;
     int N;
 
-	double _IappRemainingTime;
-	int _actIaap;
-	std::vector<real> _iAppCycleVal;
-	std::vector<real> _iAppCycleTime;
+	Vector _iAppCycleVal;
+	Vector _iAppCycleTime;
 
 	int lastSave;
 	int saveAfter;
@@ -47,17 +55,15 @@ struct Solution: DataVector
 
 	Solution(int numElems): xsL(numElems), te_aux(numElems), ce_aux(numElems)
     {
-		lastSave = 0; saveAfter = -1; actBackUP = 0;
+		lastSave = 0; saveAfter = 100; actBackUP = 0;
 
 		t = 0;
 		_IappRemainingTime = 0;
 		_actIaap = -1;
-		int iAppCycSize = sizeof(IappCycTime)/sizeof(real);
-		for (int i = 0; i < iAppCycSize; i++)
-		{
-			_iAppCycleTime.push_back(IappCycTime[i]);
-			_iAppCycleVal.push_back(IappCycVal[i]);
-		}
+		_iAppCycleVal.load(IappCycVal, sizeof(IappCycVal)/sizeof(real));
+		_iAppCycleTime.load(IappCycTime, sizeof(IappCycTime)/sizeof(real));
+		if (_iAppCycleVal.size() > 0) Iapp = _iAppCycleVal[0];
+		simIAppCycles(0);
 
 		N = numElems;
         t = 0; dx = L/(numElems-1.0); //domain step
@@ -136,7 +142,7 @@ struct Solution: DataVector
 
 	void simIAppCycles(real dt)
 	{
-		if (_iAppCycleTime.size() == 0) return;
+		if (_iAppCycleTime.size() < 2) return;
 		_IappRemainingTime -= dt;
 		if (_IappRemainingTime <= 0)
 		{
@@ -153,7 +159,7 @@ struct Solution: DataVector
 		if (counter >= DiffStepsToPotential) {simPotencial(dt); counter = 0;}
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
-		if (simulate_temperature) simTemperature(dt);
+		simTemperature(dt);
 		simIAppCycles(dt);
 
 		int timeBef = (int) t;

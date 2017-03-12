@@ -38,3 +38,10 @@ Program reaguje na nasledujici klavesy
 	Kolecko (zmacknuti) - Prepina graf nad kterym je mys mezi automatickym a rucnim skalovanim
 	Kolecko nahoru - Priblizi graf, nad kterym je mys
 	Kolecko dolu - Oddali graf, nad kterym je mys
+
+
+
+==TODO==
+-dumpy zmenit na broken, lastSuccC, lastSuccI
+-u vektoru neukladat vzdy x, naopak udelat, aby se ukladaly spravna xka
+-mozna umoznit nacitani jinak dlouhych vektoru

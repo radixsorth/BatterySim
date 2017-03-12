@@ -93,6 +93,12 @@ public:
 		fclose(out);
 	}
 
+	void load(const real * arr, int N)
+	{
+		resize(N);
+		for (int i = 0; i < N; i++) m_data[i] = arr[i];
+	}
+
 	bool load(const char *path)
 	{
 		FILE*out=fopen(path,"r");
@@ -189,6 +195,11 @@ public:
 		for (int i=0;i<m_N;i++) m_data[i]=0;
 	}
 	
+	void clear()
+	{
+		resize(0);
+	}
+
 	Vector(int N = 0, real val_to_fill = 0)
 	{
 		m_data = NULL;

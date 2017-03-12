@@ -2,7 +2,6 @@
 
 int main(int argc, char **argv)
 {
-	sol.saveAfter = 20;
 	sol.parseParams(argc, argv);
 	int steps = 0;
 	while(sol.tryStep())
