@@ -32,6 +32,7 @@ Program reaguje na nasledujici klavesy
 	mezernik - pauzne/pusti vypocet
 	s - ulozi aktualni stav do adresare saves
 	l - zobrazi seznam ulozenych stavu. Nacteni se provede kliknutim na dany save
+	d - udela dump dat z poslednich tri casovych hladin posledni ulozi do /dump1 ostatni dve do /dump2 a /dump3
 	Sipka nahoru - Zvysi hodnotu Iapp
 	sipka dolu     - Snizi hodnotu Iapp
 	Kolecko (zmacknuti) - Prepina graf nad kterym je mys mezi automatickym a rucnim skalovanim

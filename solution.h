@@ -2,18 +2,35 @@
 #include "params.h"
 #include "vector.h"
 
-struct Solution
+struct DataVector
+{
+	Vector te, ce, J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3, csR1, csR3, U_hist;
+	std::vector<Vector> cs1, cs3;
+
+	void dataSaveLoad(const char * dirPath, bool save);
+	void clone(DataVector & src)
+	{
+		te.clone(src.te); ce.clone(src.ce); phie.clone(src.phie);
+		J1.clone(src.J1); J2.clone(src.J2); J3.clone(src.J3);
+		phie1.clone(src.phie1); phie2.clone(src.phie2); phie3.clone(src.phie3);
+		phis1.clone(src.phis1); phis3.clone(src.phis3);
+		Q1.clone(src.Q1); Q3.clone(src.Q3);
+		j1.clone(src.j1); j3.clone(src.j3);
+		eta1.clone(src.eta1); eta3.clone(src.eta3);
+		csR1.clone(src.csR1); csR3.clone(src.csR3);
+		U_hist.clone(src.U_hist);
+	}
+};
+
+struct Solution: DataVector
 {
     Vector xs1, xs2, xs3, xsL, xsSolid, xTime; //X values for all types of vectors
 
 	//Temperature
-	Vector te, te_aux;
 	Vector ocpv, q_rxn, q_rev, q_ohm, q_tot;
 	Vector dphi1, dphi2, dce;
 
-	Vector ce, ce_aux;
-    std::vector<Vector> cs1, cs3;
-	Vector J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3, csR1, csR3, cs_aux, U_hist;
+	Vector te_aux, ce_aux, cs_aux;
     real t, dx;
     int N;
 
@@ -22,13 +39,15 @@ struct Solution
 	std::vector<real> _iAppCycleVal;
 	std::vector<real> _iAppCycleTime;
 
-
 	int lastSave;
 	int saveAfter;
 
-	Solution(int numElems): xsL(numElems), te(numElems), te_aux(numElems), ce(numElems), ce_aux(numElems), phie(numElems)
+	DataVector backUp[3];
+	int actBackUP;
+
+	Solution(int numElems): xsL(numElems), te_aux(numElems), ce_aux(numElems)
     {
-		lastSave = 0; saveAfter = -1;
+		lastSave = 0; saveAfter = -1; actBackUP = 0;
 
 		t = 0;
 		_IappRemainingTime = 0;
@@ -43,11 +62,12 @@ struct Solution
 		N = numElems;
         t = 0; dx = L/(numElems-1.0); //domain step
         int Np = iB, Ns = iC-iB, Nn = N-iC;
+		te.resize(N); ce.resize(N); phie.resize(N);
 		xs1.resize(Np); J1.resize(Np); Q1.resize(Np); phie1.resize(Np); j1.resize(Np); phis1.resize(Np); cs1.resize(Np); eta1.resize(Np); csR1.resize(Np);
 		xs2.resize(Ns); J2.resize(Ns);                phie2.resize(Ns);
 		xs3.resize(Nn); J3.resize(Nn); Q3.resize(Nn); phie3.resize(Nn); j3.resize(Nn); phis3.resize(Nn); cs3.resize(Nn); eta3.resize(Nn); csR3.resize(Nn);
 		xsSolid.resize(N_solid); cs_aux.resize(N_solid);
-        
+
         for (unsigned int i = 0; i < cs1.size(); i++) {cs1[i].resize(N_solid); cs1[i].fill(csurf1_factor*csmax1);}
         for (unsigned int i = 0; i < cs3.size(); i++) {cs3[i].resize(N_solid); cs3[i].fill(csurf3_factor*csmax3);}
         
@@ -88,13 +108,7 @@ struct Solution
 		return phis1.get(0) - phis3.get(-1);
 	}
 
-	void saveVoltage()
-	{
-		int intTime = (int) t;
-		xTime.push(intTime);
-		U_hist.push(voltage());
-		if (intTime %5 == 4) U_hist.save("res/u_hist.txt", 0, U_hist.size()-1);
-	}
+	void saveVoltage();
 
     void init()
     {
@@ -158,11 +172,13 @@ struct Solution
 		try
 		{
 			step(dt);
+			backUp[actBackUP].clone(*this);
+			actBackUP = actBackUP < 2? actBackUP+1 : 0;
 			return true;
 		}
-		catch(std::exception & ex) {printf("Chyba %s\n", ex.what());}
-		catch(const char *ex) {	printf("Chyba %s\n", ex); }
-		catch(...)	{ printf("Neznama chyba\n");}
+		catch(std::exception & ex) {  printf("Chyba %s\n", ex.what()); dump(); }
+		catch(const char *ex) {	printf("Chyba %s\n", ex); dump(); }
+		catch(...)	{ printf("Neznama chyba\n"); dump(); }
 		fflush(stdout);
 		return false;
 	}
@@ -170,6 +186,7 @@ struct Solution
 	void dataSaveLoad(const char * dirPath, bool save);
 	void save();
 	void load(const char *path);
+	void dump();
 
 	void parseParams(int argc, char **argv);
 };

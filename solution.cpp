@@ -2,6 +2,7 @@
 #include <string>
 #include <sstream>
 #include <fstream>
+#include <stdlib.h>
 #include "solution.h"
 
 Solution sol(N);
@@ -62,21 +63,12 @@ void SaveLoad(Vector & vec, std::string path, bool save)
 	else vec.load(path.c_str());
 }
 
-void Solution::dataSaveLoad(const char * dirPath, bool save)
+void DataVector::dataSaveLoad(const char * dirPath, bool save)
 {
-	static Vector params(2);
-	params[0] = t; params[1] = Iapp;
-
 	std::string path = dirPath;
-	SaveLoad(params, path+"/params.txt", save);
 	SaveLoad(ce, path+"/ce.txt", save);
 	SaveLoad(te, path+"/te.txt", save);
 	SaveLoad(U_hist, path+"/U.txt", save);
-	for (unsigned int i = 0; i < cs1.size(); i++)
-		SaveLoad(cs1[i], path + "/cs1_" + std::to_string(i) + ".txt", save);
-	for (unsigned int i = 0; i < cs3.size(); i++)
-		SaveLoad(cs3[i], path + "/cs3_" + std::to_string(i) + ".txt", save);
-
 	//Save J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3;
 	SaveLoad(J1, path + "/J1.txt", save);
 	SaveLoad(J2, path + "/J2.txt", save);
@@ -92,6 +84,29 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	SaveLoad(phie3, path + "/phie3.txt", save);
 	SaveLoad(eta1, path + "/eta1.txt", save);
 	SaveLoad(eta3, path + "/eta3.txt", save);
+}
+
+template <class T> std::string to_str(const T& x)
+{
+	std::stringstream ss;
+	ss << x;
+	return ss.str();
+}
+
+void Solution::dataSaveLoad(const char * dirPath, bool save)
+{
+	static Vector params(2);
+	params[0] = t; params[1] = Iapp;
+
+	std::string path = dirPath;
+	SaveLoad(params, path+"/params.txt", save);
+
+	DataVector::dataSaveLoad(dirPath, save);
+
+	for (unsigned int i = 0; i < cs1.size(); i++)
+		SaveLoad(cs1[i], path + "/cs1_" + to_str(i) + ".txt", save);
+	for (unsigned int i = 0; i < cs3.size(); i++)
+		SaveLoad(cs3[i], path + "/cs3_" + to_str(i) + ".txt", save);
 
 	t = params[0]; Iapp = params[1];
 	xTime.resize(U_hist.size());
@@ -100,7 +115,7 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 
 void Solution::save()
 {
-	std::string path = "saves/time_" + std::to_string(t);
+	std::string path = "saves/time_" + to_str(t);
 	if (system((std::string("mkdir -p ") + path).c_str()) !=0) printf("Some error in mkdir encountered\n");
 	dataSaveLoad(path.c_str(), true);
 	printf("\nMade save in %lf\n", t);
@@ -114,6 +129,28 @@ void Solution::load(const char * path)
 	te_aux.copy(te);
 	copyCStoCSR();
 	//t = time;
+}
+
+void Solution::saveVoltage()
+{
+	int intTime = (int) t;
+	xTime.push(intTime);
+	U_hist.push(voltage());
+	if (intTime %5 == 4)
+	{
+		if (system("mkdir -p res") !=0) printf("Some error in 'mkdir res' encountered\n");
+		U_hist.save("res/u_hist.txt", 0, U_hist.size()-1);
+	}
+}
+
+void Solution::dump()
+{
+	if (system("mkdir -p dump1") !=0) {printf("Some error in mkdir encountered\n"); return;}
+	if (system("mkdir -p dump2") !=0) {printf("Some error in mkdir encountered\n"); return;}
+	if (system("mkdir -p dump3") !=0) {printf("Some error in mkdir encountered\n"); return;}
+	backUp[(actBackUP + 0) % 3].dataSaveLoad("dump3", true);
+	backUp[(actBackUP + 1) % 3].dataSaveLoad("dump2", true);
+	backUp[(actBackUP + 2) % 3].dataSaveLoad("dump1", true);
 }
 
 void Solution::parseParams(int argc, char **argv)

@@ -15,7 +15,7 @@ extern real Iapp;				// [A/m^2]
 // numerical solver setup
 const real eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
 const real eps_temp = 1e-3;				// terminating residual size for temperature diffusion
-const int max_it=1e6;					// maximum iterations
+const int max_it= (int)1e6;					// maximum iterations
 const int max_it_temp = 30;				// max iterations for temperature diffusion
 //const int N=1e4;						// vector dimensions
 const int it_print=1000;				// print at this iteration mod if V >= 2
@@ -132,9 +132,9 @@ inline real kappa_eff(int i, SimParts ei)
 //-------------Other parts
 const int N=(193+1)*1; 		//Number of elements to divide area in
 const int N_solid = 11; //Number of elements for each N element (for simulation of solid diffusion)
-const int iB = xB/L * (N-1) + 1; //Index of element where separator starts (position xB)
-const int iC = xC/L * (N-1) + 1; //Index of element where negative electrode starts (position xC);
-const int DiffStepsToPotential = 1e3; //How many diffusion steps should be done for one potential one
+const int iB = (int)(xB/L * (N-1) + 1); //Index of element where separator starts (position xB)
+const int iC = (int)(xC/L * (N-1) + 1); //Index of element where negative electrode starts (position xC);
+const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
 const real time_delta = 5e-5; //dt in simulation
 

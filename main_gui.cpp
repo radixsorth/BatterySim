@@ -201,6 +201,7 @@ struct SolutionWindow: UI::Window
 		else if (key == 't') switchToTemperature();
 		else if (key == 's') {sol.save();}
 		else if (key == 'l') switchToLoad();
+		else if (key == 'd') sol.dump();
 	}
 };
 
@@ -208,7 +209,7 @@ SolutionWindow mainWindow;
 
 int main(int argc, char **argv)
 {
-	feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
+	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
 	sol.parseParams(argc, argv);
 	glutInit(&argc, argv);	//Inicializuje glut
 	mainWindow.init(800, 800, "Battery Simulator");

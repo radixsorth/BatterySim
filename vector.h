@@ -26,22 +26,29 @@ public:
 		return dummy;
 	}
 
-	inline real& get(int i) //get function can take negative indeces (-1 last element, -2 second from end, ...)
+	bool inRange(int i) const
 	{
-		if (i < -(m_N) || i >= m_N) return IndexOutOfRangeError(i);
-		return ((i < 0)? m_data[m_N+i] : m_data[i]);
+		if (i < 0) return false;
+		if (i - m_N >= 0) return false;
+		return true;
 	}
-	inline const real& get(int i) const //get function can take negative indeces (-1 last element, -2 second from end, ...)
+
+	real& get(int i) //get function can take negative indeces (-1 last element, -2 second from end, ...)
 	{
-		if (i < -(m_N) || i >= m_N) return IndexOutOfRangeError(i);
-		return ((i < 0)? m_data[m_N+i] : m_data[i]);
+		if (i < 0) i = m_N + i;
+		return (*this)[i];
 	}
-	inline real& operator[](int i) {
-		if (i < 0 || i >= m_N) return IndexOutOfRangeError(i);
+	const real& get(int i) const //get function can take negative indeces (-1 last element, -2 second from end, ...)
+	{
+		if (i < 0) i = m_N + i;
+		return (*this)[i];
+	}
+	real& operator[](int i) {
+		if (!inRange(i)) return IndexOutOfRangeError(i);
 		return m_data[i];
 	}
-	inline const real& operator[](int i) const {
-		if (i < 0 || i >= m_N) return IndexOutOfRangeError(i);
+	const real& operator[](int i) const {
+		if (!inRange(i)) return IndexOutOfRangeError(i);
 		return m_data[i];
 	}
 	inline int N() const { return m_N; }
@@ -109,6 +116,12 @@ public:
 	void copy(Vector *V)
 	{
 		if (V) copy(*V);
+	}
+
+	void clone(const Vector &V)
+	{
+		resize(V.N());
+		copy(V);
 	}
 	
 	real diff(Vector *V)
