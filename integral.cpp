@@ -130,7 +130,7 @@ int equation(Vector *J, Vector *Q, int ei)
 			x=xL(ei) + (i)*h;
 			real deltaVal = delta(x,ei);
 			real qVal = Q->get(i);
-			if (deltaVal == 0)
+			if (deltaVal == 0 || qVal < -1e8)
 				arg->get(i) = 0;
 			else
 				arg->get(i) = deltaVal*exp(qVal);
@@ -144,6 +144,7 @@ int equation(Vector *J, Vector *Q, int ei)
 		{
 			x=xL(ei) + (i)*h;
 			arg->get(i) = delta(x,ei)*exp(-Q->get(i));
+			if (arg->get(i)==0) arg->get(i) = 1e-10;
 		}
 		int_exp2->get(0)=0;
 		for (int i=1;i<N;i++) int_exp2->get(i) = int_exp2->get(i-1) +  h/2.0*( arg->get(i-1) + arg->get(i) );
@@ -153,6 +154,7 @@ int equation(Vector *J, Vector *Q, int ei)
 		if (V>=10) int_exp2->print();
 		if (V>=10) printf("integrals \tA=%e B=%e\n",A,B);
 		
+		if (A==0) A = 1e-15;
 		// 3.3 compute exp(z) where z = asinh(y) where y = \zeta in the paper .....chaos chaos chaos :-]
 		expz = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + A*B) ) / A;
 

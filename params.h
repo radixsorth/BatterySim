@@ -5,13 +5,13 @@
 typedef double real;
 enum SimParts{ E1=1, E2=2, E3=3, S1=4, S3=5};
 
-const real StartingIapp = 250.0; // [A/m^2]
+const real StartingIapp = -30;//Dao 250.0; // [A/m^2]
 extern real Iapp;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
 // numerical solver setup
 const real eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
-const int max_it=1e6;					// maximum iterations
+const int max_it=1e5;					// maximum iterations
 //const int N=1e4;					// vector dimensions
 const int it_print=1000;				// print at this iteration mod if V >= 2
 const int V=2;					// verbosity 0: none 2: some 10: full
@@ -19,8 +19,8 @@ const real Vlada_damping = 0.005;			// iteration damping 1 ... full iteration 0.
 
 // global physical constants
 const real T   = 293.15;              		// [K]        battery temperature
-const real R   = 8.3145;              		// [J/mol/K]  universal gas constant
-const real F   = 96458.3;             		// [C/mol]    Faraday constant
+const real R   = 8.314;// Dao 8.3145;              		// [J/mol/K]  universal gas constant
+const real F   = 96487;// Dao 96458.3;             		// [C/mol]    Faraday constant
 const real tp0= 0.363;         			// [1]        transferrence number of Li ions
 const real PI = 3.14159265358;			// Pi
 
@@ -44,7 +44,7 @@ const real a1 = 3.0/R1s*(1.0-eps1-eps1f);		//[m^2]      specific pore area
 const real sigma1_eff = sigma1*(1.0-eps1-eps1f);	// effective conductivity
 const real K1=2.344e-11;				
 const real csmax1=51554.0;
-const real csurf1_factor=0.5;
+const real csurf1_factor=0.4955;// Dao 0.5;
 const real diff_solid1 = 1e-14;  //[m^2/s]	Diffusivity in solid
 
 // Nagative electrode (3)
@@ -57,7 +57,7 @@ const real a3 = 3.0/R3s*(1.0-eps3-eps3f);		//[m^2]      specific pore area
 const real sigma3_eff = sigma3*(1.0-eps3-eps3f);	// effective conductivity
 const real K3=5.0307e-11;
 const real csmax3=30555.0;
-const real csurf3_factor=0.5;
+const real csurf3_factor=0.8551;// Dao 0.5;
 const real diff_solid3 = 3.9e-14;  //[m^2/s]	Diffusivity in solid
 
 // Separator (2)
@@ -66,7 +66,8 @@ const real eps2 = 0.724; 	    			// [1]        separator porosity
 
 // Concentration profiles
 // [mol/m^3]
-inline real c_init(real x){	
+inline real c_init(real x){
+	return 1000.0;// Dao
 	const double s1 = 5.0e6, s2 =4e5, s3=1.985e6;
 	double res = 200.0;
 	if (x < xB) return res + x*s1;
@@ -136,8 +137,8 @@ const int N=(193+1)*1; 		//Number of elements to divide area in
 const int N_solid = 11; //Number of elements for each N element (for simulation of solid diffusion)
 const int iB = xB/L * (N-1); //Index of element where separator starts (position xB)
 const int iC = xC/L * (N-1); //Index of element where negative electrode starts (position xC);
-const int DiffStepsToPotential = 4e3; //How many diffusion steps should be done for one potential one
-const int ItersToRender = 150; //How many iterations before one render
+const int DiffStepsToPotential = 2e3; //How many diffusion steps should be done for one potential one
+const int ItersToRender = 1000;// 150; //How many iterations before one render
 const real time_delta = 0.00005; //dt in diffusion simulation
-const int maxTime = 1500; //max time in seconds to create history
+const int maxTime = 7000; //max time in seconds to create history
 #endif //__PARAMS_H__
