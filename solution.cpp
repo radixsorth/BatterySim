@@ -8,7 +8,7 @@
 Solution sol(N);
 real Iapp = 0;
 
-real c_el(int i){return max(1.0, sol.ce.get(i));}
+real c_el(int i){return std::max(1.0, sol.ce.get(i));}
 real t_el(int i){return sol.te.get(i);}
 
 real kappa(int i)
@@ -82,6 +82,7 @@ void DataVector::dataSaveLoad(const char * dirPath, bool save)
 	SaveLoad(te, path+"/te.txt", save);
 	SaveLoad(U_hist, path+"/U.txt", save);
 	//Save J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3;
+	SaveLoad(Je, path + "/Je.txt", save);
 	SaveLoad(J1, path + "/J1.txt", save);
 	SaveLoad(J2, path + "/J2.txt", save);
 	SaveLoad(J3, path + "/J3.txt", save);
@@ -94,6 +95,7 @@ void DataVector::dataSaveLoad(const char * dirPath, bool save)
 	SaveLoad(phie1, path + "/phie1.txt", save);
 	SaveLoad(phie2, path + "/phie2.txt", save);
 	SaveLoad(phie3, path + "/phie3.txt", save);
+	SaveLoad(phie, path + "/phie.txt", save);
 	SaveLoad(eta1, path + "/eta1.txt", save);
 	SaveLoad(eta3, path + "/eta3.txt", save);
 
@@ -106,7 +108,7 @@ void DataVector::dataSaveLoad(const char * dirPath, bool save)
 void Solution::dataSaveLoad(const char * dirPath, bool save)
 {
 	std::string path = dirPath;
-	if (save && system((std::string("mkdir -p ") + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
+	if (save && system((std::string(MK_DIR_CMD) + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
 	static Vector params(5);
 	params[0] = t; params[1] = Iapp; params[2] = _IappRemainingTime; params[3] = _actIaap; params[4] = _useIappCycle? 1 : 0;
 
@@ -124,9 +126,11 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 
 void Solution::save()
 {
-	std::string path = "saves/time_" + to_str(t);
+	std::string path = to_str(SaveDir) + SLASH "time_" + to_str(t);
 	dataSaveLoad(path.c_str(), true);
-	printf("\nMade save in %lf\n", t);
+	AddLine(ExportDir "/teInTime.txt", t, te[0], te.get(-1), te.vec_avg());
+
+	for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onSave(t, path.c_str());
 }
 
 void Solution::load(const char * path)
@@ -136,6 +140,8 @@ void Solution::load(const char * path)
 	ce_aux.copy(ce);
 	te_aux.copy(te);
 	copyCStoCSR();
+
+	for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onLoad(t, path);
 }
 
 void Solution::saveVoltage()
@@ -145,7 +151,7 @@ void Solution::saveVoltage()
 	U_hist.xEnd = (real) intTime;
 	if (intTime %5 == 4)
 	{
-		if (system("mkdir -p res") !=0) printf("Some error in 'mkdir res' encountered\n");
+		if (system(MK_DIR_CMD "res") !=0) printf("Some error in 'mkdir res' encountered\n");
 		U_hist.save("res/u_hist.txt");
 	}
 }

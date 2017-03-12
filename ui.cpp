@@ -1,22 +1,28 @@
 #include <string.h>
-#include <algorithm>
+#include "vector.h"
 #include "ui.h"
+#include <time.h>
 
 namespace UI
 {
 
 float BackgroundGrey = 0.9f;
+const float DefaultScale = 0.00015f;
+
+float GetTextWidth (const char * text, float scale = 1.0f){return glutStrokeLength(GLUT_STROKE_ROMAN, (const unsigned char*)text) * scale * DefaultScale;}
+float GetTextHeight(const char * text, float scale = 1.0f){return glutStrokeHeight(GLUT_STROKE_ROMAN) * scale * DefaultScale;}
 
 void RenderText(float x, float y, const char*  text, char orientation = 'e', float scale = 1.0f)
 {
-	scale *= 0.00015;
-	float width = glutStrokeLength(GLUT_STROKE_ROMAN, (const unsigned char*)text) * scale;
-	float height = glutStrokeHeight(GLUT_STROKE_ROMAN) * scale;
+	float width = GetTextWidth(text, scale);
+	float height = GetTextHeight(text, scale);
 	if (orientation == 'w') {x -= width + 0.01f; y-=0.5f*height;}
 	else if (orientation == 'e') {x += 0.01f; y -= 0.5f*height;}
 	else if (orientation == 's') {x -= 0.5f*width; y-= height + 0.01f;}
 	else if (orientation == 'c') {x -= 0.5f*width; y-= 0.5f*height; }
+	else if (orientation == 'i') {}
 
+	scale *= DefaultScale;
 	glPushMatrix();
 	glTranslatef(x,y,0);
 	glScalef(scale, scale, 0);
@@ -103,7 +109,9 @@ void Line::draw()
 	RenderLine(x,y,w,h);
 }
 
-void Label::draw(){	RenderText(x, y, text.c_str(), 'e', textSize);}
+void Label::draw(){	glColor3f(0,0,0); RenderText(x, y, text.c_str(), 'e', textSize);}
+void Label::calcSize(){ w =  GetTextWidth(text.c_str(), textSize); h = GetTextHeight(text.c_str(), textSize);}
+
 void Rectangle::draw()
 {
 	glColor3f(r, g, b);
@@ -127,14 +135,43 @@ void Rectangle::draw()
 		glEnd();
 	}
 }
+
+void Input::draw()
+{
+	glColor3f(0,0,0);
+	RenderText(x, y, text.c_str(), 'i', textSize);
+	float pos = GetTextWidth(text.substr(0, _position).c_str());
+	if (_focused) RenderLine(x+pos, y-0.005f, 0, h + 0.002f);
+}
+
+NotifyBox::NotifyBox(const std::string &text, int timeToShow, float x, float y, float w, float h):
+	Rectangle(x,y,w,h),
+	_textLbl(x+0.05f*w,y,text)
+{
+	float th = GetTextHeight("A", _textLbl.textSize);
+	_textLbl.y = y + 0.95*h - th;
+	setColor(0.95f);
+	_endTime = time(0);
+	_endTime += timeToShow;
+	drawBorders = true;
+}
+bool NotifyBox::toDelete(){return _endTime < time(0);}
+
 void Button::draw()
 {
 	if (mouseOver) setColor(0.75f,0.75f,0.75f);
 	else if (switched==1) setColor(0.65f, 0.65f, 0.65f);
 	else setColor(0.85f,0.85f,0.85f);
+	if (mouseOver) glLineWidth(2.0f);
 	Rectangle::draw();
+	glLineWidth(1.0f);
 	glColor3f(0,0,0);
-	RenderText(x, y+0.5f*h, text.c_str(), 'e');
+	float tw = GetTextWidth(text.c_str());
+	float th = GetTextHeight(text.c_str());
+	if (padding >= 0)
+		RenderText(x + padding, y+0.5f*h-0.5f*th, text.c_str(), 'i');
+	else
+		RenderText(x + 0.5f*w - 0.5f*tw, y+0.5f*h-0.5f*th, text.c_str(), 'i');
 }
 
 void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) gives the desired direction of axis (should be unit vector)
@@ -161,36 +198,36 @@ void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) 
 	}
 }
 
-void Plot::findMinMaxY(real &minY, real &maxY)
+void Plot::findMinMaxY(float &minY, float &maxY)
 {
-	minY = this->minY, maxY = this->maxY;
+	minY = (float)this->minY, maxY = (float)this->maxY;
 	if (autoScale)
 	{
-		minY = ys->vec_min(); maxY = ys->vec_max();
-		real part = maxY !=0? 0.1*maxY : 1;
+		minY = (float)ys->vec_min(); maxY = (float)ys->vec_max();
+		float part = maxY != 0.0f? 0.1f*maxY : 1.0f;
 		minY -= part;
 		maxY += part;
 		if (this->minY == 0) {minY = 0; maxY += part;}
 	}
-	else
+	/*else
 	{
-		real mid = 0.5*(this->minY + this->maxY);
-		minY = (this->minY != 0)? mid - (mid-this->minY)*scaleY : 0;
-		maxY = mid + (this->maxY-mid)*scaleY;
-	}
+		float mid = 0.5f*(float)(this->minY + this->maxY);
+		minY = (this->minY != 0.0)? mid - (float)(mid-this->minY)*scaleY : 0.0f;
+		maxY = mid + (float)(this->maxY-mid)*scaleY;
+	}*/
 }
 
 void Plot::drawDataSet(const VectorX & data)
 {
-	real minY, maxY, diffY, cw = colWidth();
+	float minY, maxY, diffY, cw = colWidth(&data);
 	findMinMaxY(minY, maxY);
 	diffY = (maxY-minY)/h;
 
 	glBegin(GL_LINES);
 	for (int i = 1; i < data.N(); i++)
 	{
-		float x1 = x + (i-1)*cw, y1 = y + (data[i-1]-minY)/diffY;
-		float x2 = x + i*cw, y2 = y + (data[i]-minY)/diffY;
+		float x1 = x + (i-1)*cw, y1 = y + (float)(data[i-1]-minY)/diffY;
+		float x2 = x + i*cw, y2 = y + (float)(data[i]-minY)/diffY;
 
 		if (!isInside(x1,y1) || !isInside(x2,y2)) continue;
 		glVertex3f(x1, y1, 0);
@@ -201,20 +238,20 @@ void Plot::drawDataSet(const VectorX & data)
 
 void Plot::draw()
 {
-	if (!ys) throw "Plot doesn't have any data";
-
-	real minX = ys->xStart, maxX = ys->xEnd;
-	real minY, maxY;
-	findMinMaxY(minY, maxY);
-	if (minX==maxX) maxX = minX + 1;
-	real diffX = (maxX-minX)/w, diffY = (maxY-minY)/h;
-	if (diffX == 0 || diffY == 0) throw "Plot range can't be 0";
-
 	glColor3f(1,1,1);
 	RenderQuad(x, y, w, h);
 
 	glColor3f(0,0,0);
-	if (!desc.empty()) RenderText(x, y + h - 0.01, desc, 'e');
+	if (!desc.empty()) RenderText(x, y + h - 0.01f, desc, 'e');
+
+	if (!ys) return;
+	float minX = (float)ys->xStart, maxX = (float)ys->xEnd;
+	float minY, maxY;
+	findMinMaxY(minY, maxY);
+	if (minX==maxX) maxX = minX + 1;
+	float diffX = (maxX-minX)/w, diffY = (maxY-minY)/h;
+	if (diffX == 0 || diffY == 0) throw "Plot range can't be 0";
+
 	renderAxis(1, 0, minX, maxX);
 	renderAxis(0, 1, minY, maxY);
 

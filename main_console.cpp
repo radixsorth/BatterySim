@@ -1,8 +1,16 @@
 #include "solution.h"
 
+struct ConsoleOnSaveEventHandler: OnSaveEventHandler
+{
+	virtual void onSave(double time, const char * path) {printf("Made save in %lf\n", time);}
+	virtual void onLoad(double time, const char * path) {printf("Loaded to time %lf\n", time);}
+};
+
 int main(int argc, char **argv)
 {
+	ConsoleOnSaveEventHandler saveEH;
 	sol.parseParams(argc, argv);
+	sol.addOnSaveEH(&saveEH);
 	int steps = 0;
 	while(sol.tryStep())
 	{

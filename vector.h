@@ -1,14 +1,55 @@
 #ifndef __VECTOR_H__
 #define __VECTOR_H__
+
+#include <algorithm>
 #include <math.h>
 #include <stdio.h>
 #include "params.h"
 
-template <class T> T max(T a, T b){return a>=b?a:b;}
-template <class T> T min(T a, T b){return a<=b?a:b;}
-template <class T> T abs(T x){return x > 0? x : -x;}
 template <class T> void clamp(T & x, T min, T max){if (x < min) x = min; if (x > max) x = max;}
-template <class T> void swap(T &a, T &b){T c = a; a=b; b=c;}
+
+inline bool IsNum(char c){return c >= '0' && c <= '9';}
+inline void SkipWhite(const char* &str){while (*str==' ' || *str =='	' || *str==10 || *str==13) str++;}
+inline double ParseNumPart(const char* &str, int powMult=1)
+{
+	double res = 0; int pow=1;
+	while (IsNum(*str))
+	{
+		res *= 10; pow *=powMult;
+		res += *str - '0';
+		str++;
+	}
+	return res/pow;
+}
+
+inline double ParseRealNumber(const char* &str)
+{
+	int mult = *str=='-'? -1 : 1;
+	if (*str=='-' || *str=='+') str++;
+	double res = ParseNumPart(str);
+	if (*str=='.'){str++; res += ParseNumPart(str, 10);}
+	return res*mult;
+}
+
+inline bool TryParseNum(const char * str, int &res)
+{
+	if (!IsNum(*str) && *str!='+' && *str!='-') return false;
+	res = (int)ParseNumPart(str);
+	return true;
+}
+
+inline bool AddLine(const char * path, double a, double b, double c, double d)
+{
+	FILE *fp=fopen(path, "a");
+	if (fp)
+	{
+		fprintf(fp, "%lf	%lf	%lf	%lf\n", a, b, c, d);
+		fclose(fp);
+		return true;
+	}
+	return false;
+}
+
 
 class Vector
 {
@@ -70,7 +111,6 @@ public:
 			real x = m_N > 1? xStart + i/((real)m_N-1.0)*(xEnd-xStart) : xStart;
 			fprintf(out,"%e\t%e\n", x, val);
 		}
-		fprintf(out, "\n\n");
 		fclose(out);
 	}
 	static void Save(const char *id, real xStart, real xEnd, const Vector* a, const Vector* b = NULL, const Vector *c = NULL,
@@ -89,7 +129,6 @@ public:
 			else if (b) fprintf(out,"%.12lf\t%.12lf\t%.12lf\n",x, a->get(i), b->get(i));
 			else fprintf(out,"%.12lf\t%.12lf\n",x, a->get(i));
 		}
-		fprintf(out, "\n\n");
 		fclose(out);
 	}
 
@@ -97,6 +136,27 @@ public:
 	{
 		resize(N);
 		for (int i = 0; i < N; i++) m_data[i] = arr[i];
+	}
+
+	bool loadStr(const char * str)
+	{
+		resize(0);
+		SkipWhite(str);
+		if (*str!='[') return false;
+		str++;
+		while (true)
+		{
+			SkipWhite(str);
+			if (*str==']') return true;
+
+			if (!IsNum(*str) && *str!='-') break;
+			push(ParseRealNumber(str));
+			SkipWhite(str);
+			if (*str != ']' && *str != ',') break;
+			if (*str == ',') str++;
+		}
+		resize(0);
+		return false;
 	}
 
 	bool load(const char *path)
@@ -110,6 +170,7 @@ public:
 		rewind(out);
 		for (int i=0;i<m_N;i++) if (fscanf (out,"%le\t%le\n", &ignore, &m_data[i]) !=2) throw "Error in vector data";
 		fclose(out);
+		if (m_N == 0){printf("Loaded empty file %s\n", path); fflush(stdout); }
 		return true;
 	}
 
@@ -139,6 +200,7 @@ public:
 	}
 	real vec_min() const {real res =  1e100; for (int i=0;i<m_N;i++) if (m_data[i] < res) res = m_data[i]; return res;}
 	real vec_max() const {real res = -1e100; for (int i=0;i<m_N;i++) if (m_data[i] > res) res = m_data[i]; return res;}
+	real vec_avg() const {real res = 0; for (int i=0;i<m_N;i++) res += m_data[i]; return res/N();}
 	
 	void fill(real val = 0){for (int i = 0; i < m_N; i++) m_data[i]  = val;}
 	void add (real val)    {for (int i = 0; i < m_N; i++) m_data[i] += val;}
@@ -178,7 +240,7 @@ public:
 	{
 		if (m_N+1 > m_reserved)
 		{
-			m_reserved = max(10, 2*m_N);
+			m_reserved = std::max(10, 2*m_N);
 			real* new_data = new real[m_reserved];
 			for (int i = 0; i < m_N; i++) new_data[i] = m_data[i];
 			for (int i = m_N; i < m_reserved; i++) new_data[i] = 0;
@@ -207,6 +269,16 @@ public:
 		resize(N);
 		fill(val_to_fill);
 	}
+	real getLinearValue(real x) //x should be normalized to <0 to 1>
+	{
+		if (x < 0.0 || x > 1.0) return 0;
+		real dx = 1.0/(size() - 1);
+		int pos = (int)(x/dx);
+		if (pos == size()-1) return (*this)[pos];
+		x -= pos*dx; //x is now from found index
+		x /= dx; //x is now normalize to dx
+		return x*(*this)[pos] + (1-x)*(*this)[pos+1]; //Return linear combination of the two nearest
+	}
 
 	~Vector()
 	{
@@ -224,6 +296,10 @@ struct VectorX: Vector
 		Vector::save(path, xStart, xEnd);
 	}
 	void setSizeAndX(int size, real firstX, real lastX){setXRange(firstX, lastX); resize(size);}
+	real getLinearValueX(real x) //x should be between xStart and xEnd
+	{
+		return getLinearValue( (x-xStart)/(xEnd-xStart) );
+	}
 };
 
 #endif //__VECTOR_H__

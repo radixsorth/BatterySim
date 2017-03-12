@@ -142,7 +142,7 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 		{
 			real deltaVal = delta(ei,ii);
 			real qVal = Q->get(ii);
-			if (abs(deltaVal) < 1e-10)
+			if (fabs(deltaVal) < 1e-10)
 				arg->get(ii) = 0;
 			else if (deltaVal*exp(qVal) > 1e100)
 				throw "Numerical nonsense ocurred in arg calculation";
@@ -343,5 +343,6 @@ void Solution::simPotencial(real dt)
 	phis1.shift_data(  (phie1.get(phie1.N()-1) + U(iR(E1)) + eta1.get(eta1.N()-1)) );		// phi_s1(xB) = phi_e1(xB) + U1(xB) + eta1(xB) ;
 
 	copyPhie();
+	copyJe();
 }
 

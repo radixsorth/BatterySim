@@ -1,13 +1,12 @@
 #include <sys/types.h>
-#include <dirent.h>
 #include <exception>
-#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include <fenv.h>
 #include <GL/freeglut.h>
 #include "solution.h"
 #include "ui.h"
+#include <dirent.h>
 
 void ChangeIapp(int sign)
 {
@@ -24,33 +23,15 @@ void ChangeIapp(int sign)
 	Iapp += sign*mult;
 }
 
-
-double ParseNumPart(const char* &str, int powMult=1)
-{
-	double res = 0; int pow=1;
-	while (*str >= '0' && *str <= '9')
-	{
-		res *= 10; pow *=powMult;
-		res += *str - '0';
-		str++;
-	}
-	return res/pow;
-}
-
-double ParseRealNumber(const std::string & str, unsigned int start)
-{
-	const char* st = &(str.c_str()[start]);
-	double res = ParseNumPart(st);
-	if (*st=='.'){st++; res += ParseNumPart(st, 10);}
-	return res;
-}
+std::string RemoveLeftDir(const std::string & str){size_t pos = str.find('/'); return (pos!=std::string::npos)? str.substr(pos+1) : std::string();}
+double ParseRealNumber(const std::string &str, int i){const char * stp = &str[i]; return ParseRealNumber(stp);}
 
 bool numeric_string_compare(const std::string& s1, const std::string& s2)
 {
 	for (unsigned int i = 0; i < s1.length(); i++)
 	{
 		if (s2.length() <= i) return true;
-		if (std::isdigit(s1[i]))
+		if (IsNum(s1[i]))
 		{
 			double n1 = ParseRealNumber(s1, i);
 			double n2 = ParseRealNumber(s2, i);
@@ -92,48 +73,76 @@ const float y_upper = 0.50f;
 const float h_upper = 0.41f;
 const float y_lower = 0.03f;
 const float h_lower = 0.41f;
+const float buttWidth = 0.15f, buttHeight = 0.04f, buttDist = 0.2f;
 
-struct HistoryView: UI::ElemGroup<UI::UIElem>, public UI::ButtonParent
+struct HistoryView: UI::UIElemGroup, public UI::ButtonParent, public UI::InputParent
 {
 	struct HistoryButton: UI::Button
 	{
-		VectorX data;
 		HistoryButton(float x, float y, float w, float h, int id, const std::string & text, ButtonParent * parent = 0): Button(x,y,w,h,id,text,parent)
 		{
 			enableSwitching(true);
 		}
+		virtual VectorX* getData() = 0;
+		virtual VectorX* getOrLoadData(const std::string & varName) = 0;
+	};
+	struct HistoryButtonPointed: HistoryButton
+	{
+		VectorX* _data;
+		HistoryButtonPointed(float x, float y, float w, float h, int id, const std::string & text, ButtonParent * parent = 0): HistoryButton(x,y,w,h,id,text,parent){_data=0;}
+		virtual VectorX* getData() {return _data;}
+		virtual VectorX* getOrLoadData(const std::string & varName) {return _data;}
+	};
 
-		VectorX * getData(const std::string & varName) //Loads them if not already loaded
+	struct HistoryButtonLoaded: HistoryButton
+	{
+		VectorX _data;
+
+		HistoryButtonLoaded(float x, float y, float w, float h, int id, const std::string & text, ButtonParent * parent = 0): HistoryButton(x,y,w,h,id,text,parent){}
+		virtual VectorX* getData(){return &_data;}
+		virtual VectorX* getOrLoadData(const std::string & varName) //Loads them if not already loaded
 		{
-			if (data.size() == 0) data.load(("saves/" + text + "/" + varName + ".txt").c_str());
-			return &data;
+			if (_data.size() == 0) _data.load((to_str(SaveDir) + "/" + text + "/" + varName + ".txt").c_str());
+			return &_data;
 		}
 	};
 
-	typedef ElemGroup<UI::UIElem> base;
+	typedef UI::UIElemGroup base;
 	UI::MouseMultiPlot* _mmp;
 	std::string _varName;
 	std::vector<HistoryButton*> _buttons;
+	UI::ScrollableArea * _scrollArea;
+	VectorX * _currVar;
 
-	HistoryView(VectorX* currVar, const char * varName): _varName(varName)
-	{
-		const float buttWidth = 0.2f, buttHeight = 0.06f;
-		_mmp = new UI::MouseMultiPlot(0.1f, y_upper, 0.8f, h_upper);
-		addElem(_mmp->set(*currVar, 0.8*currVar->vec_min(), 1.2*currVar->vec_max()+1, varName)->addXLines(xB,xC));
-		addElem(new UI::Button(0.1f, 0.38f, buttWidth, buttHeight, -1, "Add all", this));
-		addElem(new UI::Button(0.35f, 0.38f, buttWidth, buttHeight, -2, "Clear all", this));
-		addElem(new UI::Button(0.6f, 0.38f, buttWidth, buttHeight, -3, "Export sel", this));
+	HistoryView(VectorX* currVar, const char * varName): _varName(varName), _currVar(currVar)
+	{	
+		_mmp = new UI::MouseMultiPlot(0.1f, y_upper - buttHeight - 0.03f, 0.8f, h_upper);
+		_mmp->desc = varName;
+		_mmp->setMinMax(currVar->vec_min() - 0.2*fabs(currVar->vec_min()), 1.2*currVar->vec_max() + 1e-12);
+		_mmp->addXLines((float)xB, (float)xC);
+		addElem(_mmp);
 
-		UI::ScrollableArea * scrollArea = addElem(new UI::ScrollableArea(0.1f, y_lower, 0.8f, 0.3));
+		HistoryButtonPointed* currButton = new HistoryButtonPointed(0.1f, 0.32f, buttWidth, buttHeight, (int)_buttons.size(), "Current", this);
+		currButton->_data = currVar;
+		_buttons.push_back(currButton);
+		addElem(currButton);
+		currButton->setSwitched(true);
+		addElem(new UI::Button(0.1f + 1*buttDist, 0.32f, buttWidth, buttHeight, -1, "Add all", this));
+		addElem(new UI::Button(0.1f + 2*buttDist, 0.32f, buttWidth, buttHeight, -2, "Clear all", this));
+		addElem(new UI::Button(0.1f + 3*buttDist, 0.32f, buttWidth, buttHeight, -3, "Export sel", this));
+
+		_scrollArea = addElem(new UI::ScrollableArea(0.1f, y_lower, 0.8f, 0.27f));
 		std::vector <std::string> dirs = ReadDirectory("saves");
-		_buttons.resize(dirs.size());
-		for (unsigned int i = 0; i < dirs.size(); i++)
-		{
-			_buttons[i] = new HistoryButton(0.1f + (i%3)*0.25f, -0.08f*(i/3), buttWidth, buttHeight, i, dirs[i], this);
-			_buttons[i]->data.setXRange(_mmp->ys->xStart, _mmp->ys->xEnd);
-			scrollArea->addElem(_buttons[i]);
-		} //for
-		scrollArea->resetScroll();
+		for (unsigned int i = 0; i < dirs.size(); i++) addHistButton(dirs[i]);
+		_scrollArea->resetScroll();
+	}
+
+	void addHistButton(const std::string & dirPath){
+		int i = _scrollArea->numElems();
+		HistoryButtonLoaded* button = new HistoryButtonLoaded(0.1f + (i%4)*0.20f, -0.06f*(i/4), buttWidth, buttHeight, (int)_buttons.size(), dirPath, this);
+		button->_data.setXRange(_currVar->xStart, _currVar->xEnd);
+		_buttons.push_back(button);
+		_scrollArea->addElem(button);
 	}
 
 	void onButtonFn(UI::Button * bt)
@@ -144,37 +153,93 @@ struct HistoryView: UI::ElemGroup<UI::UIElem>, public UI::ButtonParent
 		if (i >=0)
 		{
 			if (bt->switched)
-				_mmp->addData(_buttons[i]->getData(_varName));
+				_mmp->addData(_buttons[i]->getOrLoadData(_varName));
 			else
-				_mmp->removeData(_buttons[i]->getData(_varName));
+				_mmp->removeData(_buttons[i]->getData());
 		}
-		else if (i==-1)
-		{
-			for (unsigned int i = 0; i < _buttons.size(); i++)
-				if (_buttons[i]->switched==0)
-					_buttons[i]->click();
-		}
-		else if (i==-2) {_mmp->_data.clear(); for (unsigned int i = 0; i < _buttons.size(); i++) _buttons[i]->switched = 0;}
-		else if (i==-3) exportSelected();
+		else if (i==-1)	{ for (unsigned int i = 0; i < _buttons.size(); i++) _buttons[i]->setSwitched(true); }
+		else if (i==-2)	{ for (unsigned int i = 0; i < _buttons.size(); i++) _buttons[i]->setSwitched(false); }
+		else if (i==-3) focus(addElem(new UI::PromptBox("Save data as:", this)));
+	}
+
+	void onInputChange(UI::Input* in)
+	{
+		if (!in || in->text.length() == 0) return;
+		std::string path = ExportDir SLASH + in->text;
+		if (system((std::string(MK_DIR_CMD) + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
+		for (unsigned int i = 0; i < _buttons.size(); i++)
+			if (_buttons[i]->switched==1)
+				_buttons[i]->getOrLoadData(_varName)->save((path + SLASH + _buttons[i]->text + ".txt").c_str());
+		addElem(new UI::NotifyBox("Successfully exported"));
 	}
 
 	virtual void draw()
 	{
-		_mmp->_highlightedData  = 0;
-		for (unsigned int i = 0; i < _buttons.size(); i++)
-			if (_buttons[i]->mouseOver)
-				_mmp->_highlightedData = _buttons[i]->getData(_varName);
+		if (_mmp) for (unsigned int i = 0; i < _buttons.size(); i++)
+		{
+			if (_buttons[i]->mouseOver && _buttons[i]->switched == 1)
+				_mmp->_highlightedData = _buttons[i]->getData();
+			else if (_mmp->_highlightedData == _buttons[i]->getData())
+				_buttons[i]->mouseOver = true;
+		}
 		base::draw();
 	}
+};
 
-	void exportSelected()
+struct AllHistoryView: UI::Tabs, OnSaveEventHandler
+{
+	Solution * _sol;
+	HistoryView * _hist;
+
+	AllHistoryView(Solution *sol):UI::Tabs(0.001f, y_menu - buttHeight, 0.999f, buttHeight),_sol(sol),_hist(0)
 	{
-		std::string path = "export/" + _varName + "/";
-		if (system((std::string("mkdir -p ") + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
-		for (unsigned int i = 0; i < _buttons.size(); i++)
-			if (_buttons[i]->switched==1)
-				_buttons[i]->data.save((path + _buttons[i]->text + ".txt").c_str());
+		const char* names[] = {"ce", "te", "phie", "Je"};
+		setNumOfTabs(sizeof(names)/sizeof(const char*));
+		for (int i = 0; i < numElems(); i++)
+			setTabText(i, names[i]);
+		sol->addOnSaveEH(this);
 	}
+	~AllHistoryView(){
+		sol.removeOnSaveEH(this);
+		if (_hist) delete _hist;
+	}
+
+	void changeVariable(const std::string &varName)
+	{
+		VectorX* currVar = 0;
+		if (varName == "ce") currVar = &sol.ce;
+		else if (varName == "te") currVar = &sol.te;
+		else if (varName == "phie") currVar = &sol.phie;
+		else if (varName == "Je") currVar = &sol.Je;
+		else return;
+
+		if (_hist) delete _hist;
+		_hist = new HistoryView(currVar, varName.c_str());
+	}
+	virtual void onTabChanged()
+	{
+		changeVariable(selectedText());
+	}
+
+	virtual bool handleEvents(float mouseX, float mouseY) const {
+		if (_hist && _hist->handleEvents(mouseX, mouseY)) return true;
+		return UI::Tabs::handleEvents(mouseX, mouseY);
+	}
+	virtual bool canBeFocused(){if (_hist && _hist->canBeFocused()) return true; return UI::Tabs::canBeFocused();}
+	virtual bool focused() const {return (_hist && _hist->focused()) || UI::Tabs::focused();}
+	virtual void onSave(double time, const char * path) {if (_hist) _hist->addHistButton(RemoveLeftDir(path));}
+	virtual void onLoad(double time, const char * path) {onSave(time, path);}
+	virtual void draw()	{ UI::Tabs::draw(); if (_hist) _hist->draw();}
+	virtual void onMouseMove(float x, float y){
+		if (_hist && _hist->handleEvents(x, y)) _hist->onMouseMove(x,y);
+		else UI::Tabs::onMouseMove(x,y);
+	}
+	virtual bool onKeyDown  (int key){return (_hist && _hist->onKeyDown(key)) || UI::Tabs::onKeyDown(key);}
+	virtual void onMouseDown(int butt, float x, float y){
+		if (_hist && _hist->handleEvents(x, y)) _hist->onMouseDown(butt,x,y);
+		else UI::Tabs::onMouseDown(butt,x,y);
+	}
+	virtual void onMouseUp  (int butt, float x, float y){UI::Tabs::onMouseUp(butt,x,y); if (_hist) _hist->onMouseUp(butt,x,y);}
 };
 
 struct ConcentrationView: UI::UIElem
@@ -186,7 +251,7 @@ struct ConcentrationView: UI::UIElem
 	{
 		if (!solution) throw "No solution given";
 		_sol = solution;
-		cePlot.setRect(0.1f, y_upper, 0.8f, h_upper)->set(_sol->ce, 0, 1300, "Celectrolyte")->addXLines(xB,xC);
+		cePlot.setRect(0.1f, y_upper, 0.8f, h_upper)->set(_sol->ce, 0.0, 1300.0, "Celectrolyte")->addXLines((float)xB,(float)xC);
 		csPlot.setRect(0.1f, y_lower, 0.8f, h_lower);
 
 		csR1Plot.setRect(0.1f, y_lower, 0.35f, h_lower)->set(_sol->csR1, 0, csmax1, "Csurf1");
@@ -223,12 +288,11 @@ struct ConcentrationView: UI::UIElem
 	}
 };
 
-struct SolutionWindow: UI::Window
+struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
 {
 	typedef UI::Window base;
 	bool running;
 	std::string currViewName;
-	UI::Plot * currMousePlot;
 	enum Buttons {Button_PlayPause, Button_Load, Button_Temp};
 
 	typedef void (SolutionWindow::*switchFunPtr)();
@@ -238,6 +302,7 @@ struct SolutionWindow: UI::Window
 
 	virtual void init (int win_w, int win_h, const char* title = "Solution window")
 	{
+		sol.addOnSaveEH(this);
 		switchToConcentration();
 		Window::init(win_w, win_h, title); //This will never return it runs the window
 	}
@@ -264,7 +329,21 @@ struct SolutionWindow: UI::Window
 		else if (bt->id == Button_PlayPause) running = !running;
 	}
 
-	virtual void clearElems(){base::clearElems(); currMousePlot = 0;}
+	void onInputChange(UI::Input * in)
+	{
+		/*if (!in) return;
+		std::string oldVal = vector_to_str(sol._iAppCycleVal);
+		if (!sol._iAppCycleVal.loadStr(in->text.c_str()))
+		{
+			addElem(new UI::NotifyBox("Invalid array fomat"));
+			sol._iAppCycleVal.loadStr(oldVal.c_str());
+		}
+		in->setText(vector_to_str(sol._iAppCycleVal));
+		sol.updateIApp();*/
+
+		if (!TryParseNum(in->text.c_str(), sol.saveAfter))
+			addElem(new UI::NotifyBox("Invalid number format"));
+	}
 
 	void switchToLoad()
 	{
@@ -276,7 +355,7 @@ struct SolutionWindow: UI::Window
 		for (unsigned int i = 0; i < dirs.size(); i++)
 		{
 			std::string dirName = dirs[i];
-			scrollArea->addElem(new UI::Button(0.1f + (i%3)*0.25f, -0.08f*(i/3), 0.2f, 0.06f, Button_Load, dirName, this));
+			scrollArea->addElem(new UI::Button(0.1f + (i%4)*buttDist, -0.07f*(i/4), buttWidth, buttHeight, Button_Load, dirName, this));
 		} //for
 		scrollArea->resetScroll();
 	}
@@ -296,7 +375,9 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		addElem(new ConcentrationView(&sol));
-		addElem(new UI::Button(0.8f,y_menu+0.01f,0.12f,0.04f, Button_PlayPause, "Start/Stop", this));
+		addElem(new UI::Label(0.55f, 0.95f, "Save after:"));
+		addElem(new UI::InputBox(0.67f, 0.93f, 0.15f, to_str(sol.saveAfter), this));
+		//addElem(new UI::Button(0.8f,y_menu+0.01f,0.12f,0.04f, Button_PlayPause, "Start/Stop", this));
 	}
 
 	void switchToPotentials()
@@ -305,7 +386,7 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		real rangePhie = 5e-1, rangePhis1 = 10, rangePhis3 = 1e-3;
-		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(sol.phie, -rangePhie, rangePhie, "Phie")->addXLines(xB,xC));
+		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(sol.phie, -rangePhie, rangePhie, "Phie")->addXLines((float)xB, (float)xC));
 		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(sol.phis1, -rangePhis1, rangePhis1, "Phis1"));
 		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.phis3, -rangePhis3, rangePhis3, "Phis3"));
 	}
@@ -324,33 +405,27 @@ struct SolutionWindow: UI::Window
 		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.j3, -rangej, rangej, "j3"));
 	}
 
-	void switchToTemperature()
+	void switchToHistory(int index)
 	{
-		currViewName = "Temperature - K";
+		currViewName = "History";
 		clearElems();
-		addElem(new HistoryView(&sol.te, "te"));
-	}
-
-	void switchToCeHistory()
-	{
-		currViewName = "C electrolyte history - mol";
-		clearElems();
-		addElem(new HistoryView(&sol.ce, "ce"));
+		addElem(new AllHistoryView(&sol))->selectTab(index);
 	}
 
 	virtual void draw()
 	{
-		UI::Window::draw();
 		glColor3f(0,0,0);
-		UI::Label(0.01, 0.97, currViewName).draw();
-		UI::Label(0.45f, 0.97f, to_str("Time: ") + to_str(sol.t)).draw();
-		UI::Label(0.45f, 0.95f, to_str("IApp: ") + to_str(Iapp) + to_str(sol._useIappCycle? " cycle" : "") ).draw();
+		UI::Label(0.01f, 0.97f, currViewName).draw();
+		UI::Label(0.35f, 0.97f, to_str("Time: ") + to_str(sol.t)).draw();
+		UI::Label(0.55f, 0.97f, to_str("Next save: ") + to_str(sol.nextSave()) ).draw();
+		UI::Label(0.35f, 0.95f, to_str("IApp: ") + to_str(Iapp) + to_str(sol._useIappCycle? " cycle" : "") ).draw();
 		UI::Line(0, y_menu, 1.0f, 0.0f).draw();
+		UI::Window::draw();
 	}
 
-	virtual void onKeyDown(int key)
+	virtual bool onKeyDown(int key)
 	{
-		UI::Window::onKeyDown(key);
+		if (UI::Window::onKeyDown(key)) return true;
 		if (key == 1101) ChangeIapp(1);
 		else if(key == 1103) ChangeIapp(-1);
 		else if (key == ' ') running = !running;
@@ -358,13 +433,18 @@ struct SolutionWindow: UI::Window
 		else if (key == 'j') switchToJs();
 		else if (key == 'p') switchToPotentials();
 		else if (key == 'u') switchToVoltage();
-		else if (key == 't') switchToTemperature();
-		else if (key == 's') {sol.save();}
+		else if (key == 's') sol.save();
 		else if (key == 'l') switchToLoad();
 		else if (key == 'd') sol.dump();
-		else if (key == 'h') switchToCeHistory();
+		else if (key == 'h') switchToHistory(0);
+		else if (key == 't') switchToHistory(1);
 		else if (key == 'i') sol.switchUseCycle();
+		else return false;
+		return true;
 	}
+
+	virtual void onSave(double time, const char * path) {addElem( new UI::NotifyBox(to_str("Made save in ") + to_str(time)) );}
+	virtual void onLoad(double time, const char * path) {addElem( new UI::NotifyBox(to_str("Loaded to time ") + to_str(time)) );}
 };
 
 SolutionWindow mainWindow;

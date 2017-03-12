@@ -6,8 +6,9 @@
 typedef double real;
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 
-const real IappCycVal[] = {100,0,-100.1,0};
+const real IappCycVal[] = {100}; //{100,0,-100.1,0};
 const real IappCycTime[] = {2,1,2,1};
+
 extern real Iapp;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
@@ -67,7 +68,7 @@ const real eps2 = 0.724; 	    			// [1]        separator porosity
 //temperature params
 const bool simulate_temperature = true; //Whether the temperature should be simulated
 const real InitT   = 293.15;              		// [K]        battery temperature
-const real h_temp = 1e3;//4000.0;			// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
+const real h_temp = 1.0;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
 const real u_ref_temp_pos = 1.0;		// []			open circuit potential under reference temp positive
 const real u_ref_temp_neg = 1.0;		// []			open circuit potential under reference temp negative
 const real lambda_pos_temp = 1.580;		// [W m^-1 K^-1]	thermal conductivity
@@ -129,13 +130,13 @@ inline real kappa_eff(int i, SimParts ei)
 
 
 //-------------Other parts
-const int N=(193+1)*1; 		//Number of elements to divide area in
-const int N_solid = 11; //Number of elements for each N element (for simulation of solid diffusion)
+const int N=100; 		//Number of elements to divide area in
+const int N_solid = 50; //Number of elements for each N element (for simulation of solid diffusion)
 const int iB = (int)(xB/L * (N-1) + 1); //Index of element where separator starts (position xB)
 const int iC = (int)(xC/L * (N-1) + 1); //Index of element where negative electrode starts (position xC);
-const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
+const int DiffStepsToPotential = (int)5e2; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
-const real time_delta = 5e-5; //dt in simulation
+const real time_delta = 5e-4; //dt in simulation
 
 inline bool IsPositiveEl(int i){return i < iB;}
 inline bool IsNegativeEl(int i){return i >= iC;}
@@ -146,5 +147,10 @@ inline SimParts SimPart(int i){
 	else if (i >= iC) return E3;
 	else return E2;
 }
+
+
+//-----------------Non simulation
+#define ExportDir "export"
+#define SaveDir "saves"
 
 #endif //__PARAMS_H__

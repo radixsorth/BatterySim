@@ -38,8 +38,8 @@ Program reaguje na nasledujici klavesy
 	l - zobrazi seznam ulozenych stavu. Nacteni se provede kliknutim na dany save
 	d - udela dump dat z poslednich tri casovych hladin posledni ulozi do /dump1 ostatni dve do /dump2 a /dump3
 	i - vypne/zapne cyklovani Iapp (pokud je v params.h zadan opravdu cyklus)
-	Sipka nahoru - Zvysi hodnotu Iapp
-	sipka dolu     - Snizi hodnotu Iapp
+	Sipka nahoru - Zvysi hodnotu Iapp (pokud neni zapnuto cyklovani)
+	sipka dolu     - Snizi hodnotu Iapp (pokud neni zapnuto cyklovani)
 	Kolecko (zmacknuti) - Prepina graf nad kterym je mys mezi automatickym a rucnim skalovanim
 	Kolecko nahoru - Priblizi graf, nad kterym je mys
 	Kolecko dolu - Oddali graf, nad kterym je mys
@@ -47,13 +47,17 @@ Program reaguje na nasledujici klavesy
 
 
 ==ChangeLog==
-19.5 - Zapnuta simulace teploty. Pridano ukladani/nacitani aktualniho IApp cyklu a pozice v nem. Pridan scrollbar v Load sekci, takze je mozne zobrazit vetsi mnozsti savu
-24.5 - Zaveden VectorX, ktery si krom y-hodnot pamatuje i sve x-ove rozmezi, diky tomu jsou od ted spravna data v x-soupci v ulozenych datech. Opravena chyba v ukladani, kdy male doubly se zaokrouhlily na nulu.
-30.5 - Pridana podpora multigrafu (graf s vice hodnotami), pouzit k zobrazovani historie koncetrace v elektrolytu(h)  a teploty(t), opravena chyba pri ukladani cyklu
-01.6 - Zvyraznovani konkretnich hodnot v multigrafu historie (pri najeti mysi na dane tlacitko), moznost exportu vybranych casovych hladin, pro zpracovani v jinem programu, behem cyklu neni mozno menit Iapp, cyklovani Iapp se da vypnout(i)
+19.05 - Zapnuta simulace teploty. Pridano ukladani/nacitani aktualniho IApp cyklu a pozice v nem. Pridan scrollbar v Load sekci, takze je mozne zobrazit vetsi mnozsti savu
+24.05 - Zaveden VectorX, ktery si krom y-hodnot pamatuje i sve x-ove rozmezi, diky tomu jsou od ted spravna data v x-soupci v ulozenych datech. Opravena chyba v ukladani, kdy male doubly se zaokrouhlily na nulu.
+30.05 - Pridana podpora multigrafu (graf s vice hodnotami), pouzit k zobrazovani historie koncetrace v elektrolytu(h)  a teploty(t), opravena chyba pri ukladani cyklu
+01.06 - Zvyraznovani konkretnich hodnot v multigrafu historie (pri najeti mysi na dane tlacitko), moznost exportu vybranych casovych hladin, pro zpracovani v jinem programu, behem cyklu neni mozno menit Iapp, cyklovani Iapp se da vypnout(i)
+07.06 - Pridan NotifyBox pro zobrazovani informaci a nacteni/ulozeni v gui. Multigra zvyraznuje jednotlive grafy po najeti mysi
+27.06 - Do expor/teInTime se ted pri kazdem savu vypise radek s "cas	teVlevo	teVpravo	tePrumer". Pro restart je treba smazat zanam rucne.
+		Pridany elementy pro vkladani dat InputBox, PromtBox. Je mozne za behu menit cetnost ukladani a pri exportu zadat vysledny nazev. V zobrazen historie jiz lze odebrat aktualni hodnotu veliciny.
 	
 ==TODO==
--Zobrazovani vyvoje v case - zvyraznovat osy, nad kterymi je mys
--udelat strukturu pro NotifyBox (vyskakovaci okenko s textem, co po chvili zmizi) - pro zpravy o ulozeni, exportu, apod.
+-vypisovat pri savu akumulovany radek pro (cas, teploataVlevo, teplotaVpravo, prumerPresBaterku)
+-exportovat v savech jeste QOhm, QRef ... pro Mirka
+-pocitat SOC a pozmenit cyklovani tak, aby se baterie nikdy uplne nevybila/nenabila
 -dumpy zmenit na broken, lastSuccC, lastSuccI
 -mozna umoznit nacitani jinak dlouhych vektoru
