@@ -112,7 +112,7 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 	// 1. allocate
 	Vector *inner_int = &st_inner_int;	// inner_int integral: int alpha
 	Vector *arg = &st_arg;				// integrand
-//	Vector *Q = new Vector(N);			// function Q = int alpha J - beta (z-xa) - gamma ln c(z)/c(x_A) - upsilon (U(z)-U(x_A)
+//	Vector *Q = new Vector(N);			// function Q = int alpha J - beta (z-xa) - (gamma ln c(z)/c(x_A) + nu(z)-nu(x_A))
 	Vector *cache_int = &st_cache_int;	// cache in the main integral
 	Vector *Q0 = &st_Q0;				// backup vector for Q
 	Vector *int_exp1 = &st_int_exp1;	// outer integral delta(x)exp(Q(x))
@@ -132,13 +132,13 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 	// 2.2 Cache
 	for (int ii=0;ii<N;ii++)
 	{
-		int i = IinEi(ei, ii);
-		int iLe = iL(ei), iiLe = J->size() - 1;
-		double upsilonI = upsilon(i), upsilonILe = upsilon(iLe);
-		double originalPart = - gamma(ei) * log( c_el(i) / c_el(iLe) ) - ( upsilonI * U(i) - upsilonILe * U(iLe) );
-		double parasiticPart = 0;
-		if (ei==E3) parasiticPart = - F * (upsilonI * sol.RFilm(ii) * (sol.j3[ii] + sol.js3[ii]) -  upsilonILe * sol.RFilm(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
-		cache_int->get(ii) = originalPart + parasiticPart;
+		int i = IinEi(ei, ii), iLe = iL(ei), iiLe = J->size() - 1;
+		double gammaPartInt = gamma(ei) * log( c_el(i) / c_el(iLe) );
+		double nuPartInt = upsilon(i)*U(i) - upsilon(iLe)*U(iLe); //nu = upsilon*U
+		//Parasitic resistance modification nu = upsion*U + FRj = upsilon*U + FR(j_int + j_para)
+		if		(ei==E1) nuPartInt = F * (sol.RFilm(ii) *  sol.j1[ii]				 -  sol.RFilm(iiLe) * sol.j1[iiLe]);
+		else if (ei==E3) nuPartInt = F * (sol.RFilm(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
+		cache_int->get(ii) = -(gammaPartInt + nuPartInt); // Result of the integral has minus sign
 	}
 	
 
@@ -193,9 +193,6 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 		Q->get(0)=0;
 		for (int ii=1;ii<N;ii++)
 		{
-			//real x=xL(ei) + (i)*h;
-			//Q->get(i) = (1.0-Vlada_damping)*Q0->get(i) + Vlada_damping*( inner_int->get(i) - gamma(x,ei) * log( c(x) / c(xL(ei)) ) - upsilon(ei) * ( U(x,ei) - U(xL(ei),ei) ));
-			//			Q->get(i) = (1.0-Vlada_damping)*Q0->get(i) + Vlada_damping*( inner_int->get(i) - gamma(x,ei) * log( c(x) / c(xL(ei)) ) - upsilon(ei) * ( U(x,ei) - U(xL(ei),ei) ));
 			Q->get(ii) = (1.0-Vlada_damping)*Q0->get(ii) + Vlada_damping*( inner_int->get(ii) + cache_int->get(ii) );
 			J->get(ii) = (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0;
 		}
