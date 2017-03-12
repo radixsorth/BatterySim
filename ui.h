@@ -3,7 +3,6 @@
 #include <vector>
 #include <string>
 #include <sstream>
-#include <functional>
 #include <GL/freeglut.h>
 #include "vector.h"
 
@@ -30,11 +29,11 @@ struct Rectangle: UIElem
 	float r,g,b;
 	Rectangle(float x, float y, float w, float h):x(x),y(y),w(w),h(h),r(0.5),g(0.5),b(0.5){}
 	void setColor(float r, float g, float b){this->r=r; this->g=g, this->b=b;}
-	virtual bool handleEvents(float mouseX, float mouseY) const override
+	virtual bool handleEvents(float mouseX, float mouseY) const
 	{
 		return (mouseX >= x && mouseX < x+w && mouseY >= y && mouseY < y+h);
 	}
-	virtual void draw() override;
+	virtual void draw();
 };
 
 struct Label: UIElem
@@ -47,7 +46,7 @@ struct Label: UIElem
 	{
 		this->x = x; this->y = y; this->text = text; this->textSize = textSize;
 	}
-	virtual void draw() override;
+	virtual void draw();
 };
 
 struct Plot: Rectangle
@@ -76,7 +75,7 @@ struct Plot: Rectangle
 	Plot* addXLines(float x1, float x2){xLines.push_back(x1); xLines.push_back(x2); return this;}
 	void renderAxis(float dirX, float dirY, real min, real max); //(dirX,dirY) gives the desired direction of axis (should be unit vector)
 
-	virtual void draw() override;
+	virtual void draw();
 };
 
 struct MousePlot: Plot
@@ -113,7 +112,7 @@ struct MousePlot: Plot
 		else if (butt == 1) autoScale = !autoScale;
 	}
 
-	virtual void draw() override
+	virtual void draw()
 	{
 		Plot::draw();
 		if (mouseOver < 0) return;
@@ -139,23 +138,28 @@ struct MousePlot: Plot
 	}
 };
 
+struct Button;
+struct ButtonParent
+{
+	virtual void onButtonFn(Button* bt){}
+};
 
 struct Button: Rectangle
 {
+	int id;
 	std::string text;
 	bool mouseOver;
+	ButtonParent * parent;
 
-	typedef std::function<void ()> CallBack;
-	CallBack callBack;
-
-	Button(float x, float y, float w, float h, const std::string & text, CallBack callBack = NULL):Rectangle(x, y, w, h), text(text), mouseOver(false), callBack(callBack){}
+	Button(float x, float y, float w, float h, int id, const std::string & text, ButtonParent * parent = 0):
+		Rectangle(x, y, w, h), id(id), text(text), mouseOver(false), parent(parent){}
 	virtual void onMouseDown(int butt, float x, float y)
 	{
 		if (!handleEvents(x,y)) return;
-		if (butt == 0 && callBack) callBack();
+		if (butt == 0 && parent) parent->onButtonFn(this);
 	}
 	virtual void onMouseMove(float x, float y){ mouseOver = handleEvents(x,y); }
-	virtual void draw() override;
+	virtual void draw();
 };
 
 struct ConfirmWindow: Rectangle
@@ -164,7 +168,7 @@ struct ConfirmWindow: Rectangle
 
 };
 
-struct Window: UIElem
+struct Window: UIElem, ButtonParent
 {
 	int w,h;
 	float mouseX, mouseY;
@@ -173,19 +177,20 @@ struct Window: UIElem
 	Window(){w=h=0;mouseX=mouseY=0;}
 	~Window(){clearElems();}
 	void addElem(UIElem *el){_elems.push_back(el);}
-	void clearElems(){for (UIElem * el : _elems) delete el; _elems.clear();}
+	void clearElems(){for (int i = (int)_elems.size()-1; i>=0; i--) delete _elems[i]; _elems.clear();}
 	virtual void init (int win_w, int win_h, const char* title = "Simple window");
-	virtual bool handleEvents(float mouseX, float mouseY) const override {return true;}
-	virtual void onKeyDown(int key) override {for (UIElem* el: _elems) el->onKeyDown(key);}
-	virtual void onMouseDown(int butt, float x, float y) override{
-		for (unsigned int i=0; i < _elems.size(); i++) _elems[i]->onMouseDown(butt, x, y);
+	virtual bool handleEvents(float mouseX, float mouseY) const {return true;}
+	virtual void onKeyDown(int key) {for (int i = (int)_elems.size()-1; i>=0; i--) _elems[i]->onKeyDown(key);}
+	virtual void onMouseDown(int butt, float x, float y){
+		for (int i = (int)_elems.size()-1; i>=0; i--) _elems[i]->onMouseDown(butt, x, y);
 	}
-	virtual void onMouseUp(int butt, float x, float y) override {for (UIElem* el: _elems) el->onMouseUp(butt, x, y);}
-	virtual void onMouseMove(float x, float y) override {
+	virtual void onMouseUp(int butt, float x, float y){for (int i = (int)_elems.size()-1; i>=0; i--) _elems[i]->onMouseUp(butt, x, y);}
+	virtual void onMouseMove(float x, float y){
 		mouseX = x; mouseY = y;
-		for (UIElem* el: _elems) el->onMouseMove(x, y);
+		for (int i = (int)_elems.size()-1; i>=0; i--)
+			_elems[i]->onMouseMove(x, y);
 	}
-	virtual void draw(){for (UIElem* el: _elems) if (el) el->draw();}
+	virtual void draw(){for (int i = (int)_elems.size()-1; i>=0; i--) _elems[i]->draw();}
 	void completeRender();
 	virtual void idle(){}
 };

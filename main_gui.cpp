@@ -28,7 +28,7 @@ std::vector <std::string> ReadDirectory( const std::string& path = std::string()
 	std::vector <std::string> result;
 	dirent* de;
 	DIR* dp;
-	errno = 0;
+	//errno = 0;
 	dp = opendir( path.empty() ? "." : path.c_str() );
 	if (!dp) return result;
 
@@ -60,7 +60,7 @@ struct ConcentrationView: UI::UIElem
 		csR1Plot.setRect(0.1f, 0.1f, 0.35f, 0.4f)->set(_sol->xs1, _sol->csR1, xA, xB, 0, csmax1, "Csurf1");
 		csR3Plot.setRect(0.55f, 0.1f, 0.35f, 0.4f)->set(_sol->xs3, _sol->csR3, xC, xD, 0, csmax1, "Csurf3");
 	}
-	virtual void draw() override
+	virtual void draw()
 	{
 		cePlot.draw();
 
@@ -80,12 +80,12 @@ struct ConcentrationView: UI::UIElem
 			csR3Plot.draw();
 		}
 	}
-	virtual bool handleEvents(float mouseX, float mouseY) const override {return true;}
-	virtual void onMouseMove(float x, float y) override {
+	virtual bool handleEvents(float mouseX, float mouseY) const {return true;}
+	virtual void onMouseMove(float x, float y) {
 		cePlot.onMouseMove(x,y); csPlot.onMouseMove(x,y);
 		csR1Plot.onMouseMove(x,y); csR3Plot.onMouseMove(x,y);
 	}
-	virtual void onMouseDown(int butt, float x, float y) override{
+	virtual void onMouseDown(int butt, float x, float y) {
 		cePlot.onMouseDown(butt,x,y); csPlot.onMouseDown(butt,x,y);
 		csR1Plot.onMouseDown(butt,x,y); csR3Plot.onMouseDown(butt,x,y);
 	}
@@ -95,21 +95,32 @@ struct SolutionWindow: UI::Window
 {
 	bool running;
 	std::string currViewName;
+	enum Buttons {Button_PlayPause, Button_Load};
 
 	SolutionWindow(): running(false) {}
 
-	virtual void init (int win_w, int win_h, const char* title = "Solution window") override
+	virtual void init (int win_w, int win_h, const char* title = "Solution window")
 	{
 		switchToConcentration();
 		Window::init(win_w, win_h, title); //This will never return it runs the window
 	}
 
-	virtual void idle() override
+	virtual void idle()
 	{
 		for (int i = 0; i < ItersToRender && running; i++)
 				running = sol.tryStep();
 		//running = false;
 		glutPostRedisplay();	//Redraw
+	}
+
+	void onButtonFn(UI::Button * bt)
+	{
+		if (!bt) return;
+		else if (bt->id == Button_Load){
+			sol.load(("saves/" + bt->text).c_str());
+			switchToConcentration();
+		}
+		else if (bt->id == Button_PlayPause) running = !running;
 	}
 
 	void switchToLoad()
@@ -118,14 +129,11 @@ struct SolutionWindow: UI::Window
 		currViewName = "Loading";
 		clearElems();
 
-		SolutionWindow * thiz = this; Solution * pSol = &sol;
 		std::vector <std::string> dirs = ReadDirectory("saves");
 		for (unsigned int i = 0; i < dirs.size(); i++)
 		{
 			std::string dirName = dirs[i];
-			addElem(new UI::Button(0.1f + (i%3)*0.25f, 0.8f - 0.08f*(i/3), 0.2f, 0.06f, dirName, [pSol, thiz, dirName]() {
-				pSol->load(("saves/" + dirName).c_str()); thiz->switchToConcentration();
-			} ));
+			addElem(new UI::Button(0.1f + (i%3)*0.25f, 0.8f - 0.08f*(i/3), 0.2f, 0.06f, Button_Load, dirName, this));
 		} //for
 	}
 
@@ -144,7 +152,7 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		addElem(new ConcentrationView(&sol));
-		addElem(new UI::Button(0.8f,0.9f,0.15f,0.06f, "Start/Stop", [&]() { this->running = !running; } ));
+		addElem(new UI::Button(0.8f,0.9f,0.15f,0.06f, Button_PlayPause, "Start/Stop", this));
 	}
 
 	void switchToPotentials()
@@ -179,7 +187,7 @@ struct SolutionWindow: UI::Window
 		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.xsL, sol.te, xA, xD, 290, 300, "Temperature")->addXLines(xB,xC));
 	}
 
-	virtual void draw() override
+	virtual void draw()
 	{
 		UI::Window::draw();
 		glColor3f(0,0,0);
@@ -188,7 +196,7 @@ struct SolutionWindow: UI::Window
 		UI::Label(0.45f, 0.95f, to_str("IApp: ") + to_str(Iapp)).draw();
 	}
 
-	virtual void onKeyDown(int key) override
+	virtual void onKeyDown(int key)
 	{
 		UI::Window::onKeyDown(key);
 		if (key == 1101) ChangeIapp(1);
