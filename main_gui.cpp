@@ -292,7 +292,7 @@ struct ConcentrationView: UI::UIElem
 	}
 };
 
-struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
+struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::InputParent
 {
 	typedef UI::Window base;
 	bool running;
@@ -369,6 +369,8 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
 		currViewName = "Voltage - U";
 		clearElems();
 
+		sol.addOnTimeEH(this);
+
 		real rangeU = 6;
 		static VectorX histU;
 		histU.load(AuxUHistoryFilePath);
@@ -400,8 +402,8 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
 		clearElems();
 
 		addElem(new ConcentrationView(&sol));
-		addElem(new UI::Label(0.55f, 0.95f, "Save after:"));
-		addElem(new UI::InputBox(0.67f, 0.93f, 0.15f, to_str(sol.saveAfter), this));
+		addElem(new UI::Label(0.65f, 0.95f, "Save after:"));
+		addElem(new UI::InputBox(0.77f, 0.93f, 0.15f, to_str(sol.saveAfter), this));
 		//addElem(new UI::Button(0.8f,y_menu+0.01f,0.12f,0.04f, Button_PlayPause, "Start/Stop", this));
 	}
 
@@ -441,9 +443,10 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
 	{
 		glColor3f(0,0,0);
 		UI::Label(0.01f, 0.97f, currViewName).draw();
-		UI::Label(0.35f, 0.97f, to_str("Time: ") + to_str(sol.t)).draw();
-		UI::Label(0.55f, 0.97f, to_str("Next save: ") + to_str(sol.nextSave()) ).draw();
-		UI::Label(0.35f, 0.95f, to_str("IApp: ") + to_str(Iapp) + to_str(sol._useIappCycle? " cycle" : "") ).draw();
+		UI::Label(0.25f, 0.97f, to_str("Time: ") + to_str(sol.t)).draw();
+		UI::Label(0.43f, 0.97f, to_str("SOC: ") + to_str(sol.SOC())).draw();
+		UI::Label(0.65f, 0.97f, to_str("Next save: ") + to_str(sol.nextSave()) ).draw();
+		UI::Label(0.25f, 0.95f, to_str("IApp: ") + to_str(Iapp) + to_str(sol._useIappCycle? " cycle" : "") ).draw();
 		UI::Line(0, y_menu, 1.0f, 0.0f).draw();
 		UI::Window::draw();
 	}
@@ -469,8 +472,11 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
 		return true;
 	}
 
+	virtual void clearElems() {ElemGroup::clearElems(); sol.removeOnTimeEH(this);}
 	virtual void onSave(double time, const char * path) {addElem( new UI::NotifyBox(to_str("Made save in ") + to_str(time)) );}
 	virtual void onLoad(double time, const char * path) {addElem( new UI::NotifyBox(to_str("Loaded to time ") + to_str(time)) );}
+	virtual void onStep(double time) {}
+	virtual void onSecondChanged(double time) { switchToVoltage();}
 };
 
 SolutionWindow mainWindow;

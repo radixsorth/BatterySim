@@ -22,14 +22,13 @@ struct DataVector
 	VectorX te, ce, J1, J2, J3, Je, Q1, Q3, j1, j3, phis1, phis3, phie1, phie2, phie3, phie, eta1, eta3, csR1, csR3,
 		PFilm3, js3, Qs3; //Aging values filmThickness, side reaction current, total loss of capacity
 	std::vector<VectorX> cs1, cs3;
-	double t, _IappRemainingTime;
+	double t;
 	bool _useIappCycle;
 
 	void dataSaveLoad(const char * dirPath, bool save);
 	void clone(DataVector & src)
 	{
 		t = src.t;
-		_IappRemainingTime = src._IappRemainingTime;
 		_useIappCycle = src._useIappCycle;
 		te.clone(src.te); ce.clone(src.ce); phie.clone(src.phie); Je.clone(src.Je);
 		J1.clone(src.J1); J2.clone(src.J2); J3.clone(src.J3);
@@ -55,6 +54,13 @@ struct OnSaveEventHandler
 	virtual ~OnSaveEventHandler(){}
 };
 
+struct OnTimeEventHandler
+{
+	virtual void onStep(double time) = 0;
+	virtual void onSecondChanged(double time) = 0;
+	virtual ~OnTimeEventHandler(){}
+};
+
 struct Solution : DataVector
 {
 	//Temperature
@@ -64,9 +70,6 @@ struct Solution : DataVector
 	VectorX te_aux, ce_aux, cs_aux;
 	real dx;
 	int N;
-
-	Vector _iAppCycleVal;
-	Vector _iAppCycleTime;
 
 	int lastSave;
 	int saveAfter;
@@ -79,12 +82,13 @@ struct Solution : DataVector
 	void addOnSaveEH(OnSaveEventHandler * eh) { _onSaveEH.push_back(eh); }
 	void removeOnSaveEH(OnSaveEventHandler * eh) { Remove(_onSaveEH, eh); }
 
+	std::vector<OnTimeEventHandler *> _onTimeEH;
+	void addOnTimeEH(OnTimeEventHandler * eh) { _onTimeEH.push_back(eh); }
+	void removeOnTimeEH(OnTimeEventHandler * eh) { Remove(_onTimeEH, eh); }
+
 	Solution(int numElems)
 	{
 		lastSave = 0; saveAfter = DefaultSaveAfter; actBackUP = 0;
-
-		_iAppCycleVal.load(IappCycVal, sizeof(IappCycVal) / sizeof(real));
-		_iAppCycleTime.load(IappCycTime, sizeof(IappCycTime) / sizeof(real));
 
 		N = numElems;
 		t = 0; dx = L / (numElems - 1.0); //domain step
@@ -144,15 +148,18 @@ struct Solution : DataVector
 		return phis1.get(0) - phis3.get(-1);
 	}
 
+	real SOC()
+	{
+		real c = csR3.vec_sum()/csR3.size();
+		return c/csmax3;
+	}
+
 	void saveVoltage();
 
 	void init()
 	{
 		t = 0;
-		_IappRemainingTime = 0;
-		_useIappCycle = _iAppCycleVal.size() > 1 ? true : false;
-		if (_iAppCycleVal.size() == 1) { Iapp = _iAppCycleVal[0]; }
-		else setCurrentIapp(0);
+		_useIappCycle = true;
 
 		te.fill(InitT); te_aux.fill(InitT);
 		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L / (N - 1));
@@ -163,6 +170,8 @@ struct Solution : DataVector
 		Q3.zero();
 		simPotencial(time_delta);
 		PFilm3.fill(initPFilm);
+
+		SetCurrentIapp(0);
 
 		RewriteFile(AuxUHistoryFilePath);
 		saveVoltage();
@@ -197,7 +206,8 @@ struct Solution : DataVector
 			double coeff = -0.5 * F / (R*t_el(iC + ii)); //0.5 is alphaC
 			double expo = exp(coeff*fabs(etaS3(ii)));
 			double res = -ios*sgn(Iapp)*expo;
-			js3[ii] = res;
+			double fakeMult = 1; // !! Increase this term to make it faster !!
+			js3[ii] = fakeMult*res;
 		}
 	}
 
@@ -216,56 +226,18 @@ struct Solution : DataVector
 		calcJs3();
 	}
 
-	void loadIAppCycle(const char * filename);
-
 	void switchUseCycle()
 	{
-		if (_iAppCycleVal.size() < 2) return;
 		_useIappCycle = !_useIappCycle;
-		setCurrentIapp(t);
+		SetCurrentIapp(t);
 	}
 
-	static int findTInCycle(const Vector& times, real& t)
-	{
-		real cycleTime = times.vec_sum();
-		t = removeMult(t, cycleTime);
-		for (int i = 0; i < times.size(); i++)
-		{
-			t -= times[i];
-			if (t < 0) return i;
-		}
-		printf("Chyba pri hledani casu.\n");
-		return 0;
-	}
 
-	void setCurrentIapp(real t)
+	void onSecondChanged()
 	{
-		if (_iAppCycleVal.size() == 0) return;
-		if (_iAppCycleVal.size() == 1) {Iapp = _iAppCycleVal[0]; return;}
-#if ONDROVY_CYKLY
-		t = removeMult(t, 2000.0);
-		if (t >= 1000)
-		{
-			Vector times;
-			times.load(IappCycTime2, sizeof(IappCycTime2)/sizeof(real));
-			int index = findTInCycle(times, t);
-			_IappRemainingTime = -t;
-			Iapp = IappCycVal2[index];
-		}
-		else
-#endif
-		{
-			int index = findTInCycle(_iAppCycleTime, t);
-			_IappRemainingTime = -t;
-			Iapp = _iAppCycleVal[index];
-		}
-	}
-
-	void simIAppCycles(real dt)
-	{
-		if (_iAppCycleVal.size() < 2) return;
-		if (_IappRemainingTime <= 0)
-			setCurrentIapp(t);
+		saveVoltage();
+		for (unsigned int i = 0; i < _onTimeEH.size(); i++)
+			_onTimeEH[i]->onSecondChanged(t);
 	}
 
 	void step(real dt = time_delta)
@@ -277,12 +249,11 @@ struct Solution : DataVector
 		simSolidDiffusion(dt);
 		if (simulate_temperature) simTemperature(dt);
 		if (simulate_aging) simAging(dt);
-		if (_useIappCycle) simIAppCycles(dt);
+		if (_useIappCycle) SetCurrentIapp(t);
 
 		int timeBef = (int)t;
 		t += dt;
-		_IappRemainingTime -= dt;
-		if (timeBef != (int)t) saveVoltage();
+		if (timeBef != (int)t) onSecondChanged();
 
 		if (saveAfter > 0 && nextSave() <= (int)t)
 		{

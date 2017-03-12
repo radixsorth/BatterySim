@@ -8,10 +8,25 @@
 
 template <class T> void clamp(T & x, T min, T max){if (x < min) x = min; if (x > max) x = max;}
 template <class T> int sgn(T val) { return val > 0? 1 : val < 0? -1 : 1; }
-template <class T> T removeMult(const T& val, const T&mult)
+template <class T> T removeMult(const T& val, const T& mult)
 {
 	int wholePart = val/mult;
 	return val - wholePart*mult;
+}
+
+inline real RemoveMult(const real& val, const real& mult){ return removeMult(val, mult); }
+inline int FindTInCycle(const real* times, int numTimes, real& t)
+{
+	real cycleTime = 0;
+	for (int i = 0; i < numTimes; ++i) cycleTime += times[i];
+	t = removeMult(t, cycleTime);
+	for (int i = 0; i < numTimes; i++)
+	{
+		t -= times[i];
+		if (t < 0) return i;
+	}
+	printf("Chyba pri hledani casu.\n");
+	return 0;
 }
 
 inline bool IsNum(char c){return c >= '0' && c <= '9';}

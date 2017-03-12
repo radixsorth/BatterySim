@@ -11,6 +11,7 @@ real Iapp = 0;
 
 real c_el(int i){return std::max(1.0, sol.ce.get(i));}
 real t_el(int i){return sol.te.get(i);}
+real SOC(){return sol.SOC();}
 
 real kappa(int i)
 {
@@ -39,7 +40,7 @@ real U(int i)
 	return 0;
 }
 
-void Solution::loadIAppCycle(const char * filename)
+/*void Solution::loadIAppCycle(const char * filename)
 {
 	std::ifstream infile(filename);
 	if (!infile.is_open()) return;
@@ -56,7 +57,7 @@ void Solution::loadIAppCycle(const char * filename)
 		_iAppCycleVal.push(value);
 	}
 	_IappRemainingTime = 0;
-}
+}*/
 
 void SaveLoad(Vector & vec, std::string path, bool save)
 {
@@ -115,8 +116,6 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	params[0] = t; params[1] = Iapp; params[4] = _useIappCycle? 1 : 0;
 
 	SaveLoad(params, path+"/params.txt", save);
-	//SaveLoad(_iAppCycleTime, path+"/iapp_times.txt", save);
-	//SaveLoad(_iAppCycleVal, path+"/iapp_vals.txt", save);
 
 	DataVector::dataSaveLoad(dirPath, save);
 	if (save) CopyFile(AuxUHistoryFilePath, (path + "/u_hist.txt").c_str());
@@ -125,7 +124,7 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	N = ce.N();
 	t = params[0]; Iapp = params[1]; _useIappCycle = params[4] > 0.5f? true : false;
 	lastSave = (int) t;
-	setCurrentIapp(t);
+	if (!save) SetCurrentIapp(t);
 }
 
 void Solution::save()
@@ -173,7 +172,6 @@ void Solution::parseParams(int argc, char **argv)
 		if (argv[i][0] == '-')
 		{
 			if (argv[i][1] == 's') saveAfter = atoi(argv[i+1]);
-			else if (argv[i][1] == 'c') loadIAppCycle(argv[i+1]);
 			else {printf("Unknow parameter %s\n", argv[i]); continue;}
 			i++;
 		}

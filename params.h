@@ -6,21 +6,55 @@
 typedef double real;
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 
-#define ONDROVY_CYKLY 1
-
-#if ONDROVY_CYKLY
-const real IappCycVal[] = {-30,-150,0,150};
-const real IappCycTime[] = {40,10,40,10};
-const real IappCycVal2[] = {30,150,0,-150};
-const real IappCycTime2[] = {40,10,40,10};
-const real IappCycleSwitchTime = 1000;
-#else
-const real IappCycVal[] = {-30}; //{100,0,-100.1,0};
-const real IappCycTime[] = {2,1,2,1};
-#endif
+real RemoveMult(const real& val, const real& mult);
+int FindTInCycle(const real* times, int numTimes, real& t);
+real SOC();
 
 extern real Iapp;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
+
+inline real OndrasCycle(real t)
+{
+	const real IappCycVal[] = {-30,-150,0,150};
+	const real IappCycTime[] = {40,10,40,10};
+	const real IappCycVal2[] = {30,150,0,-150};
+	const real IappCycTime2[] = {40,10,40,10};
+	const real IappCycleSwitchTime = 1000;
+
+	t = RemoveMult(t, 2*IappCycleSwitchTime);
+	if (t >= IappCycleSwitchTime)
+	{
+		int index = FindTInCycle(IappCycTime2, sizeof(IappCycTime2)/sizeof(real), t);
+		return IappCycVal2[index];
+	}
+	else
+	{
+		int index = FindTInCycle(IappCycTime, sizeof(IappCycTime)/sizeof(real), t);
+		return IappCycVal[index];
+	}
+	return 0;
+}
+
+inline real TimeBasedCycle(real t)
+{
+	const real IappCycVal[] = {-30,0,30,0};
+	const real IappCycTime[] = {4000,100,4000,100};
+	int index = FindTInCycle(IappCycTime, sizeof(IappCycTime)/sizeof(real), t);
+	return IappCycVal[index];
+}
+
+inline real ChargingCycle(real t)
+{
+	static int dir = -1;
+	if (dir < 0 && SOC() < 0.1) dir*=-1;
+	if (dir > 0 && SOC() > 0.9) dir*=-1;
+	return dir*30;
+}
+
+inline void SetCurrentIapp(real t)
+{
+	Iapp = OndrasCycle(t);
+}
 
 // numerical solver setup
 const real eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
@@ -104,7 +138,8 @@ const real URefS = 0.4;    //[V] reference voltage for the byproduct reaction
 
 // Initial concentration profiles
 // [mol/m^3]
-inline real c_init(real x){	
+inline real c_init(real x){
+	return 600;
 	const double s1 = 5.0e6, s2 =4e5, s3=1.985e6;
 	double res = 200.0;
 	if (x < xB) return res + x*s1;
