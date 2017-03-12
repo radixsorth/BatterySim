@@ -37,8 +37,8 @@ double fluxm(const Vector & u, const Vector & De, int x)
 
 void Solution::simDiffusion(real dt)
 {
-	const double transf_pos = 885000 * (1 - tp0);
-	const double transf_neg = 723600 * (1 - tp0);
+	const double transf_pos = a1 * (1.0 - tp0);
+	const double transf_neg = a3 * (1.0 - tp0);
 	const double hInv = (N-1)/L; //inversion of h
 	const double coeff = dt*hInv*hInv; // dt/h^2
 	
