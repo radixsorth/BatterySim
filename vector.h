@@ -73,10 +73,15 @@ public:
 		write(str, xA, xB);
 	}
 
+	void copy(const Vector &V)
+	{
+		if (V.N()!=N()) return;
+		for (int i=0;i<m_N;i++) m_data[i] = V[i];
+	}
+
 	void copy(Vector *V)
 	{
-		if (V->N()!=N()) return;
-		for (int i=0;i<m_N;i++) get(i) = V->get(i);
+		if (V) copy(*V);
 	}
 	
 	real diff(Vector *V)

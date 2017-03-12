@@ -41,12 +41,12 @@ void Solution::simDiffusion(real dt)
 	//handleEdge(iB); handleEdge(iC);
 }
 
-void SimSolidDiffusion(Vector & cs, Vector & cs_aux, real dt, real J, real R_solid, real diff_solid)
+void SimSolidDiffusion(Vector & cs, Vector & cs_aux, real dt, real j, real R_solid, real diff_solid)
 {
 	//VAR(d,uc)[_] = param[D] * h_sq * ( VAR(u,uc)[p] - 2*VAR(u,uc)[_] + VAR(u,uc)[m] ) + pd[_].diff_coef * h * ( VAR(u,uc)[p] - VAR(u,uc)[_] );
 	real dx = R_solid/(cs.N() -2); //-2 because last point is just virtual, x should be equal to R in i = N-2;
 	cs[0]  = cs[1];
-	cs[cs.N()-1] = cs[cs.N()-2] - J/diff_solid*dx;
+	cs[cs.N()-1] = cs[cs.N()-2] - j/diff_solid*dx;
 	
 	for (int i = 1; i < cs.N()-1; i++)
 		cs_aux[i] = cs[i] + diff_solid*dt/(dx*dx)*(cs[i-1] - 2*cs[i] + cs[i+1]) + dt/dx*2*diff_solid/(dx*i)*(cs[i] - cs[i-1]);

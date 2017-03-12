@@ -154,7 +154,7 @@ const int iB = xB/L * (N-1) + 1; //Index of element where separator starts (posi
 const int iC = xC/L * (N-1) + 1; //Index of element where negative electrode starts (position xC);
 const int DiffStepsToPotential = 1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
-const real time_delta = 5e-7; //0.00005; //dt in simulation
+const real time_delta = 0.00005; //dt in simulation
 const int maxTime = 1500; //max time in seconds to create history
 
 inline bool IsPositiveEl(int i){return i < iB;}

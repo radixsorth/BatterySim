@@ -97,6 +97,7 @@ struct Solution
     void simDiffusion(real dt);
 	void simSolidDiffusion(real dt);
 	void simTemperature(real dt);
+	void simTempDiffusion(real dt);
 
 	void loadIAppCycle(const char * filename);
 

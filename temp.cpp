@@ -182,13 +182,13 @@ double Q_ohm(const Vector & te, const Vector & phie, const Vector & phis1, const
 
 void setBoundaryTemperature(Vector & te, Vector & te_aux, real dx)
 {
-	/*double coef = h_temp*dx;
+	double coef = h_temp*dx;
 	te[0] = (lambda_pos_temp*te[1] + coef*T_env_temp) / (lambda_pos_temp + coef);
 	te[te.N()-1] = (lambda_neg_temp*te[te.N()-2] + coef*T_env_temp) / (lambda_neg_temp + coef);//*/
 
-	//Dirichlet
+	/*//Dirichlet
 	te[0] = te_aux[0] = T_env_temp;
-	te.get(-1) = te_aux.get(-1) = T_env_temp;
+	te.get(-1) = te_aux.get(-1) = T_env_temp;*/
 }
 
 inline double calculateDiffTemp(const Vector & te, double dx, int i)
@@ -251,46 +251,51 @@ void limit(real & x, const real &l1, const real &l2, const real &l3)
 	if (x > maxL) x = maxL;
 }
 
-void Solution::simTemperature(real dt)
+double diffCoef(int i)
 {
-	double rho_loc, lambda_loc, Cp_loc, coeff, reaction;
-	double dx = L / (N-1);
-	
-	real a1, a2, a3;
-	real ocp0;
+	if (IsPositiveEl(i)) return lambda_pos_temp/(rho_pos_temp*Cp_pos_temp);
+	else if (IsNegativeEl(i)) return lambda_neg_temp/(rho_neg_temp*Cp_neg_temp);
+	else return lambda_sep_temp/(rho_sep_temp*Cp_sep_temp);
+}
 
-	setBoundaryTemperature(te, te_aux, dx);
+void Solution::simTempDiffusion(real dt)
+{
+	const double dxInv = (N-1)/L;
+	const double discr = dt*dxInv*dxInv; // dt/dx^2
+
+	te_aux.copy(te);
+	for (int iter = 0; iter < 20; iter++)
+	{
+		for (int i = 1; i < te.N()-1; i++)
+		{
+			double aip = discr*diffCoef(i);
+			double aim = discr*diffCoef(i-1);
+			double aii = 1 + aip + aim;
+			te[i] = (te_aux[i] + aip*te[i+1] + aim*te[i-1])/aii;
+		}
+		setBoundaryTemperature(te, te_aux, dx);
+	}
+}
+
+void Solution::simTemperature(real dt)
+{	
+	simTempDiffusion(dt);
+
+	te_aux.copy(te);
+	double dx = L / (N-1);
 	for(int i = 1; i < N-1; i++)
 	{
-		if (IsPositiveEl(i))
-		{
-			rho_loc = rho_pos_temp;
-			lambda_loc = lambda_pos_temp;
-			Cp_loc = Cp_pos_temp;
-			coeff = rho_loc*Cp_loc;
-		}
-		else if (IsNegativeEl(i))
-		{
-			rho_loc = rho_neg_temp;
-			lambda_loc = lambda_neg_temp;
-			Cp_loc = Cp_neg_temp;
-			coeff = rho_loc*Cp_loc;
-		}
-		else
-		{
-			rho_loc = rho_sep_temp;
-			lambda_loc = lambda_sep_temp;
-			Cp_loc = Cp_sep_temp;
-			coeff = rho_loc*Cp_loc;
-		} 
+		double coeff = 0;
+		if (IsPositiveEl(i)) coeff = rho_pos_temp*Cp_pos_temp;
+		else if (IsNegativeEl(i)) coeff = rho_neg_temp*Cp_neg_temp;
+		else coeff = rho_sep_temp*Cp_sep_temp;
 
-		
 		//ocp0 = OCP(te, csR1, csR3, i); //stara verze s komplikovanymi vztahy
-		ocp0 = OCP(eta1, eta3, phie, phis1, phis3, i);
-		a1 = Q_rxn(te_aux, phie, phis1, phis3, csR1, csR3, j1, j3, eta1, eta3, i);
-		a2 = Q_rev(te_aux, csR1, csR3, j1, j3, i);
-		a3 = Q_ohm(te_aux, phie, phis1, phis3, ce, i, dx);
-		reaction = a1+a2+a3;
+		double ocp0 = OCP(eta1, eta3, phie, phis1, phis3, i);
+		double a1 = Q_rxn(te_aux, phie, phis1, phis3, csR1, csR3, j1, j3, eta1, eta3, i);
+		double a2 = Q_rev(te_aux, csR1, csR3, j1, j3, i);
+		double a3 = Q_ohm(te_aux, phie, phis1, phis3, ce, i, dx);
+		double reaction = a1+a2+a3;
 
 		//zdrojove cleny - testovaci
 		ocpv[i] = ocp0;
@@ -304,16 +309,9 @@ void Solution::simTemperature(real dt)
 		dphi2[i] = differentiate(phie, dx, i);
 		dce[i] = differentiate(ce, dx, i);*/
 
-		real diff = calculateDiffTemp(te_aux, dx, i);
-		diff /= coeff;
-		diff *= dt;
-		te[i] = te_aux[i] + lambda_loc*diff;
-		limit(te[i],te_aux[i-1],te_aux[i],te_aux[i+1]);
 		te[i] += dt*reaction/coeff;
 	}
-
 	setBoundaryTemperature(te, te_aux, dx);
-	for (int i = 0; i < N; i++) te_aux[i] = te[i];
 		
 	/*int kk = (int) (t/dt);
 	if (kk % 10000 == 0) {//100000
