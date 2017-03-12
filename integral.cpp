@@ -1,7 +1,5 @@
 #include "solution.h"
 
-double TVladaHelp=InitT; ///[K] Vlado TODO FIXME HELP implement constant T here
-
 int iL(int ei){return ei==E2? iB : (ei==E3 || ei==S3)? iC : 0;}
 int iR(int ei){return (ei==E1 || ei==S1)? iB-1 : ei==E2? iC-1 : N-1;}
 int IinEi(SimParts ei, int ii)
@@ -48,8 +46,10 @@ double gamma(SimParts ei)
 {
 //RF7.3.	if (ei==1) return 1.0-tp0;
 //RF7.3.	if (ei==3) return 1.0-tp0;
-	if (ei==1) return (1.0-tp0)*2.0*R*TVladaHelp/F;		// B in the paper
-	if (ei==3) return (1.0-tp0)*2.0*R*TVladaHelp/F;		// B in the paper
+//RF8.3.	if (ei==1) return (1.0-tp0)*2.0*R*TVladaHelp/F;		// B in the paper
+//RF8.3.	if (ei==3) return (1.0-tp0)*2.0*R*TVladaHelp/F;		// B in the paper
+	if (ei==1) return (1.0-tp0)*2.0*R*sol.T/F;		// B in the paper
+	if (ei==3) return (1.0-tp0)*2.0*R*sol.T/F;		// B in the paper
 	return 0;
 }
 
@@ -77,7 +77,8 @@ double delta(SimParts ei, int ii)
 double upsilon()
 {
 //RF7.3.	return  F/2.0/R/t_el(i);
-	return  2.0*R*TVladaHelp/F;
+//	return  2.0*R*TVladaHelp/F;
+	return  2.0*R*sol.T/F;
 }
 
 // returns Iapp/a/F
@@ -111,7 +112,7 @@ double xR(int ei)
 }
 
 // improved iteration scheme ... using Q as unknown function
-int equation(Vector *J, Vector *Q, SimParts ei)
+int equation(Vector *J, Vector *Q, SimParts ei, bool init_step=false)
 {
 	int N=J->N();
 	static Vector st_inner_int, st_arg, st_cache_int, st_Q0, st_int_exp1, st_int_exp2;
@@ -152,11 +153,15 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 		cache_int->get(ii) = -(gammaPartInt + nuPartIntU + nuPartIntFilm); // Result of the integral has minus sign
 	}
 	
+	double m_Vlada_damping = Vlada_damping;
+	
+	if (init_step) m_Vlada_damping = 1e-5;
 	// 3. iteration
-	Q->fill(0);//  <--------------- nerikali jsme tu, ze to dame z predchozi vrstvy?
+//	Q->fill(0);//  <--------------- nerikali jsme tu, ze to dame z predchozi vrstvy?
 	while (it < max_it && diff > eps)
 	{
 		Q0->copy(Q);
+again:
 		// 3.1 compute int_exp1 and A = int _ x_L to x_R delta exp ( Q / upsilon)
 		for (int ii=0;ii<N;ii++)
 		{
@@ -204,19 +209,38 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 		Q->get(0)=0;
 		for (int ii=1;ii<N;ii++)
 		{
-			Q->get(ii) = (1.0-Vlada_damping)*Q0->get(ii) + Vlada_damping*( inner_int->get(ii) + cache_int->get(ii) );
+			Q->get(ii) = (1.0-m_Vlada_damping)*Q0->get(ii) + m_Vlada_damping*( inner_int->get(ii) + cache_int->get(ii) );
 			J->get(ii) = (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0;
 		}
 		
 		// 3.6 compute diff
 		diff = Q->diff(Q0);
 		
-		it++;
-		if (isnan(diff)) {
-			diff = Q->diff(Q0);
+
+//		printf("detected diff %e Vlada_damping %e goto again\n",diff, m_Vlada_damping);		
+// Vlada_damping adaptivity
+
+#ifdef Vlada_damping_adaptivity
+		if (isnan(diff) || diff > 0.01) {
+			if (m_Vlada_damping > 1e-8)
+			{
+//				printf("NAN detected diff %e Vlada_damping %e goto again\n",diff, m_Vlada_damping);
+				m_Vlada_damping /= 1.1;
+				Q->copy(Q0);
+				goto again;
+			}
 			printf("NAN iteration %05d diff %e \n",it,diff);
 			throw "NaN encountered";
 		}
+#else
+		if (isnan(diff)) {
+			printf("NAN iteration %05d diff %e \n",it,diff);
+			throw "NaN encountered";
+		}
+#endif
+
+		
+		it++;
 		/*if (V>=5)
 		 printf("iteration %05d diff %e \n",it,diff);
 		if (V>=2)
@@ -338,16 +362,16 @@ int compute_eta3(Vector*eta, Vector*j, SimParts ei)
 	return 1;
 }
 
-void Solution::simPotential(double dt)
+
+void Solution::simPotential(double dt, bool init_step)
 {
 	// 2. solve equations for J1 and J3
-	equation(&J1,&Q1,E1);
-	equation(&J3,&Q3,E3);
+	equation(&J1,&Q1,E1,init_step);
+	equation(&J3,&Q3,E3,init_step);
 	
 	// 3. differentiate J1 and J3
 	j1.differentiate(J1, xL(1), xR(1));
 	j3.differentiate(J3, xL(3), xR(3));
-
 
 	// 4. compute phi_s1, phi_s3
 	compute_phi(&phis1, &J1, S1);

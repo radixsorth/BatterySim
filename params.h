@@ -3,6 +3,7 @@
 #include <math.h>
 #include <vector>
 
+
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 
 void Log(const char* str);
@@ -95,7 +96,14 @@ const int max_it_temp = 30;				// max iterations for temperature diffusion
 //const int N=1e4;						// vector dimensions
 const int it_print=1000;				// print at this iteration mod if V >= 2
 const int V=0;							// verbosity 0: none 2: some 10: full
+
+#define Vlada_damping_adaptivity
+#ifdef  Vlada_damping_adaptivity
+//const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
+const double Vlada_damping = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
+#else
 const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
+#endif
 
 // global physical constants
 const double R   = 8.314;              		// [J/mol/K]  universal gas constant
@@ -215,7 +223,8 @@ const int iB = (int)(xB/L * (N-1.0) + 1.0); //Index of element where separator s
 const int iC = (int)(xC/L * (N-1.0) + 1.0); //Index of element where negative electrode starts (position xC);
 const double hNorm = L/(N-1.0);
 const double hInv =  (N-1.0)/L;
-const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
+//RF8.3. const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
+const int DiffStepsToPotential = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
 const double time_delta = 1e-3; //dt in simulation
 const int DefaultSaveAfter = 1000; //Do save after this much seconds (if not overriden from command line)

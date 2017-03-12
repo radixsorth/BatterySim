@@ -1,6 +1,7 @@
 #include <vector>
 #include "params.h"
 #include "vector.h"
+#include "timediff.h"
 
 template <class T> void Remove(std::vector<T> & vec, T elemToRemove)
 {
@@ -16,6 +17,10 @@ template <class T> void Remove(std::vector<T> & vec, T elemToRemove)
 #define MK_DIR_CMD "mkdir -p "
 #define SLASH "/"
 #endif
+
+
+//#define measure_TD		// measure time diff for each steps
+//#define measure_TD_step		// measure time diff for each steps
 
 struct DataVector
 {
@@ -170,7 +175,7 @@ struct Solution : DataVector
 		copyCStoCSR(); copyPhie(); copyJe();
 		Q1.zero();
 		Q3.zero();
-		simPotential(time_delta);
+		simPotential(time_delta,true);
 		PFilm3.fill(initPFilm);
 
 		SetCurrentIapp(0);
@@ -179,7 +184,7 @@ struct Solution : DataVector
 		saveVoltage();
 	}
 
-	void simPotential(double dt);
+	void simPotential(double dt, bool init_step=false);
 	void simDiffusion(double dt);
 	void simSolidDiffusion(double dt);
 	void simTemperature(double dt);
@@ -208,16 +213,49 @@ struct Solution : DataVector
 	void step(double dt = time_delta)
 	{
 		static int counter = 0;
+		#ifdef measure_TD
+		static TimeDiff TD;
+		TD.diff("solution::step starting");
+		#endif
+		#ifdef measure_TD_step
+		static TimeDiff TDstep;
+//		TDstep.diff("solution::step starting");
+		#endif
 		counter++;
 		if (counter >= DiffStepsToPotential)
 		{
+
 			if (_useIappCycle) SetCurrentIapp(t);
 			simPotential(dt); counter = 0;
+			#ifdef measure_TD
+			TD.diff("solution::step::simPotential");
+			#endif
+			#ifdef measure_TD_step
+			TDstep.diff("TD_step mark");
+			#endif
 		}
 		simDiffusion(dt);
+		#ifdef measure_TD
+		TD.diff("solution::step::simDiffusion");
+		#endif
 		simSolidDiffusion(dt);
-		if (simulate_temperature) simTemperature(dt);
-		if (simulate_aging) simAging(dt);
+		#ifdef measure_TD
+		TD.diff("solution::step::simSolidDiffusion");
+		#endif
+		if (simulate_temperature) 
+		{
+			simTemperature(dt);
+			#ifdef measure_TD
+			TD.diff("solution::step::simTemperature");
+			#endif
+		}
+		if (simulate_aging) 
+		{
+			simAging(dt);
+			#ifdef measure_TD
+			TD.diff("solution::step::simAging");
+			#endif
+		}
 
 		int timeBef = (int)t;
 		t += dt;
@@ -227,7 +265,13 @@ struct Solution : DataVector
 		{
 			save();
 			lastSave = (int)t;
+			#ifdef measure_TD
+			TD.diff("solution::step::save");
+			#endif
 		}
+		#ifdef measure_TD
+		TD.diff("solution::step::finish\n");
+		#endif
 	}
 
 	bool tryStep(double dt = time_delta)
