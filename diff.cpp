@@ -1,0 +1,77 @@
+#include "solution.h"
+
+Solution sol(N);
+
+real c(real x)
+{
+	real dx = L/(N-1);
+	int i = (x-xA)/dx;
+	return sol.ce.get(i);
+}
+real csurf1(real x)
+{
+	real dx = (xB - xA)/(iB-1);
+	int i = (x - xA)/dx;
+	return (sol.cs1[i])[sol.cs1[i].N()-1];
+}
+real csurf3(real x)
+{
+	real dx = (xD - xC)/(N-iC-1);
+	int i = (x - xC)/dx;
+	return (sol.cs3[i])[sol.cs3[i].N()-1];
+}
+
+
+void handleEdge(Vector & u, const Vector & De, int x)
+{
+	u[x] = (De[x-1]*u[x-1] + De[x]*u[x+1])/(De[x-1]+De[x]);
+}
+double fluxp(const Vector & u, const Vector & De, int x)
+{
+	return De[x]*(u[x+1]-u[x]);
+}
+double fluxm(const Vector & u, const Vector & De, int x)
+{
+	return De[x-1]*(u[x]-u[x-1]);
+}
+
+void Solution::simDiffusion(real dt)
+{
+	const double transf_pos = 885000 * (1 - tp0);
+	const double transf_neg = 723600 * (1 - tp0);
+	const double hInv = (N-1)/L; //inversion of h
+	const double coeff = dt*hInv*hInv; // dt/h^2
+	
+	ce_aux.fill(0);
+	for (int i = 1; i < ce_aux.N()-1; i++)
+	{
+		ce_aux[i] = coeff*(fluxp(ce, De, i)-fluxm(ce, De, i));
+	}
+	for (int i =0; i < iB; i++) 	ce_aux[i] += dt*transf_pos*j1[i];
+	for (int i =iC; i < N; i++) 	ce_aux[i] += dt*transf_neg*j3[i-iC];
+	
+	for (int i = 1; i < N; i++) ce[i] += ce_aux[i];
+	ce[0] = ce[1]; ce[ce.N()-1]=ce[ce.N()-2];
+	//handleEdge(iB); handleEdge(iC);
+}
+
+void SimSolidDiffusion(Vector & cs, real dt, real J, real R_solid)
+{
+	//VAR(d,uc)[_] = param[D] * h_sq * ( VAR(u,uc)[p] - 2*VAR(u,uc)[_] + VAR(u,uc)[m] ) + pd[_].diff_coef * h * ( VAR(u,uc)[p] - VAR(u,uc)[_] );
+	real dx = R_solid/(cs.N() -1);
+	for (int i = 1; i < cs.N()-1; i++)
+		cs[i] += diff_solid*dt/(dx*dx)*(cs[i-1] - 2*cs[i] + cs[i+1]) + dt/dx*2*diff_solid/(dx*i)*(cs[i+1] - cs[i]);
+	cs[0]  = cs[1];
+	cs[cs.N()-1] = cs[cs.N()-2] - dt*J/diff_solid*dx;
+	clamp(cs[cs.N()-1], 0.0, csmax1);
+}
+
+void Solution::simSolidDiffusion(real dt)
+{
+	for (unsigned int i = 0; i < cs1.size(); i++)
+		SimSolidDiffusion(cs1[i], dt, j1[i], R1s);
+	for (unsigned int i = 0; i < cs3.size(); i++)
+		SimSolidDiffusion(cs3[i], dt, j3[i], R3s);	
+}
+
+
