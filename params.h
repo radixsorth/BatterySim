@@ -47,7 +47,7 @@ inline real TimeBasedCycle(real t)
 
 inline real ChargingCycle(real t)
 {
-	int dir = Iapp <= 0 ? -1 : 1;
+	int dir = Iapp < 0 ? -1 : 1;
 	if (dir < 0 && Voltage() < 3.7) {dir*=-1; Log("Completely discharged.");}
 	if (dir > 0 && SOC() > 0.9) {dir*=-1; Log("Completely charged.");}
 	return dir*30;

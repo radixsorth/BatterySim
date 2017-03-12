@@ -266,6 +266,7 @@ void Solution::simTemperature(real dt)
 		te[i] += dt*reaction/coeff;
 	}
 	setBoundaryTemperature(te, te_aux, dx);
+	T = te.vec_avg();
 		
 	int kk = (int) (t/dt);
 	if (kk % 10000 == 0) {//100000

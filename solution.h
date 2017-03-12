@@ -22,7 +22,7 @@ struct DataVector
 	VectorX te, ce, J1, J2, J3, Je, Q1, Q3, j1, j3, phis1, phis3, phie1, phie2, phie3, phie, eta1, eta3, csR1, csR3,
 		PFilm3, js3, int_js3, Qs3; //Aging values filmThickness, side reaction current, total loss of capacity
 	std::vector<VectorX> cs1, cs3;
-	double t;
+	double t, T; //t-time, T-average temperature
 	bool _useIappCycle;
 
 	void dataSaveLoad(const char * dirPath, bool save);
@@ -163,7 +163,7 @@ struct Solution : DataVector
 		t = 0;
 		_useIappCycle = true;
 
-		te.fill(InitT); te_aux.fill(InitT);
+		te.fill(InitT); te_aux.fill(InitT); T = InitT;
 		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L / (N - 1));
 		for (unsigned int i = 0; i < cs1.size(); i++) { cs1[i].fill(csurf1_factor*csmax1); }
 		for (unsigned int i = 0; i < cs3.size(); i++) { cs3[i].fill(csurf3_factor*csmax3); }

@@ -24,8 +24,11 @@ void Solution::calcJs3()
 {
 	if (Iapp > 0) for (int ii = 0; ii < js3.size(); ii++)
 	{
-		double coeff = -0.5 * F / (R*t_el(iC + ii)); //0.5 is alphaC
-		double expo = exp(coeff*fabs(etaS3(ii)));
+		double coeff = -0.5 * F / (R*te[iC + ii]); //0.5 is alphaC
+		double etaS3ii = etaS3(ii);
+		if (fabs(etaS3ii) > 10)
+			etaS3ii = etaS3(ii);
+		double expo = exp(coeff*fabs(etaS3ii));
 		double res = -ios*sgn(Iapp)*expo;
 		js3[ii] = fakeAgingMultiplier*res;
 	}

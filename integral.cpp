@@ -77,7 +77,7 @@ real upsilon(int i)
 real epsilon(int ei)
 {
 	if (ei==1) return Iapp/a1/F;
-	if (ei==3) return -Iapp/a3/F;
+	if (ei==3) return /*-sol.js3[sol.js3.N() - 1]*/ - Iapp/a3/F;
 	return 0;
 }
 
@@ -99,16 +99,6 @@ real xR(int ei)
 	if (ei==E2) return xC;
 	if (ei==E3 || ei==S3) return xD;
 	return 0;
-}
-
-// returns derivation of upsilon' * U
-double upsDerivMultU(int i)
-{
-	double upsDer = 0;
-	if (i==0) upsDer = hInv * (upsilon(1) - upsilon(0));
-	else if (i == N-1) upsDer = hInv * (upsilon(N-1) - upsilon(N-2));
-	else upsDer = 0.5 * hInv * (upsilon(i+1) - upsilon(i-1));
-	return upsDer*U(i);
 }
 
 // improved iteration scheme ... using Q as unknown function
@@ -193,7 +183,7 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 		for (int ii=0;ii<N;ii++)
 		{
 			int i = IinEi(ei,ii);
-			arg->get(ii) = alpha(i) * (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0 - beta(i) + upsDerivMultU(i);
+			arg->get(ii) = alpha(i) * (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0 - beta(i);
 		}
 		inner_int->get(0)=0;
 		for (int ii=1;ii<N;ii++) inner_int->get(ii) = inner_int->get(ii-1) + h/2.0*( arg->get(ii-1) + arg->get(ii) );

@@ -29,7 +29,7 @@ Solution sol(N);
 real Iapp = 0;
 
 real c_el(int i){return std::max(1.0, sol.ce.get(i));}
-real t_el(int i){return sol.te.get(i);}
+real t_el(int i){return sol.T;} //Integral solver isn't able to comply with T(x) so pretend that it is constant
 real SOC(){return sol.SOC();}
 real Voltage(){return sol.voltage();}
 
@@ -162,6 +162,7 @@ void Solution::load(const char * path)
 	lastSave = (int) t;
 	ce_aux.copy(ce);
 	te_aux.copy(te);
+	T = te.vec_avg();
 	copyCStoCSR();
 	for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onLoad(t, path);
 }
