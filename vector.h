@@ -16,37 +16,34 @@ protected:
 	real *m_data;
 	int m_N; //How long is the vector
 	int m_reserved; //How much data is currently reserved, m_reserved can be greater than m_N
-	
-	static void CreateOutputName(char* buff, const char* id)
-	{
-		const char * output_directory = "res";
-		//mkdir(output_directory,0777);
-		sprintf(buff, "%s/%s.txt", output_directory, id);
-	}
 
 public:
 
-	inline real& get(int i)
+	static real& IndexOutOfRangeError(int i)
 	{
-		if (i < -(m_N) || i >= m_N)
-		{
-			printf("Vector::get::error:unexpected index %d\n",i);
-			return m_data[0];
-		}
-		if (i < 0) i = m_N + i;
-		return m_data[i];
+		static real dummy = 0;
+		printf("Vector::get::error:unexpected index %d\n",i); fflush(stdout);
+		return dummy;
 	}
-	inline const real& get(int i) const
+
+	inline real& get(int i) //get function can take negative indeces (-1 last element, -2 second from end, ...)
 	{
-		if (i < -(m_N) || i >= m_N)
-		{
-			printf("Vector::get::error:unexpected index %d\n",i);
-			return m_data[0];
-		}
+		if (i < -(m_N) || i >= m_N) return IndexOutOfRangeError(i);
 		return ((i < 0)? m_data[m_N+i] : m_data[i]);
 	}
-	inline real& operator[](int i) { return m_data[i]; }
-	inline const real& operator[](int i) const { return m_data[i]; }
+	inline const real& get(int i) const //get function can take negative indeces (-1 last element, -2 second from end, ...)
+	{
+		if (i < -(m_N) || i >= m_N) return IndexOutOfRangeError(i);
+		return ((i < 0)? m_data[m_N+i] : m_data[i]);
+	}
+	inline real& operator[](int i) {
+		if (i < 0 || i >= m_N) return IndexOutOfRangeError(i);
+		return m_data[i];
+	}
+	inline const real& operator[](int i) const {
+		if (i < 0 || i >= m_N) return IndexOutOfRangeError(i);
+		return m_data[i];
+	}
 	inline int N() const { return m_N; }
 	inline int size() const {return m_N;}
 
@@ -57,31 +54,18 @@ public:
 		printf("\n");
 	}
 
-	void write(const char *id, real xA, real xB) const
-	{
-		char txt[200];
-		CreateOutputName(txt, id);
-		FILE*out=fopen(txt,"w");
-		if (!out) {printf("Unable to open file %s for writing\n", txt); return;}
-		for (int i=0;i<m_N;i++) fprintf(out,"%e\t%e\n",xA + i/((real)m_N-1.0)*(xB-xA),get(i));
-		fclose(out);		
+	void save(const char *path, real xStart = 0, real xEnd = 1){
+		FILE*out=fopen(path,"w");
+		if (!out) {printf("Unable to open file %s for writing\n", path); return;}
+		for (int i=0;i<m_N;i++) fprintf(out,"%lf\t%lf\n",xStart + i/((real)m_N-1.0)*(xEnd-xStart),get(i));
+		fprintf(out, "\n\n");
+		fclose(out);
 	}
-	
-	void write(int it, real xA, real xB) const
-	{
-		char str[10];
-		sprintf(str, "vec_%06d", it);
-		write(str, xA, xB);
-	}
-
-	void save(const char *id, real xStart = 0, real xEnd = 1){write(id, xStart, xEnd);}
 	static void Save(const char *id, real xStart, real xEnd, const Vector* a, const Vector* b = NULL, const Vector *c = NULL,
 			  const Vector* d = NULL, const Vector *e = NULL, const Vector *f = NULL)
 	{
-		char txt[200];
-		CreateOutputName(txt, id);
-		FILE*out=fopen(txt,"w");
-		if (!out) {printf("Unable to open file %s for writing\n", txt); return;}
+		FILE*out=fopen(id,"w");
+		if (!out) {printf("Unable to open file %s for writing\n", id); return;}
 		int N = a->size();
 		for (int i=0;i<N;i++)
 		{
@@ -93,6 +77,16 @@ public:
 			else if (b) fprintf(out,"%.12lf\t%.12lf\t%.12lf\n",x, a->get(i), b->get(i));
 			else fprintf(out,"%.12lf\t%.12lf\n",x, a->get(i));
 		}
+		fprintf(out, "\n\n");
+		fclose(out);
+	}
+
+	void load(const char *path)
+	{
+		FILE*out=fopen(path,"r");
+		if (!out) {printf("Unable to open file %s for writing\n", path); return;}
+		double ignore;
+		for (int i=0;i<m_N;i++) fscanf (out,"%lf\t%lf\n", &ignore, &m_data[i]);
 		fclose(out);
 	}
 
@@ -114,8 +108,8 @@ public:
 		for (int i=0;i<m_N;i++) norm += ( get(i) - V->get(i) )*( get(i) - V->get(i) )*dx;
 		return sqrt(norm);
 	}
-	real min() const {real res =  1e100; for (int i=0;i<m_N;i++) if (m_data[i] < res) res = m_data[i]; return res;}
-	real max() const {real res = -1e100; for (int i=0;i<m_N;i++) if (m_data[i] > res) res = m_data[i]; return res;}
+	real vec_min() const {real res =  1e100; for (int i=0;i<m_N;i++) if (m_data[i] < res) res = m_data[i]; return res;}
+	real vec_max() const {real res = -1e100; for (int i=0;i<m_N;i++) if (m_data[i] > res) res = m_data[i]; return res;}
 	
 	void fill(real val = 0){for (int i = 0; i < m_N; i++) m_data[i]  = val;}
 	void add (real val)    {for (int i = 0; i < m_N; i++) m_data[i] += val;}
@@ -149,6 +143,21 @@ public:
 	{
 		if (N > m_reserved) resize(N, val_to_fill);
 		else {m_N = N; fill(val_to_fill);}
+	}
+
+	void push(real val)
+	{
+		if (m_N+1 > m_reserved)
+		{
+			m_reserved = max(10, 2*m_N);
+			real* new_data = new real[m_reserved];
+			for (int i = 0; i < m_N; i++) new_data[i] = m_data[i];
+			for (int i = m_N; i < m_reserved; i++) new_data[i] = 0;
+			if (m_data) delete[] m_data;
+			m_data = new_data;
+		}
+		m_data[m_N] = val;
+		m_N++;
 	}
 	
 	void zero()

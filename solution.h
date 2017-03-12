@@ -23,7 +23,7 @@ struct Solution
 	std::vector<real> _iAppCycleTime;
 
 
-	Solution(int numElems): xsL(numElems), xTime(maxTime), te(numElems), te_aux(numElems), ce(numElems), ce_aux(numElems), phie(numElems), U_hist(maxTime)
+	Solution(int numElems): xsL(numElems), te(numElems), te_aux(numElems), ce(numElems), ce_aux(numElems), phie(numElems)
     {
 		t = 0;
 		_IappRemainingTime = 0;
@@ -51,7 +51,6 @@ struct Solution
 		for (int i = 0; i < xs2.N(); i++) xs2[i] = xB + i*(xC-xB)/(Ns-1);
 		for (int i = 0; i < xs3.N(); i++) xs3[i] = xC + i*(xD-xC)/(Nn-1);
 		for (int i = 0; i < xsSolid.N(); i++) xsSolid[i] = i*R1s/(N_solid-2); //-2 because last not is virtual and behind R1s
-		for (int i = 0; i < xTime.N(); i++) xTime[i] = i;
 
 		//Temperature
 		ocpv.resize(N);
@@ -79,6 +78,14 @@ struct Solution
 		for (unsigned int i = 0; i < cs3.size(); i++) csR3[i] = (cs3[i])[cs3[i].N()-2];
 	}
     
+	void saveU()
+	{
+		int intTime = (int) t;
+		xTime.push(intTime);
+		U_hist.push(phis1.get(0) - phis3.get(-1));
+		if (intTime %5 == 4) U_hist.save("res/u_hist.txt", 0, U_hist.size()-1);
+	}
+
     void init()
     {
 		t = 0;
@@ -92,7 +99,7 @@ struct Solution
 		Q1.zero();
 		Q3.zero();
 		simPotencial(time_delta);
-		U_hist[0] = phis1[0] - phis3[-1];
+		saveU();
     }
 
     void simPotencial(real dt);
@@ -127,12 +134,12 @@ struct Solution
 
 		int timeBef = (int) t;
 		t+=dt;
-		if (timeBef != (int)t && timeBef < maxTime)
-		{
-			U_hist[(int)t] = phis1[0] - phis3[-1];
-			if (timeBef %5 == 0) U_hist.write("u_hist", 0, maxTime-1);
-		}
+		if (timeBef != (int)t) saveU();
 	}
+
+	void dataSaveLoad(const char * dirPath, bool save);
+	void save();
+	void load(double time);
 };
 
 extern Solution sol;

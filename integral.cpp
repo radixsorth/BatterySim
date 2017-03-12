@@ -146,6 +146,8 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 			real qVal = Q->get(ii);
 			if (abs(deltaVal) < 1e-10)
 				arg->get(ii) = 0;
+			else if (deltaVal*exp(qVal) > 1e100)
+				throw "Numerical nonsense ocurred in arg calculation";
 			else
 				arg->get(ii) = deltaVal*exp(qVal);
 		}

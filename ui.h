@@ -117,7 +117,7 @@ struct MousePlot: Plot
 		real diffX = (maxX-minX)/w;
 		glBegin(GL_LINES);
 			float x1 = (rxs[mouseOver]-minX)/diffX;
-			float x2 = (rxs[mouseOver+1]-minX)/diffX;
+			float x2 = (mouseOver + 1 < rxs.size())? (rxs[mouseOver+1]-minX)/diffX : x1 + 1.0/diffX;
 			glVertex3f(x + x1, y, 0);
 			glVertex3f(x + x1, y + h, 0);
 

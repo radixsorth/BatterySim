@@ -112,7 +112,7 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		real rangeU = 6;
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.xTime, sol.U_hist, max(10, (int)sol.t), rangeU, "U history"));
+		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.xTime, sol.U_hist, (int)sol.t+10, rangeU, "U history"));
 	}
 
 	void switchToConcentration()
@@ -175,12 +175,8 @@ struct SolutionWindow: UI::Window
 		else if (key == 'p') switchToPotentials();
 		else if (key == 'u') switchToVoltage();
 		else if (key == 't') switchToTemperature();
-		else if (key == 's')
-		{
-			sol.ce.write("ce", xA, xD);
-			sol.csR1.write("cs1", xA, xB);
-			sol.csR3.write("cs3", xC, xD);
-		}
+		else if (key == 's') {sol.save();}
+		else if (key == 'l') {sol.load(0.0); running = false;}
 	}
 };
 
@@ -190,7 +186,7 @@ int main(int argc, char **argv)
 {
 	if (argc > 1) sol.loadIAppCycle(argv[1]);
 	else sol.loadIAppCycle("iapp.txt");
-	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
+	feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
 	glutInit(&argc, argv);	//Inicializuje glut
 	mainWindow.init(800, 800, "Battery Simulator");
 	return 0;

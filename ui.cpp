@@ -108,10 +108,11 @@ void Plot::draw()
 	real minY = this->minY, maxY = this->maxY;
 	if (autoScale)
 	{
-		minY = ys->min(); maxY = ys->max();
+		minY = ys->vec_min(); maxY = ys->vec_max();
 		real part = maxY !=0? 0.1*maxY : 1;
 		minY -= part;
 		maxY += part;
+		if (this->minY == 0) {minY = 0; maxY += part;}
 	}
 	else
 	{

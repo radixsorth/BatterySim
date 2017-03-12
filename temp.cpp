@@ -270,7 +270,7 @@ void Solution::simTemperature(real dt)
 	int kk = (int) (t/dt);
 	if (kk % 10000 == 0) {//100000
 	  te.save("te", xA, xD);
-	  Vector::Save("qParts", xA, xD, &ocpv, &q_rxn, &q_rev, &q_ohm, &q_tot);
-	  Vector::Save("diffPhi", xA, xD, &dphi1, &dphi2, &dce);
+	  Vector::Save("res/qParts", xA, xD, &ocpv, &q_rxn, &q_rev, &q_ohm, &q_tot);
+	  Vector::Save("res/diffPhi", xA, xD, &dphi1, &dphi2, &dce);
 	}
 }
