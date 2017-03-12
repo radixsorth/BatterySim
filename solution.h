@@ -60,7 +60,7 @@ struct Solution: DataVector
 		_actIaap = -1;
 		_iAppCycleVal.load(IappCycVal, sizeof(IappCycVal)/sizeof(real));
 		_iAppCycleTime.load(IappCycTime, sizeof(IappCycTime)/sizeof(real));
-		if (_iAppCycleVal.size() > 0) Iapp = _iAppCycleVal[0];
+		if (_iAppCycleVal.size() == 1) {Iapp = _iAppCycleVal[0]; _actIaap=0;}
 		simIAppCycles(0);
 
 		N = numElems;
@@ -159,7 +159,7 @@ struct Solution: DataVector
 		if (counter >= DiffStepsToPotential) {simPotencial(dt); counter = 0;}
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
-		simTemperature(dt);
+		if (simulate_temperature) simTemperature(dt);
 		simIAppCycles(dt);
 
 		int timeBef = (int) t;

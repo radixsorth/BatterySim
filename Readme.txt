@@ -29,6 +29,7 @@ Program reaguje na nasledujici klavesy
 
 	p - Prepne program na zobrazeni potencialu
 	c - Prepne program na zobrazeni koncentrace
+	h - Prepne program na zobrazeni historie koncentrace v elektrolytu
 	j - Prepne program na zobrazeni toku J a j
 	t - Prepne program na zobrazeni teploty T
 	u - Prepne na historii napet
@@ -46,8 +47,12 @@ Program reaguje na nasledujici klavesy
 
 ==ChangeLog==
 19.5 - Zapnuta simulace teploty. Pridano ukladani/nacitani aktualniho IApp cyklu a pozice v nem. Pridan scrollbar v Load sekci, takze je mozne zobrazit vetsi mnozsti savu
-24.5 - Zaveden VectorX, ktery si krom y-hodnot pamatuje i sve x-ove rozmezi. Opravena chyba v ukladani, kdy male doubly se zaokrouhlily na nulu.
+24.5 - Zaveden VectorX, ktery si krom y-hodnot pamatuje i sve x-ove rozmezi, diky tomu jsou od ted spravna data v x-soupci v ulozenych datech. Opravena chyba v ukladani, kdy male doubly se zaokrouhlily na nulu.
+30.5 - Pridana podpora multigrafu (graf s vice hodnotami), pouzit k zobrazovani historie koncetrace v elektrolytu(h)  a teploty(t), opravena chyba pri ukladani cyklu
 	
 ==TODO==
+-Zobrazovani vyvoje v case - zvyraznovat osy, nad kterymi je mys, pridat export do souboru pro spracovani v necem jinem
+-umoznit nejak vypinat zapinat Iapp cyklus, resp zadat vlastni hodnotu
+-udelat strukturu pro NotifyBox (vyskakovaci okenko s textem, co po chvili zmizi)
 -dumpy zmenit na broken, lastSuccC, lastSuccI
 -mozna umoznit nacitani jinak dlouhych vektoru

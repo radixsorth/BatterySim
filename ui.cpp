@@ -1,4 +1,5 @@
 #include <string.h>
+#include <algorithm>
 #include "ui.h"
 
 namespace UI
@@ -23,6 +24,24 @@ void RenderText(float x, float y, const char*  text, char orientation = 'e', flo
 	glPopMatrix();
 }
 void RenderText(float x, float y, const std::string&  text, char orientation = 'e', float scale = 1.0f){RenderText(x, y, text.c_str(), orientation, scale);}
+
+void RenderQuad(float x, float y, float w, float h)
+{
+	glBegin(GL_TRIANGLE_STRIP);
+	glVertex3f(x+w, y, 0);
+	glVertex3f(x+w, y+h, 0);
+	glVertex3f(x, y, 0);
+	glVertex3f(x, y+h, 0);
+	glEnd();
+}
+
+void RenderLine(float x, float y, float w, float h)
+{
+	glBegin(GL_LINES);
+	glVertex3f(x, y, 0);
+	glVertex3f(x+w, y+h, 0);
+	glEnd();
+}
 
 void ResetView()
 {
@@ -78,16 +97,17 @@ void Window::completeRender(){
 	glutSwapBuffers();
 }
 
+void Line::draw()
+{
+	glColor3f(r, g, b);
+	RenderLine(x,y,w,h);
+}
+
 void Label::draw(){	RenderText(x, y, text.c_str(), 'e', textSize);}
 void Rectangle::draw()
 {
 	glColor3f(r, g, b);
-	glBegin(GL_TRIANGLE_STRIP);
-	glVertex3f(x+w, y, 0);
-	glVertex3f(x+w, y+h, 0);
-	glVertex3f(x, y, 0);
-	glVertex3f(x, y+h, 0);
-	glEnd();
+	RenderQuad(x, y, w, h);
 
 	if (drawBorders)
 	{
@@ -110,10 +130,11 @@ void Rectangle::draw()
 void Button::draw()
 {
 	if (mouseOver) setColor(0.75f,0.75f,0.75f);
+	else if (switched==1) setColor(0.65f, 0.65f, 0.65f);
 	else setColor(0.85f,0.85f,0.85f);
 	Rectangle::draw();
 	glColor3f(0,0,0);
-	RenderText(x+0.1f*w, y+0.5f*h, text.c_str(), 'e');
+	RenderText(x, y+0.5f*h, text.c_str(), 'e');
 }
 
 void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) gives the desired direction of axis (should be unit vector)
@@ -140,13 +161,9 @@ void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) 
 	}
 }
 
-void Plot::draw()
+void Plot::findMinMaxY(real &minY, real &maxY)
 {
-	if (!ys) throw "Plot doesn't have any data";
-
-	real minX = ys->xStart, maxX = ys->xEnd;
-	if (minX==maxX) maxX = minX + 1;
-	real minY = this->minY, maxY = this->maxY;
+	minY = this->minY, maxY = this->maxY;
 	if (autoScale)
 	{
 		minY = ys->vec_min(); maxY = ys->vec_max();
@@ -161,8 +178,40 @@ void Plot::draw()
 		minY = (this->minY != 0)? mid - (mid-this->minY)*scaleY : 0;
 		maxY = mid + (this->maxY-mid)*scaleY;
 	}
+}
+
+void Plot::drawDataSet(const VectorX & data)
+{
+	real minY, maxY, diffY, cw = colWidth();
+	findMinMaxY(minY, maxY);
+	diffY = (maxY-minY)/h;
+
+	glBegin(GL_LINES);
+	for (int i = 1; i < data.N(); i++)
+	{
+		float x1 = x + (i-1)*cw, y1 = y + (data[i-1]-minY)/diffY;
+		float x2 = x + i*cw, y2 = y + (data[i]-minY)/diffY;
+
+		if (!isInside(x1,y1) || !isInside(x2,y2)) continue;
+		glVertex3f(x1, y1, 0);
+		glVertex3f(x2, y2, 0);
+	}
+	glEnd();
+}
+
+void Plot::draw()
+{
+	if (!ys) throw "Plot doesn't have any data";
+
+	real minX = ys->xStart, maxX = ys->xEnd;
+	real minY, maxY;
+	findMinMaxY(minY, maxY);
+	if (minX==maxX) maxX = minX + 1;
 	real diffX = (maxX-minX)/w, diffY = (maxY-minY)/h;
 	if (diffX == 0 || diffY == 0) throw "Plot range can't be 0";
+
+	glColor3f(1,1,1);
+	RenderQuad(x, y, w, h);
 
 	glColor3f(0,0,0);
 	if (!desc.empty()) RenderText(x, y + h - 0.01, desc, 'e');
@@ -178,18 +227,12 @@ void Plot::draw()
 	}
 	glEnd();
 
-	real cw = colWidth();
-	const Vector &rys = *ys;
 	glColor3f(1,0,0);
-	glBegin(GL_LINES);
-	for (int i = 1; i < rys.N(); i++)
-	{
-		float x1 = (i-1)*cw, y1 = (rys[i-1]-minY)/diffY;
-		float x2 = i*cw, y2 = (rys[i]-minY)/diffY;
-		glVertex3f(x + x1, y + y1, 0);
-		glVertex3f(x + x2, y + y2, 0);
-	}
-	glEnd();
+	drawDataSet(*ys);
+}
+
+void MouseMultiPlot::removeData(Vector * toRemove){
+	_data.erase(std::remove(_data.begin(), _data.end(), toRemove));
 }
 
 void ScrollableArea::onMouseMove(float x, float y)

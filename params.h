@@ -6,8 +6,8 @@
 typedef double real;
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 
-const real IappCycVal[] = {100,0,-100.1,0};
-const real IappCycTime[] = {2,1,2,1};
+const real IappCycVal[] = {-100};//{100,0,-100.1,0};
+const real IappCycTime[] = {};//{2,1,2,1};
 extern real Iapp;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
@@ -65,6 +65,7 @@ const real brugg2 = 4.0;      	       		// [1]        Brugg coefficient
 const real eps2 = 0.724; 	    			// [1]        separator porosity
 
 //temperature params
+const bool simulate_temperature = true; //Whether the temperature should be simulated
 const real InitT   = 293.15;              		// [K]        battery temperature
 const real h_temp = 1e3;//4000.0;			// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
 const real u_ref_temp_pos = 1.0;		// []			open circuit potential under reference temp positive

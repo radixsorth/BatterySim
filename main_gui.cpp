@@ -84,6 +84,53 @@ std::vector <std::string> ReadDirectory( const std::string& path = std::string()
 	return result;
 }
 
+const float y_menu = 0.92f;
+const float y_one = 0.1f;
+const float h_one = 0.8f;
+const float y_upper = 0.50f;
+const float h_upper = 0.41f;
+const float y_lower = 0.03f;
+const float h_lower = 0.41f;
+
+struct HistoryView: UI::ElemGroup<UI::UIElem>, public UI::ButtonParent
+{
+	UI::MouseMultiPlot* _mmp;
+	std::string _varName;
+	std::vector<VectorX*> _data;
+
+	HistoryView(VectorX* currVar, const char * varName): _varName(varName)
+	{
+		_mmp = new UI::MouseMultiPlot(0.1f, y_upper, 0.8f, h_upper);
+		addElem(_mmp->set(*currVar, currVar->vec_min(), 1.2*currVar->vec_max()+1, varName)->addXLines(xB,xC));
+
+		UI::ScrollableArea * scrollArea = addElem(new UI::ScrollableArea(0.1f, y_lower, 0.8f, h_lower));
+		std::vector <std::string> dirs = ReadDirectory("saves");
+		_data.resize(dirs.size());
+		for (unsigned int i = 0; i < dirs.size(); i++)
+		{
+			_data[i] = 0;
+			UI::Button * button = new UI::Button(0.1f + (i%3)*0.25f, -0.08f*(i/3), 0.2f, 0.06f, i, dirs[i], this);
+			button->enableSwitching(true);
+			scrollArea->addElem(button);
+		} //for
+		scrollArea->resetScroll();
+	}
+
+	void onButtonFn(UI::Button * bt)
+	{
+		if (!bt) return;
+
+		int i = bt->id;
+		if (!_data[i]) _data[i] = new VectorX();
+		_data[i]->setXRange(_mmp->ys->xStart, _mmp->ys->xEnd);
+		_data[i]->load(("saves/" + bt->text + "/" + _varName + ".txt").c_str());
+		if (bt->switched)
+			_mmp->addData(_data[i]);
+		else
+			_mmp->removeData(_data[i]);
+	}
+};
+
 struct ConcentrationView: UI::UIElem
 {
 	UI::MousePlot cePlot, csR1Plot, csR3Plot, csPlot;
@@ -93,11 +140,11 @@ struct ConcentrationView: UI::UIElem
 	{
 		if (!solution) throw "No solution given";
 		_sol = solution;
-		cePlot.setRect(0.1f, 0.55f, 0.8f, 0.4f)->set(_sol->ce, 0, 1300, "Celectrolyte")->addXLines(xB,xC);
-		csPlot.setRect(0.1f, 0.1f, 0.8f, 0.4f);
+		cePlot.setRect(0.1f, y_upper, 0.8f, h_upper)->set(_sol->ce, 0, 1300, "Celectrolyte")->addXLines(xB,xC);
+		csPlot.setRect(0.1f, y_lower, 0.8f, h_lower);
 
-		csR1Plot.setRect(0.1f, 0.1f, 0.35f, 0.4f)->set(_sol->csR1, 0, csmax1, "Csurf1");
-		csR3Plot.setRect(0.55f, 0.1f, 0.35f, 0.4f)->set(_sol->csR3, 0, csmax1, "Csurf3");
+		csR1Plot.setRect(0.1f, y_lower, 0.35f, h_lower)->set(_sol->csR1, 0, csmax1, "Csurf1");
+		csR3Plot.setRect(0.55f, y_lower, 0.35f, h_lower)->set(_sol->csR3, 0, csmax1, "Csurf3");
 	}
 	virtual void draw()
 	{
@@ -132,9 +179,11 @@ struct ConcentrationView: UI::UIElem
 
 struct SolutionWindow: UI::Window
 {
+	typedef UI::Window base;
 	bool running;
 	std::string currViewName;
-	enum Buttons {Button_PlayPause, Button_Load};
+	UI::Plot * currMousePlot;
+	enum Buttons {Button_PlayPause, Button_Load, Button_Temp};
 
 	typedef void (SolutionWindow::*switchFunPtr)();
 	switchFunPtr switchFunc;
@@ -160,7 +209,8 @@ struct SolutionWindow: UI::Window
 	void onButtonFn(UI::Button * bt)
 	{
 		if (!bt) return;
-		else if (bt->id == Button_Load){
+		else if (bt->id == Button_Load)
+		{
 			running = false;
 			sol.load(("saves/" + bt->text).c_str());
 			switchFunc = &SolutionWindow::switchToConcentration; //Can't directly switch would kill the button
@@ -168,12 +218,14 @@ struct SolutionWindow: UI::Window
 		else if (bt->id == Button_PlayPause) running = !running;
 	}
 
+	virtual void clearElems(){base::clearElems(); currMousePlot = 0;}
+
 	void switchToLoad()
 	{
 		currViewName = "Loading";
 		clearElems();
 
-		UI::ScrollableArea * scrollArea = addElem(new UI::ScrollableArea(0.1f, 0.1f, 0.8f, 0.8f));
+		UI::ScrollableArea * scrollArea = addElem(new UI::ScrollableArea(0.1f, y_one, 0.8f, h_one));
 		std::vector <std::string> dirs = ReadDirectory("saves");
 		for (unsigned int i = 0; i < dirs.size(); i++)
 		{
@@ -189,7 +241,7 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		real rangeU = 6;
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.U_hist, rangeU, "U history"));
+		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(sol.U_hist, rangeU, "U history"));
 	}
 
 	void switchToConcentration()
@@ -198,7 +250,7 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		addElem(new ConcentrationView(&sol));
-		addElem(new UI::Button(0.8f,0.9f,0.15f,0.06f, Button_PlayPause, "Start/Stop", this));
+		addElem(new UI::Button(0.8f,y_menu+0.01f,0.12f,0.04f, Button_PlayPause, "Start/Stop", this));
 	}
 
 	void switchToPotentials()
@@ -207,9 +259,9 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		real rangePhie = 5e-1, rangePhis1 = 10, rangePhis3 = 1e-3;
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.phie, -rangePhie, rangePhie, "Phie")->addXLines(xB,xC));
-		addElem((new UI::MousePlot(0.1f, 0.1f, 0.35f, 0.4f))->set(sol.phis1, -rangePhis1, rangePhis1, "Phis1"));
-		addElem((new UI::MousePlot(0.55f, 0.1f, 0.35f, 0.4f))->set(sol.phis3, -rangePhis3, rangePhis3, "Phis3"));
+		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(sol.phie, -rangePhie, rangePhie, "Phie")->addXLines(xB,xC));
+		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(sol.phis1, -rangePhis1, rangePhis1, "Phis1"));
+		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.phis3, -rangePhis3, rangePhis3, "Phis3"));
 	}
 
 	void switchToJs()
@@ -218,19 +270,26 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		real rangeJ = 5e-9;
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.35f, 0.4f ))->set(sol.J1, -rangeJ, rangeJ, "J1"));
-		addElem((new UI::MousePlot(0.55f, 0.55f, 0.35f, 0.4f))->set(sol.J3, -rangeJ, rangeJ, "J3"));
+		addElem((new UI::MousePlot(0.1f, y_upper, 0.35f, h_upper ))->set(sol.J1, -rangeJ, rangeJ, "J1"));
+		addElem((new UI::MousePlot(0.55f, y_upper, 0.35f, h_upper))->set(sol.J3, -rangeJ, rangeJ, "J3"));
 
 		real rangej = 2e-3;
-		addElem((new UI::MousePlot(0.1f, 0.1f, 0.35f, 0.4f ))->set(sol.j1, -rangej, rangej, "j1"));
-		addElem((new UI::MousePlot(0.55f, 0.1f, 0.35f, 0.4f))->set(sol.j3, -rangej, rangej, "j3"));
+		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower ))->set(sol.j1, -rangej, rangej, "j1"));
+		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.j3, -rangej, rangej, "j3"));
 	}
 
 	void switchToTemperature()
 	{
 		currViewName = "Temperature - K";
 		clearElems();
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.te, 290, 300, "Temperature")->addXLines(xB,xC));
+		addElem(new HistoryView(&sol.te, "te"));
+	}
+
+	void switchToCeHistory()
+	{
+		currViewName = "C electrolyte history - mol";
+		clearElems();
+		addElem(new HistoryView(&sol.ce, "ce"));
 	}
 
 	virtual void draw()
@@ -240,6 +299,7 @@ struct SolutionWindow: UI::Window
 		UI::Label(0.01, 0.97, currViewName).draw();
 		UI::Label(0.45f, 0.97f, to_str("Time: ") + to_str(sol.t)).draw();
 		UI::Label(0.45f, 0.95f, to_str("IApp: ") + to_str(Iapp)).draw();
+		UI::Line(0, y_menu, 1.0f, 0.0f).draw();
 	}
 
 	virtual void onKeyDown(int key)
@@ -256,6 +316,7 @@ struct SolutionWindow: UI::Window
 		else if (key == 's') {sol.save();}
 		else if (key == 'l') switchToLoad();
 		else if (key == 'd') sol.dump();
+		else if (key == 'h') switchToCeHistory();
 	}
 };
 

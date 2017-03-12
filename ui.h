@@ -27,23 +27,26 @@ struct RectangleArea: virtual public UIElem
 {
 	float x,y,w,h;
 	RectangleArea(float x, float y, float w, float h):x(x),y(y),w(w),h(h){}
-	bool isCompletelyInside(const RectangleArea & parent)
+	bool isCompletelyInside(const RectangleArea & parent) const
 	{
 		return (x >= parent.x && x+w <= parent.x+parent.w && y >= parent.y && y+h <= parent.y+parent.h);
 	}
-	virtual bool handleEvents(float mouseX, float mouseY) const
-	{
-		return (mouseX >= x && mouseX < x+w && mouseY >= y && mouseY < y+h);
-	}
+	bool isInside(float x, float y) const {return x >= this->x && x <= this->x + w && y >= this->y && y <= this->y + h;}
+	virtual bool handleEvents(float mouseX, float mouseY) const	{return isInside(mouseX, mouseY);}
 };
 
-struct Rectangle: RectangleArea
+struct Line: RectangleArea
 {
-
 	float r,g,b;
-	bool drawBorders;
-	Rectangle(float x, float y, float w, float h):RectangleArea(x,y,w,h),r(0.5),g(0.5),b(0.5),drawBorders(false){}
+	Line(float x, float y, float w, float h):RectangleArea(x,y,w,h),r(0.f),g(0.f),b(0.f){}
 	void setColor(float r, float g, float b){this->r=r; this->g=g, this->b=b;}
+	virtual void draw();
+};
+
+struct Rectangle: Line
+{
+	bool drawBorders;
+	Rectangle(float x, float y, float w, float h):Line(x,y,w,h),drawBorders(false){r=g=b=0.5f;}
 	virtual void draw();
 };
 
@@ -87,6 +90,8 @@ struct Plot: RectangleArea
 	Plot* addXLines(float x1, float x2){xLines.push_back(x1); xLines.push_back(x2); return this;}
 	void renderAxis(float dirX, float dirY, real min, real max); //(dirX,dirY) gives the desired direction of axis (should be unit vector)
 	float colWidth(){return ys->size() > 1? w/(ys->size()-1) : w;}
+	void findMinMaxY(real &minY, real &maxY);
+	void drawDataSet(const VectorX & data);
 	virtual void draw();
 };
 
@@ -142,6 +147,27 @@ struct MousePlot: Plot
 	}
 };
 
+struct MouseMultiPlot: public MousePlot
+{
+	MouseMultiPlot(float x, float y, float w, float h):MousePlot(x, y, w, h){}
+	std::vector<VectorX*> _data;
+	void addData(VectorX * newData){_data.push_back(newData);}
+	void removeData(Vector * toRemove);
+	virtual void draw()
+	{
+		static const float colors[] = {0,1,0,	0,0,1,	1,1,0,	0,1,1,	1,0,1,	1,0.5f,0,	0,0.5f,1};
+		int numColors = sizeof(colors)/sizeof(float)/3;
+		MousePlot::draw();
+		for (unsigned int i = 0; i < _data.size(); i++)
+			if (_data[i])
+			{
+				int colI = (i % numColors * 3);
+				glColor3f(colors[colI], colors[colI+1], colors[colI+2]);
+				drawDataSet(*_data[i]);
+			}
+	}
+};
+
 struct Button;
 struct ButtonParent
 {
@@ -154,24 +180,21 @@ struct Button: Rectangle
 	int id;
 	std::string text;
 	bool mouseOver;
+	int switched;
 	ButtonParent * parent;
 
 	Button(float x, float y, float w, float h, int id, const std::string & text, ButtonParent * parent = 0):
-		Rectangle(x, y, w, h), id(id), text(text), mouseOver(false), parent(parent){drawBorders = true;}
+		Rectangle(x, y, w, h), id(id), text(text), mouseOver(false), switched(-1), parent(parent){drawBorders = true;}
 	virtual ~Button(){}
+	void enableSwitching(bool enable){switched = enable? 0 : -1;}
 	virtual void onMouseDown(int butt, float x, float y)
 	{
-		if (!handleEvents(x,y)) return;
-		if (butt == 0 && parent) parent->onButtonFn(this);
+		if (butt !=0 || !handleEvents(x,y)) return;
+		if (switched>=0) switched = 1-switched;
+		if (parent) parent->onButtonFn(this);
 	}
 	virtual void onMouseMove(float x, float y){ mouseOver = handleEvents(x,y); }
 	virtual void draw();
-};
-
-struct ConfirmWindow: Rectangle
-{
-	float x,y,w,h;
-
 };
 
 template<class T> struct ElemGroup: virtual public UIElem
@@ -179,7 +202,7 @@ template<class T> struct ElemGroup: virtual public UIElem
 	std::vector<T*> _elems;
 
 	template <class T_UIElem> T_UIElem* addElem(T_UIElem *el){_elems.push_back(el); return el;}
-	void clearElems(){for (int i = (int)_elems.size()-1; i>=0; i--) delete _elems[i]; _elems.clear();}
+	virtual void clearElems(){for (int i = (int)_elems.size()-1; i>=0; i--) delete _elems[i]; _elems.clear();}
 
 	virtual void onMouseDown(int butt, float x, float y){
 		for (int i = (int)_elems.size()-1; i>=0; i--) _elems[i]->onMouseDown(butt, x, y);
@@ -190,6 +213,11 @@ template<class T> struct ElemGroup: virtual public UIElem
 			_elems[i]->onMouseMove(x, y);
 	}
 	virtual void draw(){for (int i = (int)_elems.size()-1; i>=0; i--) _elems[i]->draw();}
+};
+
+struct Tabs: public ElemGroup<Button>, ButtonParent
+{
+
 };
 
 struct ScrollableArea: ElemGroup<RectangleArea>, RectangleArea

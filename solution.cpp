@@ -117,8 +117,7 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	DataVector::dataSaveLoad(dirPath, save);
 
 	N = ce.N();
-	t = params[0]; _IappRemainingTime = params[2], _actIaap = (int) params[3];
-	Iapp = _iAppCycleVal[_actIaap]; //It's better to get Iapp this way than from params[1]
+	t = params[0]; Iapp = params[1]; _IappRemainingTime = params[2], _actIaap = (int) params[3];
 	lastSave = (int) t;
 	U_hist.xEnd = U_hist.size()-1;
 }
