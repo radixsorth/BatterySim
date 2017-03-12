@@ -77,7 +77,7 @@ real upsilon(int i)
 real epsilon(int ei)
 {
 	if (ei==1) return Iapp/a1/F;
-	if (ei==3) return /*-sol.js3[sol.js3.N() - 1]*/ - Iapp/a3/F;
+	if (ei==3) return -sol.int_js3[sol.js3.N() - 1] - Iapp/a3/F;
 	return 0;
 }
 
@@ -136,8 +136,8 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 		double gammaPartInt = gamma(ei) * log( c_el(i) / c_el(iLe) );
 		double nuPartInt = upsilon(i)*U(i) - upsilon(iLe)*U(iLe); //nu = upsilon*U
 		//Parasitic resistance modification nu = upsion*U + FRj = upsilon*U + FR(j_int + j_para)
-		if		(ei==E1) nuPartInt = F * (sol.RFilm(ii) *  sol.j1[ii]				 -  sol.RFilm(iiLe) * sol.j1[iiLe]);
-		else if (ei==E3) nuPartInt = F * (sol.RFilm(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
+		if		(ei==E1) nuPartInt += F * (sol.RFilm(ii) *  sol.j1[ii]				 -  sol.RFilm(iiLe) * sol.j1[iiLe]);
+		else if (ei==E3) nuPartInt += F * (sol.RFilm(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
 		cache_int->get(ii) = -(gammaPartInt + nuPartInt); // Result of the integral has minus sign
 	}
 	
