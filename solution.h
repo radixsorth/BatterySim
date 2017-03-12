@@ -68,7 +68,7 @@ struct Solution : DataVector
 	Vector dphi1, dphi2, dce;
 
 	VectorX te_aux, ce_aux, cs_aux;
-	real dx;
+	double dx;
 	int N;
 
 	int lastSave;
@@ -106,7 +106,7 @@ struct Solution : DataVector
 		phis3.setSizeAndX(Nn, xC, xD); eta3.setSizeAndX(Nn, xC, xD); csR3.setSizeAndX(Nn, xC, xD);
 		PFilm3.setSizeAndX(Nn, xC, xD); js3.setSizeAndX(Nn, xC, xD); int_js3.setSizeAndX(Nn, xC, xD); Qs3.setSizeAndX(Nn, xC, xD);
 
-		real lastSolid = R1s*(N_solid - 1) / (N_solid - 2); cs_aux.setSizeAndX(N_solid, 0, lastSolid);
+		double lastSolid = R1s*(N_solid - 1) / (N_solid - 2); cs_aux.setSizeAndX(N_solid, 0, lastSolid);
 		cs1.resize(Np); cs3.resize(Nn);
 		for (unsigned int i = 0; i < cs1.size(); i++) { cs1[i].setSizeAndX(N_solid, 0, lastSolid); cs1[i].fill(csurf1_factor*csmax1); }
 		for (unsigned int i = 0; i < cs3.size(); i++) { cs3[i].setSizeAndX(N_solid, 0, lastSolid); cs3[i].fill(csurf3_factor*csmax3); }
@@ -145,14 +145,14 @@ struct Solution : DataVector
 		csR3.vec_clamp(5, csmax3 - 5);
 	}
 
-	real voltage()
+	double voltage()
 	{
 		return phis1.get(0);// - phis3.get(-1);
 	}
 
-	real SOC()
+	double SOC()
 	{
-		real c = csR3.vec_sum()/csR3.size();
+		double c = csR3.vec_sum()/csR3.size();
 		return c/csmax3;
 	}
 
@@ -170,7 +170,7 @@ struct Solution : DataVector
 		copyCStoCSR(); copyPhie(); copyJe();
 		Q1.zero();
 		Q3.zero();
-		simPotencial(time_delta);
+		simPotential(time_delta);
 		PFilm3.fill(initPFilm);
 
 		SetCurrentIapp(0);
@@ -179,17 +179,17 @@ struct Solution : DataVector
 		saveVoltage();
 	}
 
-	void simPotencial(real dt);
-	void simDiffusion(real dt);
-	void simSolidDiffusion(real dt);
-	void simTemperature(real dt);
-	void simTempDiffusion(real dt);
+	void simPotential(double dt);
+	void simDiffusion(double dt);
+	void simSolidDiffusion(double dt);
+	void simTemperature(double dt);
+	void simTempDiffusion(double dt);
 
 	double RFilm(int ii); //Only valid for negative electrode, ii is local index in it
 	double parasiticPotential3(int ii); //Only valid for negative electrode, ii is local index in it
 	double etaS3(int ii);
 	void calcJs3();
-	void simAging(real dt);
+	void simAging(double dt);
 
 	void switchUseCycle()
 	{
@@ -205,14 +205,14 @@ struct Solution : DataVector
 			_onTimeEH[i]->onSecondChanged(t);
 	}
 
-	void step(real dt = time_delta)
+	void step(double dt = time_delta)
 	{
 		static int counter = 0;
 		counter++;
 		if (counter >= DiffStepsToPotential)
 		{
 			if (_useIappCycle) SetCurrentIapp(t);
-			simPotencial(dt); counter = 0;
+			simPotential(dt); counter = 0;
 		}
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
@@ -230,7 +230,7 @@ struct Solution : DataVector
 		}
 	}
 
-	bool tryStep(real dt = time_delta)
+	bool tryStep(double dt = time_delta)
 	{
 		try
 		{

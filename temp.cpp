@@ -1,17 +1,17 @@
 #include "solution.h"
 #include <math.h>
 
-inline real soc_p(const Vector & csR1, int i)
+inline double soc_p(const Vector & csR1, int i)
 {
       return csR1[i]/csmax1;
 }
 
-inline real soc_n(const Vector & csR3, int i)
+inline double soc_n(const Vector & csR3, int i)
 {
       return csR3[-iC+i]/csmax3;
 }
 
-inline real getSoC(const Vector & csR1, const Vector & csR3, int i)
+inline double getSoC(const Vector & csR1, const Vector & csR3, int i)
 {
 	  if (IsPositiveEl(i))
 		return soc_p(csR1, i);
@@ -25,26 +25,26 @@ inline real getSoC(const Vector & csR1, const Vector & csR3, int i)
 // tyto fce pocitaji OCP z empirickych vztahu, pouzit radeji \eta od Radka
 //---------------------------------------------------------------------------------------------
 
-inline real U_p(real soc)
+inline double U_p(double soc)
 {
       return 4.04596 + exp(-42.30027*soc + 16.56714) - 0.04880*atan(50.01833*soc - 26.48897) - 
 	0.05447*atan(18.99678*soc - 12.32362) - exp(78.24095*soc - 78.68074);
 }
 
-inline real U_n(real soc)
+inline double U_n(double soc)
 {
       return 0.13966 + 0.68920*exp(-49.20361*soc) + 0.41903*exp(-254.40067*soc) - 
 	exp(49.97886*soc - 43.37888) - 0.028221*atan(22.52300*soc - 3.65328) - 
 	0.01308*atan(28.34801*soc - 13.43960);
 }
 
-inline real dU_p(real soc)
+inline double dU_p(double soc)
 {
       return -0.001*(0.19952 - 0.92837*soc + 1.36455*soc*soc - 0.61154*soc*soc*soc) / 
 	(1.0 - 5.66148*soc + 11.47636*soc*soc - 9.82431*soc*soc*soc + 3.04876*pow(soc, 4.0));
 }
 
-inline real dU_n(real soc)
+inline double dU_n(double soc)
 {
       return 0.001*(0.00527 + 3.29927*soc - 91.79326*soc*soc + 1004.91101*soc*soc*soc - 5812.27813*pow(soc, 4.0) + 
 	19329.75490*pow(soc, 5.0) - 37147.89470*pow(soc, 6.0) + 38379.18127*pow(soc, 7.0) - 16515.05308*pow(soc, 8.0)
@@ -53,10 +53,10 @@ inline real dU_n(real soc)
       );
 }
 
-inline real OCP(const Vector & te, const Vector & csR1, const Vector & csR3, int i)
+inline double OCP(const Vector & te, const Vector & csR1, const Vector & csR3, int i)
 {
-      real U, dU;
-	  real soc = getSoC(csR1, csR3, i);
+      double U, dU;
+	  double soc = getSoC(csR1, csR3, i);
       
 	 if (IsPositiveEl(i))
      {
@@ -78,7 +78,7 @@ inline real OCP(const Vector & te, const Vector & csR1, const Vector & csR3, int
 
 //---------------------------------------------------------------------------------------------
 
-inline real OCP(const Vector & eta1, const Vector & eta3, const Vector & phie, const Vector & phis1, 
+inline double OCP(const Vector & eta1, const Vector & eta3, const Vector & phie, const Vector & phis1, 
 		const Vector & phis3, int i)
 {
 	 if (IsPositiveEl(i))
@@ -96,7 +96,7 @@ inline real OCP(const Vector & eta1, const Vector & eta3, const Vector & phie, c
 }
 
 //pozn. 2.4.2016 - konzultace s Radkem - nutne pouzivat jednostranne derivace na hranicich, phi neni hladky
-inline real differentiate(const Vector & vec, real dx, int i)
+inline double differentiate(const Vector & vec, double dx, int i)
 {  
       if ( (i == 0) || (i == iB) || (i == iC))
       {
@@ -113,7 +113,7 @@ inline real differentiate(const Vector & vec, real dx, int i)
 }
 
 //ve vypoctu open circuit potential pouzit Radkovo \eta z Buttler-Volmer rce misto empirickych vzorcu
-real Q_rxn(const Vector & te, const Vector & phie, const Vector & phis1, const Vector & phis3, 
+double Q_rxn(const Vector & te, const Vector & phie, const Vector & phis1, const Vector & phis3, 
 	     const Vector & csR1, const Vector & csR3, const Vector & j1, const Vector & j3, 
 	     const Vector & eta1, const Vector & eta3, 
 		 int i)
@@ -134,7 +134,7 @@ real Q_rxn(const Vector & te, const Vector & phie, const Vector & phis1, const V
 
 double Q_rev(const Vector & te, const Vector & csR1, const Vector & csR3, const Vector & j1, const Vector & j3, int i)
 {
-	  real soc = getSoC(csR1, csR3, i);
+	  double soc = getSoC(csR1, csR3, i);
 	  if (IsPositiveEl(i))
       {
 	    return F*a1*j1[i]*dU_p(soc);
@@ -150,18 +150,18 @@ double Q_rev(const Vector & te, const Vector & csR1, const Vector & csR3, const 
 }
 
 double Q_ohm(const Vector & te, const Vector & phie, const Vector & phis1, const Vector & phis3, const Vector & ce, 
-	     int i, real dx)
+	     int i, double dx)
 {
-	real kappa = 0, foo = 0;
+	double kappa = 0, foo = 0;
 	
-	real diffCe = differentiate(ce, dx, i);
-	real diffPhie = differentiate(phie, dx, i);
-	real oneMinusTp0 = (1.0-tp0);
-	real cei = ce[i];
-	real baz = diffPhie/(F*cei);
+	double diffCe = differentiate(ce, dx, i);
+	double diffPhie = differentiate(phie, dx, i);
+	double oneMinusTp0 = (1.0-tp0);
+	double cei = ce[i];
+	double baz = diffPhie/(F*cei);
 	baz *= oneMinusTp0*diffCe;
 	baz *= 2*R*te[i];
-	real bar = diffPhie*diffPhie;
+	double bar = diffPhie*diffPhie;
 
 	if (IsPositiveEl(i))
 	{
@@ -180,7 +180,7 @@ double Q_ohm(const Vector & te, const Vector & phie, const Vector & phis1, const
 	return foo + kappa*(bar+baz);
 }
 
-void setBoundaryTemperature(Vector & te, Vector & te_aux, real dx)
+void setBoundaryTemperature(Vector & te, Vector & te_aux, double dx)
 {
 	double coef = h_temp*dx;
 	te[0] = (lambda_pos_temp*te[1] + coef*T_env_temp) / (lambda_pos_temp + coef);
@@ -198,7 +198,7 @@ static double diffCoef(int i)
 	else return lambda_sep_temp/(rho_sep_temp*Cp_sep_temp);
 }
 
-void Solution::simTempDiffusion(real dt)
+void Solution::simTempDiffusion(double dt)
 {
 	const double dxInv = (N-1)/L;
 	const double discr = dt*dxInv*dxInv; // dt/dx^2
@@ -231,7 +231,7 @@ void Solution::simTempDiffusion(real dt)
 	//printf("ended in %d iters with residual %.12lf\n", iter, residual);
 }
 
-void Solution::simTemperature(real dt)
+void Solution::simTemperature(double dt)
 {	
 	simTempDiffusion(dt);
 

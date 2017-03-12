@@ -1,5 +1,7 @@
 #include "solution.h"
 
+double TVladaHelp=InitT; ///[K] Vlado TODO FIXME HELP implement constant T here
+
 int iL(int ei){return ei==E2? iB : (ei==E3 || ei==S3)? iC : 0;}
 int iR(int ei){return (ei==E1 || ei==S1)? iB-1 : ei==E2? iC-1 : N-1;}
 int IinEi(SimParts ei, int ii)
@@ -13,22 +15,27 @@ int IinEi(SimParts ei, int ii)
 // returns a F^2 / 2/R/T * (1/sigma + 1/kappa_eff)
 // x .... position
 // ei ... equation index 
-real alpha(int i)
+double alpha(int i)
 {
-	if (IsPositiveEl(i)) return a1*F*F/2.0/R/t_el(i)*(1.0/sigma1_eff + 1.0/kappa_eff(i, E1));
-	if (IsNegativeEl(i)) return a3*F*F/2.0/R/t_el(i)*(1.0/sigma3_eff + 1.0/kappa_eff(i, E3));
+//RF7.3.	if (IsPositiveEl(i)) return a1*F*F/2.0/R/t_el(i)*(1.0/sigma1_eff + 1.0/kappa_eff(i, E1));
+//RF7.3.	if (IsNegativeEl(i)) return a3*F*F/2.0/R/t_el(i)*(1.0/sigma3_eff + 1.0/kappa_eff(i, E3));
+	if (IsPositiveEl(i)) return a1*F*(1.0/sigma1_eff + 1.0/kappa_eff(i, E1));	// podle aktualni verze clanku
+	if (IsNegativeEl(i)) return a3*F*(1.0/sigma3_eff + 1.0/kappa_eff(i, E3));	// podle aktualni verze clanku
 	return 0;
 }
 
 // returns Iapp/sigma*F/2/R/T
 // x .... position
 // ei ... equation index 
-real beta(int i)
+double beta(int i)
 {
-	if (IsPositiveEl(i)) return Iapp/sigma1_eff*F/2.0/R/t_el(i);
-	if (IsNegativeEl(i)){
+//RF7.3.	if (IsPositiveEl(i)) return Iapp/sigma1_eff*F/2.0/R/t_el(i);
+	if (IsPositiveEl(i)) return Iapp/sigma1_eff;
+	if (IsNegativeEl(i)) {
 		int ii = i - iC;
-		double originalPart = -Iapp/kappa_eff(i, E3)*F/2.0/R/t_el(i);	// FIXME kappa_eff3(x) dependency is not implemented, kappa_eff3=konst only for now
+//RF7.3.		double originalPart = -Iapp/kappa_eff(i, E3)*F/2.0/R/t_el(i);
+//RF7.3.		double parasiticPart = -alpha(i) * sol.int_js3[ii];
+		double originalPart = -Iapp/kappa_eff(i, E3);
 		double parasiticPart = -alpha(i) * sol.int_js3[ii];
 		return originalPart + parasiticPart;
 	}
@@ -37,44 +44,46 @@ real beta(int i)
 
 // returns 1-tp0
 // ei ... equation index 
-real gamma(SimParts ei)
+double gamma(SimParts ei)
 {
-	if (ei==1) return 1.0-tp0;
-	if (ei==3) return 1.0-tp0;
+//RF7.3.	if (ei==1) return 1.0-tp0;
+//RF7.3.	if (ei==3) return 1.0-tp0;
+	if (ei==1) return (1.0-tp0)*2.0*R*TVladaHelp/F;		// B in the paper
+	if (ei==3) return (1.0-tp0)*2.0*R*TVladaHelp/F;		// B in the paper
 	return 0;
 }
 
 // returns 2 * K * (c_s,max - c_s,surf) ^ 0.5 * c^0.5 * c_s,surf^0.5
 // x .... position
 // ei ... equation index 
-real delta(SimParts ei, int ii)
+double delta(SimParts ei, int ii)
 {
-	const real reg = 1e-11;
+	const double reg = 1e-11;
 	int i = IinEi(ei, ii);
 	if (ei==1) {
-		real csurfx = sol.csR1[ii];
+		double csurfx = sol.csR1[ii];
 		clamp(csurfx, 1e-10, csmax1);
 		return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
 	}
 	if (ei==3) {
-		real csurfx = sol.csR3[ii];
+		double csurfx = sol.csR3[ii];
 		clamp(csurfx, 1e-10, csmax3);
 		return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
 	}
 	return reg;
 }
 
-// returns F/2/R/T
-// i ... global cell index
-real upsilon(int i)
+//RF7.3. double upsilon(int i)
+double upsilon()
 {
-	return F/2.0/R/t_el(i);
+//RF7.3.	return  F/2.0/R/t_el(i);
+	return  2.0*R*TVladaHelp/F;
 }
 
 // returns Iapp/a/F
 // x .... position
 // ei ... equation index 
-real epsilon(int ei)
+double epsilon(int ei)
 {
 	if (ei==1) return Iapp/a1/F;
 	if (ei==3) return -sol.int_js3[sol.js3.N() - 1] - Iapp/a3/F;
@@ -83,7 +92,7 @@ real epsilon(int ei)
 
 // left coordinate
 // ei ... equation index 
-real xL(int ei)
+double xL(int ei)
 {
 	if (ei==E1 || ei==S1) return xA;
 	if (ei==E2) return xB;
@@ -93,7 +102,7 @@ real xL(int ei)
 
 // right coordinate
 // ei ... equation index 
-real xR(int ei)
+double xR(int ei)
 {
 	if (ei==E1 || ei==S1) return xB;
 	if (ei==E2) return xC;
@@ -118,12 +127,12 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 	Vector *int_exp1 = &st_int_exp1;	// outer integral delta(x)exp(Q(x))
 	Vector *int_exp2 = &st_int_exp2;	// outer integral delta(x)exp(-Q(x))
 
-	real h = (xR(ei) - xL(ei))/((real)N-1.0);		// integration step
+	double h = (xR(ei) - xL(ei))/((double)N-1.0);		// integration step
 	int it=0;
-	real diff=eps+1.0;
-	real A;							// int delta * exp ( Q )
-	real B;							// int delta * exp (- Q )
-	real expz;						// integration constant
+	double diff=eps+1.0;
+	double A;							// int delta * exp ( Q )
+	double B;							// int delta * exp (- Q )
+	double expz;							// integration constant
 
 	// 2. initial guess:::reuse given Q
 //	Q->get(0)=0;
@@ -133,25 +142,27 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 	for (int ii=0;ii<N;ii++)
 	{
 		int i = IinEi(ei, ii), iLe = iL(ei), iiLe = J->size() - 1;
-		double gammaPartInt = gamma(ei) * log( c_el(i) / c_el(iLe) );
-		double nuPartInt = upsilon(i)*U(i) - upsilon(iLe)*U(iLe); //nu = upsilon*U
+		double gammaPartInt = gamma(ei) * log( c_el(i) / c_el(iLe) );			// gamma must be constant here
+//RF7.3.		double nuPartInt = upsilon(i)*U(i) - upsilon(iLe)*U(iLe); //nu = upsilon*U
+		double nuPartIntU = U(i) - U(iLe); 
+		double nuPartIntFilm = 0;
 		//Parasitic resistance modification nu = upsion*U + FRj = upsilon*U + FR(j_int + j_para)
-		if		(ei==E1) nuPartInt += F * (sol.RFilm(ii) *  sol.j1[ii]				 -  sol.RFilm(iiLe) * sol.j1[iiLe]);
-		else if (ei==E3) nuPartInt += F * (sol.RFilm(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
-		cache_int->get(ii) = -(gammaPartInt + nuPartInt); // Result of the integral has minus sign
+		if	(ei==E1) nuPartIntFilm = F * (sol.RFilm(ii) *  sol.j1[ii] - sol.RFilm(iiLe) * sol.j1[iiLe]);
+		else if (ei==E3) nuPartIntFilm = F * (sol.RFilm(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
+		cache_int->get(ii) = -(gammaPartInt + nuPartIntU + nuPartIntFilm); // Result of the integral has minus sign
 	}
 	
-
 	// 3. iteration
-	Q->fill(0);
+	Q->fill(0);//  <--------------- nerikali jsme tu, ze to dame z predchozi vrstvy?
 	while (it < max_it && diff > eps)
 	{
 		Q0->copy(Q);
-		// 3.1 compute int_exp1 and A = int _ x_L to x_R delta exp ( Q )
+		// 3.1 compute int_exp1 and A = int _ x_L to x_R delta exp ( Q / upsilon)
 		for (int ii=0;ii<N;ii++)
 		{
-			real deltaVal = delta(ei,ii);
-			real qVal = Q->get(ii);
+			double deltaVal = delta(ei,ii);
+//RF7.3.			double qVal = Q->get(ii);
+			double qVal = Q->get(ii)  / upsilon();
 			if (fabs(deltaVal) < 1e-10)
 				arg->get(ii) = 0;
 			else if (deltaVal*exp(qVal) > 1e100)
@@ -163,10 +174,10 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 		for (int i=1;i<N;i++) int_exp1->get(i) = int_exp1->get(i-1) +  h/2.0*( arg->get(i-1) + arg->get(i) );
 		A=int_exp1->get(N-1);
 
-		// 3.2 compute int_exp2 and B = int _ x_L to x_R delta exp ( -Q )
+		// 3.2 compute int_exp2 and B = int _ x_L to x_R delta exp ( -Q / upsilon)
 		for (int ii=0;ii<N;ii++)
 		{
-			arg->get(ii) = delta(ei,ii)*exp(-Q->get(ii));
+			arg->get(ii) = delta(ei,ii) * exp(-Q->get(ii) / upsilon() );
 		}
 		int_exp2->get(0)=0;
 		for (int ii=1;ii<N;ii++) int_exp2->get(ii) = int_exp2->get(ii-1) +  h/2.0*( arg->get(ii-1) + arg->get(ii) );
@@ -220,8 +231,8 @@ int equation(Vector *J, Vector *Q, SimParts ei)
 }
 
 // coefficient in the compute_phi function: phi' = a J + b Gamma + c
-// ei: equation identifier: E1 E2 E3 S1 S3real a()
-real aei(int i, SimParts ei)
+// ei: equation identifier: E1 E2 E3 S1 S3double a()
+double aei(int i, SimParts ei)
 {
 	switch (ei)
 	{
@@ -237,8 +248,8 @@ real aei(int i, SimParts ei)
 }
 
 // coefficient in the compute_phi function: phi' = a J + b Gamma + c
-// ei: equation identifier: E1 E2 E3 S1 S3real a()
-real bei(int i, SimParts ei)
+// ei: equation identifier: E1 E2 E3 S1 S3double a()
+double bei(int i, SimParts ei)
 {
 	switch (ei)
 	{
@@ -250,8 +261,8 @@ real bei(int i, SimParts ei)
 }
 
 // coefficient in the compute_phi function: phi' = a J + b Gamma + c
-// ei: equation identifier: E1 E2 E3 S1 S3real a()
-real cei(int i, SimParts ei)
+// ei: equation identifier: E1 E2 E3 S1 S3double a()
+double cei(int i, SimParts ei)
 {
 	switch (ei)
 	{
@@ -270,10 +281,10 @@ real cei(int i, SimParts ei)
 void compute_phi(Vector*phi, Vector*J, SimParts ei)
 {
 	// 1. allocate
-	real XL = xL(ei), XR = xR(ei);
+	double XL = xL(ei), XR = xR(ei);
 	int N = phi->N();
-	real h = (XR - XL)/((real)N-1.0);		// integration step
-	real cXL = c_el(iL(ei));
+	double h = (XR - XL)/((double)N-1.0);		// integration step
+	double cXL = c_el(iL(ei));
 	static Vector st_arg;
 	st_arg.resize_soft(N);
 
@@ -306,8 +317,8 @@ int compute_eta1(Vector*eta, Vector*j, SimParts ei)
 	for (int ii=0;ii<N;ii++)
 	{
 		int i = IinEi(ei,ii);
-		real deltaVal =  delta(ei, ii);
-		real jVal = j->get(ii);
+		double deltaVal =  delta(ei, ii);
+		double jVal = j->get(ii);
 		if (deltaVal == 0) deltaVal = 1e-10;
 		eta->get(ii) = 2.0*R*t_el(i)/F * asinh ( jVal / deltaVal );
 	}
@@ -319,15 +330,15 @@ int compute_eta3(Vector*eta, Vector*j, SimParts ei)
 	for (int ii=0;ii<N;ii++)
 	{
 		int i = IinEi(ei,ii);
-		real deltaVal =  delta(ei, ii);
-		real jVal = j->get(ii);
+		double deltaVal =  delta(ei, ii);
+		double jVal = j->get(ii);
 		if (deltaVal == 0) deltaVal = 1e-10;
 		eta->get(ii) = 2.0*R*t_el(i)/F * asinh ( jVal / deltaVal ) - sol.parasiticPotential3(ii);
 	}
 	return 1;
 }
 
-void Solution::simPotencial(real dt)
+void Solution::simPotential(double dt)
 {
 	// 2. solve equations for J1 and J3
 	equation(&J1,&Q1,E1);

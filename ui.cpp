@@ -174,7 +174,7 @@ void Button::draw()
 		RenderText(x + 0.5f*w - 0.5f*tw, y+0.5f*h-0.5f*th, text.c_str(), 'i');
 }
 
-void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) gives the desired direction of axis (should be unit vector)
+void Plot::renderAxis(float dirX, float dirY, double min, double max) //(dirX,dirY) gives the desired direction of axis (should be unit vector)
 {
 	dirX *= w; dirY *= h;
 	const float axisPointSize = 0.01f;

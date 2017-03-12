@@ -37,14 +37,14 @@ void Solution::calcJs3()
 	int_js3.integrate(js3, js3.xStart, js3.xEnd);
 }
 
-void Solution::simAging(real dt)
+void Solution::simAging(double dt)
 {
 	for (int ii = 0; ii < PFilm3.size(); ii++)
 	{
 		PFilm3[ii] += dt * fabs(js3[ii]) * Mp / (rho_p * F);
 	}
 
-	const real dx = js3.dx();
+	const double dx = js3.dx();
 	for (int ii = 0; ii < Qs3.size(); ii++)
 	{
 		Qs3[ii] += dt*dx*js3[ii];

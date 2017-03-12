@@ -11,8 +11,8 @@
 void ChangeIapp(int sign)
 {
 	if (sol._useIappCycle) return;
-	real absIapp = (Iapp > 0)? Iapp : -Iapp;
-	real mult = 1;
+	double absIapp = (Iapp > 0)? Iapp : -Iapp;
+	double mult = 1;
 	if (absIapp >= 5000) mult = 500;
 	else if (absIapp >= 1000) mult = 100;
 	else if (absIapp >= 500) mult = 50;
@@ -24,7 +24,7 @@ void ChangeIapp(int sign)
 }
 
 std::string RemoveLeftDir(const std::string & str){size_t pos = str.find('/'); return (pos!=std::string::npos)? str.substr(pos+1) : std::string();}
-double ParseRealNumber(const std::string &str, int i){const char * stp = &str[i]; return ParseRealNumber(stp);}
+double ParsedoubleNumber(const std::string &str, int i){const char * stp = &str[i]; return ParsedoubleNumber(stp);}
 
 bool numeric_string_compare(const std::string& s1, const std::string& s2)
 {
@@ -33,8 +33,8 @@ bool numeric_string_compare(const std::string& s1, const std::string& s2)
 		if (s2.length() <= i) return true;
 		if (IsNum(s1[i]))
 		{
-			double n1 = ParseRealNumber(s1, i);
-			double n2 = ParseRealNumber(s2, i);
+			double n1 = ParsedoubleNumber(s1, i);
+			double n2 = ParsedoubleNumber(s2, i);
 			if (n1 < n2) return true;
 			if (n1 > n2) return false;
 		}
@@ -377,7 +377,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 
 		sol.addOnTimeEH(this);
 
-		real rangeU = 6;
+		double rangeU = 6;
 		histU.load(AuxUHistoryFilePath);
 		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(histU, rangeU, "U history"));
 
@@ -417,7 +417,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		currViewName = "Potencial";
 		clearElems();
 
-		real rangePhie = 5e-1, rangePhis1 = 10, rangePhis3 = 1e-3;
+		double rangePhie = 5e-1, rangePhis1 = 10, rangePhis3 = 1e-3;
 		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(sol.phie, -rangePhie, rangePhie, "Phie")->addXLines((float)xB, (float)xC));
 		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(sol.phis1, -rangePhis1, rangePhis1, "Phis1"));
 		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.phis3, -rangePhis3, rangePhis3, "Phis3"));
@@ -428,11 +428,11 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		currViewName = "J and j flows";
 		clearElems();
 
-		real rangeJ = 5e-9;
+		double rangeJ = 5e-9;
 		addElem((new UI::MousePlot(0.1f, y_upper, 0.35f, h_upper ))->set(sol.J1, -rangeJ, rangeJ, "J1"));
 		addElem((new UI::MousePlot(0.55f, y_upper, 0.35f, h_upper))->set(sol.J3, -rangeJ, rangeJ, "J3"));
 
-		real rangej = 2e-3;
+		double rangej = 2e-3;
 		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower ))->set(sol.j1, -rangej, rangej, "j1"));
 		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.j3, -rangej, rangej, "j3"));
 	}
