@@ -8,6 +8,7 @@ struct DataVector
 	std::vector<VectorX> cs1, cs3;
 	double t, _IappRemainingTime;
 	int _actIaap;
+	bool _useIappCycle;
 
 	void dataSaveLoad(const char * dirPath, bool save);
 	void clone(DataVector & src)
@@ -15,6 +16,7 @@ struct DataVector
 		t = src.t;
 		_IappRemainingTime = src._IappRemainingTime;
 		_actIaap = src._actIaap;
+		_useIappCycle = src._useIappCycle;
 		te.clone(src.te); ce.clone(src.ce); phie.clone(src.phie);
 		J1.clone(src.J1); J2.clone(src.J2); J3.clone(src.J3);
 		phie1.clone(src.phie1); phie2.clone(src.phie2); phie3.clone(src.phie3);
@@ -55,13 +57,8 @@ struct Solution: DataVector
     {
 		lastSave = 0; saveAfter = 100; actBackUP = 0;
 
-		t = 0;
-		_IappRemainingTime = 0;
-		_actIaap = -1;
 		_iAppCycleVal.load(IappCycVal, sizeof(IappCycVal)/sizeof(real));
 		_iAppCycleTime.load(IappCycTime, sizeof(IappCycTime)/sizeof(real));
-		if (_iAppCycleVal.size() == 1) {Iapp = _iAppCycleVal[0]; _actIaap=0;}
-		simIAppCycles(0);
 
 		N = numElems;
         t = 0; dx = L/(numElems-1.0); //domain step
@@ -121,6 +118,10 @@ struct Solution: DataVector
 		t = 0;
 		_IappRemainingTime = 0;
 		_actIaap = -1;
+		_useIappCycle= _iAppCycleVal.size() > 1? true : false;
+		if (_iAppCycleVal.size() == 1) {Iapp = _iAppCycleVal[0]; _actIaap=0;}
+		else simIAppCycles(0);
+
 		te.fill(InitT); te_aux.fill(InitT);
 		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L/(N-1));
 		for (unsigned int i = 0; i < cs1.size(); i++) {cs1[i].fill(csurf1_factor*csmax1);}
@@ -139,6 +140,13 @@ struct Solution: DataVector
 	void simTempDiffusion(real dt);
 
 	void loadIAppCycle(const char * filename);
+
+	void switchUseCycle()
+	{
+		if (_iAppCycleVal.size() < 2) return;
+		_useIappCycle = !_useIappCycle;
+		Iapp = _iAppCycleVal[_actIaap];
+	}
 
 	void simIAppCycles(real dt)
 	{
@@ -160,7 +168,7 @@ struct Solution: DataVector
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
 		if (simulate_temperature) simTemperature(dt);
-		simIAppCycles(dt);
+		if (_useIappCycle) simIAppCycles(dt);
 
 		int timeBef = (int) t;
 		t+=dt;

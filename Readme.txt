@@ -37,6 +37,7 @@ Program reaguje na nasledujici klavesy
 	s - ulozi aktualni stav do adresare saves
 	l - zobrazi seznam ulozenych stavu. Nacteni se provede kliknutim na dany save
 	d - udela dump dat z poslednich tri casovych hladin posledni ulozi do /dump1 ostatni dve do /dump2 a /dump3
+	i - vypne/zapne cyklovani Iapp (pokud je v params.h zadan opravdu cyklus)
 	Sipka nahoru - Zvysi hodnotu Iapp
 	sipka dolu     - Snizi hodnotu Iapp
 	Kolecko (zmacknuti) - Prepina graf nad kterym je mys mezi automatickym a rucnim skalovanim
@@ -49,10 +50,10 @@ Program reaguje na nasledujici klavesy
 19.5 - Zapnuta simulace teploty. Pridano ukladani/nacitani aktualniho IApp cyklu a pozice v nem. Pridan scrollbar v Load sekci, takze je mozne zobrazit vetsi mnozsti savu
 24.5 - Zaveden VectorX, ktery si krom y-hodnot pamatuje i sve x-ove rozmezi, diky tomu jsou od ted spravna data v x-soupci v ulozenych datech. Opravena chyba v ukladani, kdy male doubly se zaokrouhlily na nulu.
 30.5 - Pridana podpora multigrafu (graf s vice hodnotami), pouzit k zobrazovani historie koncetrace v elektrolytu(h)  a teploty(t), opravena chyba pri ukladani cyklu
+01.6 - Zvyraznovani konkretnich hodnot v multigrafu historie (pri najeti mysi na dane tlacitko), moznost exportu vybranych casovych hladin, pro zpracovani v jinem programu, behem cyklu neni mozno menit Iapp, cyklovani Iapp se da vypnout(i)
 	
 ==TODO==
--Zobrazovani vyvoje v case - zvyraznovat osy, nad kterymi je mys, pridat export do souboru pro spracovani v necem jinem
--umoznit nejak vypinat zapinat Iapp cyklus, resp zadat vlastni hodnotu
--udelat strukturu pro NotifyBox (vyskakovaci okenko s textem, co po chvili zmizi)
+-Zobrazovani vyvoje v case - zvyraznovat osy, nad kterymi je mys
+-udelat strukturu pro NotifyBox (vyskakovaci okenko s textem, co po chvili zmizi) - pro zpravy o ulozeni, exportu, apod.
 -dumpy zmenit na broken, lastSuccC, lastSuccI
 -mozna umoznit nacitani jinak dlouhych vektoru

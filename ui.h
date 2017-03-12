@@ -117,8 +117,8 @@ struct MousePlot: Plot
 	virtual void onMouseDown(int butt, float x, float y)
 	{
 		if (!handleEvents(x,y)) return;
-		if (butt == 4) scaleY *=2; //Mouse wheel down
-		else if (butt == 3) scaleY /= 2; //Mouse wheel up
+		if (butt == 4) scaleY *= 1.5; //Mouse wheel down
+		else if (butt == 3) scaleY /= 1.5; //Mouse wheel up
 		else if (butt == 1) autoScale = !autoScale;
 	}
 
@@ -149,22 +149,28 @@ struct MousePlot: Plot
 
 struct MouseMultiPlot: public MousePlot
 {
-	MouseMultiPlot(float x, float y, float w, float h):MousePlot(x, y, w, h){}
 	std::vector<VectorX*> _data;
+	VectorX* _highlightedData;
+
+	MouseMultiPlot(float x, float y, float w, float h):MousePlot(x, y, w, h),_highlightedData(0){}
 	void addData(VectorX * newData){_data.push_back(newData);}
 	void removeData(Vector * toRemove);
 	virtual void draw()
 	{
-		static const float colors[] = {0,1,0,	0,0,1,	1,1,0,	0,1,1,	1,0,1,	1,0.5f,0,	0,0.5f,1};
+		static const float colors[] = {0,1,0,	0,0,1,	0.5f,0.5f,0,	0,1,1,	1,0,1,	1,0.5f,0,	0,0.5f,1,	0.5f,0,1};
 		int numColors = sizeof(colors)/sizeof(float)/3;
 		MousePlot::draw();
 		for (unsigned int i = 0; i < _data.size(); i++)
+		{
 			if (_data[i])
 			{
 				int colI = (i % numColors * 3);
 				glColor3f(colors[colI], colors[colI+1], colors[colI+2]);
+				glLineWidth(_highlightedData == _data[i]?  2.0f : 1.0f);
 				drawDataSet(*_data[i]);
 			}
+		}
+		glLineWidth(1.0f);
 	}
 };
 
@@ -187,11 +193,15 @@ struct Button: Rectangle
 		Rectangle(x, y, w, h), id(id), text(text), mouseOver(false), switched(-1), parent(parent){drawBorders = true;}
 	virtual ~Button(){}
 	void enableSwitching(bool enable){switched = enable? 0 : -1;}
+	void click()
+	{
+		if (switched>=0) switched = 1-switched;
+		if (parent) parent->onButtonFn(this);
+	}
 	virtual void onMouseDown(int butt, float x, float y)
 	{
 		if (butt !=0 || !handleEvents(x,y)) return;
-		if (switched>=0) switched = 1-switched;
-		if (parent) parent->onButtonFn(this);
+		click();
 	}
 	virtual void onMouseMove(float x, float y){ mouseOver = handleEvents(x,y); }
 	virtual void draw();
@@ -247,7 +257,7 @@ struct ScrollableArea: ElemGroup<RectangleArea>, RectangleArea
 			if (minY > origMin) minY = origMin;
 			if (maxY < origMax) maxY = origMax;
 		}
-		_contentHeigh = maxY-minY + 0.01f;
+		_contentHeigh = maxY-minY;
 		_baseLine = minY;
 	}
 	float yOffset(){return _yPos + _baseLine - y;}
@@ -264,7 +274,7 @@ struct ScrollableArea: ElemGroup<RectangleArea>, RectangleArea
 
 		_scrollAct.h = h*(h/_contentHeigh); //h*%of the content that h covers
 		clamp(_scrollAct.h,0.01f, h);
-		float procY = _contentHeigh>h? _yPos/(_contentHeigh - h) : 0;
+		float procY = _contentHeigh>h? _yPos/(_contentHeigh - h + 0.01f) : 0;
 		_scrollAct.y = y + procY*(h-_scrollAct.h);
 		_scrollBack.draw();
 		_scrollAct.draw();

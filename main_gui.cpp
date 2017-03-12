@@ -11,6 +11,7 @@
 
 void ChangeIapp(int sign)
 {
+	if (sol._useIappCycle) return;
 	real absIapp = (Iapp > 0)? Iapp : -Iapp;
 	real mult = 0.1;
 	if (absIapp >= 5000) mult = 500;
@@ -94,24 +95,43 @@ const float h_lower = 0.41f;
 
 struct HistoryView: UI::ElemGroup<UI::UIElem>, public UI::ButtonParent
 {
+	struct HistoryButton: UI::Button
+	{
+		VectorX data;
+		HistoryButton(float x, float y, float w, float h, int id, const std::string & text, ButtonParent * parent = 0): Button(x,y,w,h,id,text,parent)
+		{
+			enableSwitching(true);
+		}
+
+		VectorX * getData(const std::string & varName) //Loads them if not already loaded
+		{
+			if (data.size() == 0) data.load(("saves/" + text + "/" + varName + ".txt").c_str());
+			return &data;
+		}
+	};
+
+	typedef ElemGroup<UI::UIElem> base;
 	UI::MouseMultiPlot* _mmp;
 	std::string _varName;
-	std::vector<VectorX*> _data;
+	std::vector<HistoryButton*> _buttons;
 
 	HistoryView(VectorX* currVar, const char * varName): _varName(varName)
 	{
+		const float buttWidth = 0.2f, buttHeight = 0.06f;
 		_mmp = new UI::MouseMultiPlot(0.1f, y_upper, 0.8f, h_upper);
-		addElem(_mmp->set(*currVar, currVar->vec_min(), 1.2*currVar->vec_max()+1, varName)->addXLines(xB,xC));
+		addElem(_mmp->set(*currVar, 0.8*currVar->vec_min(), 1.2*currVar->vec_max()+1, varName)->addXLines(xB,xC));
+		addElem(new UI::Button(0.1f, 0.38f, buttWidth, buttHeight, -1, "Add all", this));
+		addElem(new UI::Button(0.35f, 0.38f, buttWidth, buttHeight, -2, "Clear all", this));
+		addElem(new UI::Button(0.6f, 0.38f, buttWidth, buttHeight, -3, "Export sel", this));
 
-		UI::ScrollableArea * scrollArea = addElem(new UI::ScrollableArea(0.1f, y_lower, 0.8f, h_lower));
+		UI::ScrollableArea * scrollArea = addElem(new UI::ScrollableArea(0.1f, y_lower, 0.8f, 0.3));
 		std::vector <std::string> dirs = ReadDirectory("saves");
-		_data.resize(dirs.size());
+		_buttons.resize(dirs.size());
 		for (unsigned int i = 0; i < dirs.size(); i++)
 		{
-			_data[i] = 0;
-			UI::Button * button = new UI::Button(0.1f + (i%3)*0.25f, -0.08f*(i/3), 0.2f, 0.06f, i, dirs[i], this);
-			button->enableSwitching(true);
-			scrollArea->addElem(button);
+			_buttons[i] = new HistoryButton(0.1f + (i%3)*0.25f, -0.08f*(i/3), buttWidth, buttHeight, i, dirs[i], this);
+			_buttons[i]->data.setXRange(_mmp->ys->xStart, _mmp->ys->xEnd);
+			scrollArea->addElem(_buttons[i]);
 		} //for
 		scrollArea->resetScroll();
 	}
@@ -121,13 +141,39 @@ struct HistoryView: UI::ElemGroup<UI::UIElem>, public UI::ButtonParent
 		if (!bt) return;
 
 		int i = bt->id;
-		if (!_data[i]) _data[i] = new VectorX();
-		_data[i]->setXRange(_mmp->ys->xStart, _mmp->ys->xEnd);
-		_data[i]->load(("saves/" + bt->text + "/" + _varName + ".txt").c_str());
-		if (bt->switched)
-			_mmp->addData(_data[i]);
-		else
-			_mmp->removeData(_data[i]);
+		if (i >=0)
+		{
+			if (bt->switched)
+				_mmp->addData(_buttons[i]->getData(_varName));
+			else
+				_mmp->removeData(_buttons[i]->getData(_varName));
+		}
+		else if (i==-1)
+		{
+			for (unsigned int i = 0; i < _buttons.size(); i++)
+				if (_buttons[i]->switched==0)
+					_buttons[i]->click();
+		}
+		else if (i==-2) {_mmp->_data.clear(); for (unsigned int i = 0; i < _buttons.size(); i++) _buttons[i]->switched = 0;}
+		else if (i==-3) exportSelected();
+	}
+
+	virtual void draw()
+	{
+		_mmp->_highlightedData  = 0;
+		for (unsigned int i = 0; i < _buttons.size(); i++)
+			if (_buttons[i]->mouseOver)
+				_mmp->_highlightedData = _buttons[i]->getData(_varName);
+		base::draw();
+	}
+
+	void exportSelected()
+	{
+		std::string path = "export/" + _varName + "/";
+		if (system((std::string("mkdir -p ") + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
+		for (unsigned int i = 0; i < _buttons.size(); i++)
+			if (_buttons[i]->switched==1)
+				_buttons[i]->data.save((path + _buttons[i]->text + ".txt").c_str());
 	}
 };
 
@@ -298,7 +344,7 @@ struct SolutionWindow: UI::Window
 		glColor3f(0,0,0);
 		UI::Label(0.01, 0.97, currViewName).draw();
 		UI::Label(0.45f, 0.97f, to_str("Time: ") + to_str(sol.t)).draw();
-		UI::Label(0.45f, 0.95f, to_str("IApp: ") + to_str(Iapp)).draw();
+		UI::Label(0.45f, 0.95f, to_str("IApp: ") + to_str(Iapp) + to_str(sol._useIappCycle? " cycle" : "") ).draw();
 		UI::Line(0, y_menu, 1.0f, 0.0f).draw();
 	}
 
@@ -317,6 +363,7 @@ struct SolutionWindow: UI::Window
 		else if (key == 'l') switchToLoad();
 		else if (key == 'd') sol.dump();
 		else if (key == 'h') switchToCeHistory();
+		else if (key == 'i') sol.switchUseCycle();
 	}
 };
 

@@ -107,8 +107,8 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 {
 	std::string path = dirPath;
 	if (save && system((std::string("mkdir -p ") + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
-	static Vector params(4);
-	params[0] = t; params[1] = Iapp; params[2] = _IappRemainingTime; params[3] = _actIaap;
+	static Vector params(5);
+	params[0] = t; params[1] = Iapp; params[2] = _IappRemainingTime; params[3] = _actIaap; params[4] = _useIappCycle? 1 : 0;
 
 	SaveLoad(params, path+"/params.txt", save);
 	SaveLoad(_iAppCycleTime, path+"/iapp_times.txt", save);
@@ -117,7 +117,7 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	DataVector::dataSaveLoad(dirPath, save);
 
 	N = ce.N();
-	t = params[0]; Iapp = params[1]; _IappRemainingTime = params[2], _actIaap = (int) params[3];
+	t = params[0]; Iapp = params[1]; _IappRemainingTime = params[2], _actIaap = (int) params[3]; _useIappCycle = params[4] > 0.5f? true : false;
 	lastSave = (int) t;
 	U_hist.xEnd = U_hist.size()-1;
 }
