@@ -59,6 +59,11 @@ void Solution::loadIAppCycle(const char * filename)
 
 void SaveLoad(Vector & vec, std::string path, bool save)
 {
+	if (save) vec.save(path.c_str(),0, vec.size()-1);
+	else vec.load(path.c_str());
+}
+void SaveLoad(VectorX & vec, std::string path, bool save)
+{
 	if (save) vec.save(path.c_str());
 	else vec.load(path.c_str());
 }
@@ -115,8 +120,7 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	t = params[0]; _IappRemainingTime = params[2], _actIaap = (int) params[3];
 	Iapp = _iAppCycleVal[_actIaap]; //It's better to get Iapp this way than from params[1]
 	lastSave = (int) t;
-	xTime.resize(U_hist.size());
-	for (int i = 0; i < xTime.size(); i++) xTime[i] = i;
+	U_hist.xEnd = U_hist.size()-1;
 }
 
 void Solution::save()
@@ -138,12 +142,12 @@ void Solution::load(const char * path)
 void Solution::saveVoltage()
 {
 	int intTime = (int) t;
-	xTime.push(intTime);
 	U_hist.push(voltage());
+	U_hist.xEnd = (real) intTime;
 	if (intTime %5 == 4)
 	{
 		if (system("mkdir -p res") !=0) printf("Some error in 'mkdir res' encountered\n");
-		U_hist.save("res/u_hist.txt", 0, U_hist.size()-1);
+		U_hist.save("res/u_hist.txt");
 	}
 }
 

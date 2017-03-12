@@ -41,7 +41,8 @@ struct Rectangle: RectangleArea
 {
 
 	float r,g,b;
-	Rectangle(float x, float y, float w, float h):RectangleArea(x,y,w,h),r(0.5),g(0.5),b(0.5){}
+	bool drawBorders;
+	Rectangle(float x, float y, float w, float h):RectangleArea(x,y,w,h),r(0.5),g(0.5),b(0.5),drawBorders(false){}
 	void setColor(float r, float g, float b){this->r=r; this->g=g, this->b=b;}
 	virtual void draw();
 };
@@ -61,30 +62,31 @@ struct Label: virtual public UIElem
 
 struct Plot: RectangleArea
 {
-	const Vector *xs, *ys;
-	real minX, maxX, minY, maxY;
+	const VectorX *ys;
+	real minY, maxY;
 	float scaleY;
 	bool autoScale;
 	std::string desc;
 
 	std::vector<float> xLines;
 
-	Plot(float x, float y, float w, float h): RectangleArea(x,y,w,h),xs(NULL),ys(NULL),scaleY(1),autoScale(false){}
+	Plot(float x, float y, float w, float h): RectangleArea(x,y,w,h),ys(NULL),scaleY(1),autoScale(false){}
 	Plot* setRect(float x, float y, float w, float h){this->x=x; this->y=y; this->w=w; this->h=h; return this;}
-	Plot* set(const Vector & xs, const Vector & ys, real minX, real maxX, real minY, real maxY, const char* desc = "")
+	Plot* set(const VectorX & ys, real minY, real maxY, const char* desc = "")
 	{
-		this->xs = &xs; this->ys = &ys;
-		this->minX = minX; this->maxX = maxX; this->minY = minY; this->maxY = maxY;
+		this->ys = &ys;
+		this->minY = minY;
+		this->maxY = maxY;
 		this->desc = desc;
 		return this;
 	}
-	Plot* set(const Vector & xs, const Vector & ys, real maxX, real maxY, const char * desc = ""){
-		return set(xs, ys, 0, maxX, 0, maxY, desc);
+	Plot* set(const VectorX & ys, real maxY, const char * desc = ""){
+		return set(ys, 0, maxY, desc);
 	}
 	Plot* addXLines(float x){xLines.push_back(x); return this;}
 	Plot* addXLines(float x1, float x2){xLines.push_back(x1); xLines.push_back(x2); return this;}
 	void renderAxis(float dirX, float dirY, real min, real max); //(dirX,dirY) gives the desired direction of axis (should be unit vector)
-
+	float colWidth(){return ys->size() > 1? w/(ys->size()-1) : w;}
 	virtual void draw();
 };
 
@@ -99,16 +101,9 @@ struct MousePlot: Plot
 	{
 		mouseOver = -1;
 		if (!handleEvents(x,y)) return this;
-		if (xs==NULL || ys==NULL) return this;
+		if (ys==NULL) return this;
 		float xInPlot = x - this->x;
-		const Vector &rxs = *xs;
-		real diffX = (maxX-minX)/w;
-		for (mouseOver = 0; mouseOver < rxs.size() - 1; mouseOver++)
-		{
-			if (rxs[mouseOver] > maxX) break;
-			float x1 = (rxs[mouseOver+1]-minX)/diffX;
-			if (xInPlot < x1) break;
-		}
+		mouseOver = xInPlot/(w+1e-6) * ys->size();
 		valLbl = Label(x, y, to_str((*ys)[mouseOver]));
 		return this;
 	}
@@ -131,11 +126,10 @@ struct MousePlot: Plot
 		valLbl.text = to_str((*ys)[mouseOver]);
 		valLbl.draw();
 		glColor3f(0.4f,0.4f,0.4f);
-		const Vector &rxs = *xs;
-		real diffX = (maxX-minX)/w;
+		real cw = colWidth();
 		glBegin(GL_LINES);
-			float x1 = (rxs[mouseOver]-minX)/diffX;
-			float x2 = (mouseOver + 1 < rxs.size())? (rxs[mouseOver+1]-minX)/diffX : x1 + 1.0/diffX;
+			float x1 = mouseOver*cw;
+			float x2 = (mouseOver+1)*cw;
 			glVertex3f(x + x1, y, 0);
 			glVertex3f(x + x1, y + h, 0);
 
@@ -152,6 +146,7 @@ struct Button;
 struct ButtonParent
 {
 	virtual void onButtonFn(Button* bt){}
+	virtual ~ButtonParent(){}
 };
 
 struct Button: Rectangle
@@ -162,7 +157,8 @@ struct Button: Rectangle
 	ButtonParent * parent;
 
 	Button(float x, float y, float w, float h, int id, const std::string & text, ButtonParent * parent = 0):
-		Rectangle(x, y, w, h), id(id), text(text), mouseOver(false), parent(parent){}
+		Rectangle(x, y, w, h), id(id), text(text), mouseOver(false), parent(parent){drawBorders = true;}
+	virtual ~Button(){}
 	virtual void onMouseDown(int butt, float x, float y)
 	{
 		if (!handleEvents(x,y)) return;
@@ -198,18 +194,20 @@ template<class T> struct ElemGroup: virtual public UIElem
 
 struct ScrollableArea: ElemGroup<RectangleArea>, RectangleArea
 {
+	typedef ElemGroup<RectangleArea> base;
 	float _yPos, _scrollSpeed;
 	Rectangle _scrollBack, _scrollAct;
 	float _baseLine, _contentHeigh;
 
-	ScrollableArea(float x, float y, float w, float h):RectangleArea(x,y,w,h),_yPos(0),_scrollSpeed(0.01f),
+	ScrollableArea(float x, float y, float w, float h):RectangleArea(x,y,w,h),_yPos(0),_scrollSpeed(0.05f),
 		_scrollBack(x+w-0.02f, y, 0.02f, h), _scrollAct(x+w-0.02f, y, 0.02f, 0.1)
 	{
-		_scrollAct.setColor(0,0,0);
+		_scrollBack.setColor(0.8f,0.8f,0.8f);
+		_scrollAct.setColor(0.4f,0.4f,0.4f);
 	}
 
 	void setYPos(float val){_yPos = val; clamp(_yPos, 0.0f, _contentHeigh - h);}
-	void resetScroll(){calcContentHeight(); setYPos(_contentHeigh - h);}
+	void resetScroll(){calcContentHeight(); setYPos(0);}
 	void changeYPos(float diff){setYPos(_yPos + diff);}
 
 	void calcContentHeight()
@@ -243,20 +241,21 @@ struct ScrollableArea: ElemGroup<RectangleArea>, RectangleArea
 		_scrollBack.draw();
 		_scrollAct.draw();
 	}
+	virtual void onMouseMove(float x, float y);
+	virtual void onMouseUp(int butt, float x, float y){base::onMouseUp(butt, x, y + yOffset());}
 	virtual void onMouseDown(int butt, float x, float y)
 	{
 		if (!handleEvents(x,y)) return;
-		onMouseMove(x,y);
-		ElemGroup::onMouseDown(butt, x, y + yOffset());
+		this->onMouseMove(x,y);
+		base::onMouseDown(butt, x, y + yOffset());
 		if (butt == 4) changeYPos(-_scrollSpeed); //Mouse wheel down
 		else if (butt == 3) changeYPos(_scrollSpeed); //Mouse wheel up
 	}
-	virtual void onMouseUp(int butt, float x, float y){ElemGroup::onMouseUp(butt, x, y + yOffset());}
-	virtual void onMouseMove(float x, float y);
 };
 
 struct Window: ElemGroup<UIElem>, ButtonParent
 {
+	typedef ElemGroup<UIElem> base;
 	bool mouseButtons[5];
 	int w,h;
 	float mouseX, mouseY;
@@ -268,15 +267,15 @@ struct Window: ElemGroup<UIElem>, ButtonParent
 	virtual bool handleEvents(float mouseX, float mouseY) const {return true;}
 	virtual void onMouseDown(int butt, float x, float y){
 		mouseButtons[butt] = true;
-		ElemGroup::onMouseDown(butt, x, y);
+		base::onMouseDown(butt, x, y);
 	}
 	virtual void onMouseUp(int butt, float x, float y){
 		mouseButtons[butt] = false;
-		ElemGroup::onMouseUp(butt, x, y);
+		base::onMouseUp(butt, x, y);
 	}
 	virtual void onMouseMove(float x, float y){
 		mouseX = x; mouseY = y;
-		ElemGroup::onMouseMove(x, y);
+		base::onMouseMove(x, y);
 	}
 	void completeRender();
 	virtual void idle(){}

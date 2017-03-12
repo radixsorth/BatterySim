@@ -93,25 +93,25 @@ struct ConcentrationView: UI::UIElem
 	{
 		if (!solution) throw "No solution given";
 		_sol = solution;
-		cePlot.setRect(0.1f, 0.55f, 0.8f, 0.4f)->set(_sol->xsL, _sol->ce, 0, L, 0, 1300, "Celectrolyte")->addXLines(xB,xC);
+		cePlot.setRect(0.1f, 0.55f, 0.8f, 0.4f)->set(_sol->ce, 0, 1300, "Celectrolyte")->addXLines(xB,xC);
 		csPlot.setRect(0.1f, 0.1f, 0.8f, 0.4f);
 
-		csR1Plot.setRect(0.1f, 0.1f, 0.35f, 0.4f)->set(_sol->xs1, _sol->csR1, xA, xB, 0, csmax1, "Csurf1");
-		csR3Plot.setRect(0.55f, 0.1f, 0.35f, 0.4f)->set(_sol->xs3, _sol->csR3, xC, xD, 0, csmax1, "Csurf3");
+		csR1Plot.setRect(0.1f, 0.1f, 0.35f, 0.4f)->set(_sol->csR1, 0, csmax1, "Csurf1");
+		csR3Plot.setRect(0.55f, 0.1f, 0.35f, 0.4f)->set(_sol->csR3, 0, csmax1, "Csurf3");
 	}
 	virtual void draw()
 	{
 		cePlot.draw();
 
 		int selElemIndex = cePlot.mouseOver;
-		const Vector * selElem = NULL;
+		const VectorX * selElem = NULL;
 		if (selElemIndex >= 0  && selElemIndex < iB) selElem = &(_sol->cs1[selElemIndex]);
 		if (selElemIndex >= iC && selElemIndex < N ) selElem = &(_sol->cs3[selElemIndex-iC]);
 
 		if (selElem) //Show selected solid phase element
 		{
 			std::string str = to_str("Csolid in elem ") + to_str(selElemIndex);
-			csPlot.set(_sol->xsSolid, *selElem, _sol->xsSolid[_sol->xsSolid.N()-1], csmax1, str.c_str())->draw();
+			csPlot.set(*selElem, csmax1, str.c_str())->draw();
 		}
 		else //Show csR1 and csR3
 		{
@@ -180,6 +180,7 @@ struct SolutionWindow: UI::Window
 			std::string dirName = dirs[i];
 			scrollArea->addElem(new UI::Button(0.1f + (i%3)*0.25f, -0.08f*(i/3), 0.2f, 0.06f, Button_Load, dirName, this));
 		} //for
+		scrollArea->resetScroll();
 	}
 
 	void switchToVoltage()
@@ -188,7 +189,7 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		real rangeU = 6;
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.xTime, sol.U_hist, (int)sol.t+10, rangeU, "U history"));
+		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.U_hist, rangeU, "U history"));
 	}
 
 	void switchToConcentration()
@@ -206,9 +207,9 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		real rangePhie = 5e-1, rangePhis1 = 10, rangePhis3 = 1e-3;
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.xsL, sol.phie, 0, L, -rangePhie, rangePhie, "Phie")->addXLines(xB,xC));
-		addElem((new UI::MousePlot(0.1f, 0.1f, 0.35f, 0.4f))->set(sol.xs1, sol.phis1, xA, xB, -rangePhis1, rangePhis1, "Phis1"));
-		addElem((new UI::MousePlot(0.55f, 0.1f, 0.35f, 0.4f))->set(sol.xs3, sol.phis3, xC, xD, -rangePhis3, rangePhis3, "Phis3"));
+		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.phie, -rangePhie, rangePhie, "Phie")->addXLines(xB,xC));
+		addElem((new UI::MousePlot(0.1f, 0.1f, 0.35f, 0.4f))->set(sol.phis1, -rangePhis1, rangePhis1, "Phis1"));
+		addElem((new UI::MousePlot(0.55f, 0.1f, 0.35f, 0.4f))->set(sol.phis3, -rangePhis3, rangePhis3, "Phis3"));
 	}
 
 	void switchToJs()
@@ -217,19 +218,19 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		real rangeJ = 5e-9;
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.35f, 0.4f))->set(sol.xs1, sol.J1, xA, xB, -rangeJ, rangeJ, "J1"));
-		addElem((new UI::MousePlot(0.55f, 0.55f, 0.35f, 0.4f))->set(sol.xs3, sol.J3, xC, xD, -rangeJ, rangeJ, "J3"));
+		addElem((new UI::MousePlot(0.1f, 0.55f, 0.35f, 0.4f ))->set(sol.J1, -rangeJ, rangeJ, "J1"));
+		addElem((new UI::MousePlot(0.55f, 0.55f, 0.35f, 0.4f))->set(sol.J3, -rangeJ, rangeJ, "J3"));
 
 		real rangej = 2e-3;
-		addElem((new UI::MousePlot(0.1f, 0.1f, 0.35f, 0.4f))->set(sol.xs1, sol.j1, xA, xB, -rangej, rangej, "j1"));
-		addElem((new UI::MousePlot(0.55f, 0.1f, 0.35f, 0.4f))->set(sol.xs3, sol.j3, xC, xD, -rangej, rangej, "j3"));
+		addElem((new UI::MousePlot(0.1f, 0.1f, 0.35f, 0.4f ))->set(sol.j1, -rangej, rangej, "j1"));
+		addElem((new UI::MousePlot(0.55f, 0.1f, 0.35f, 0.4f))->set(sol.j3, -rangej, rangej, "j3"));
 	}
 
 	void switchToTemperature()
 	{
 		currViewName = "Temperature - K";
 		clearElems();
-		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.xsL, sol.te, xA, xD, 290, 300, "Temperature")->addXLines(xB,xC));
+		addElem((new UI::MousePlot(0.1f, 0.55f, 0.8f, 0.4f))->set(sol.te, 290, 300, "Temperature")->addXLines(xB,xC));
 	}
 
 	virtual void draw()

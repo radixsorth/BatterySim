@@ -61,14 +61,14 @@ public:
 		printf("\n");
 	}
 
-	void save(const char *path, real xStart = 0, real xEnd = 1){
+	void save(const char *path, real xStart, real xEnd){
 		FILE*out=fopen(path,"w");
 		if (!out) {printf("Unable to open file %s for writing\n", path); return;}
 		for (int i=0;i<m_N;i++)
 		{
 			real val = get(i);
 			real x = m_N > 1? xStart + i/((real)m_N-1.0)*(xEnd-xStart) : xStart;
-			fprintf(out,"%lf\t%lf\n", x, val);
+			fprintf(out,"%e\t%e\n", x, val);
 		}
 		fprintf(out, "\n\n");
 		fclose(out);
@@ -105,10 +105,10 @@ public:
 		if (!out) {printf("Unable to open file %s for writing\n", path); fflush(stdout); throw "Unable to load file";}
 		double ignore, ignore2;
 		int N = 0;
-		while (fscanf (out,"%lf\t%lf\n", &ignore, &ignore2) == 2) N++;
+		while (fscanf (out,"%le\t%le\n", &ignore, &ignore2) == 2) N++;
 		resize(N);
 		rewind(out);
-		for (int i=0;i<m_N;i++) if (fscanf (out,"%lf\t%lf\n", &ignore, &m_data[i]) !=2) throw "Error in vector data";
+		for (int i=0;i<m_N;i++) if (fscanf (out,"%le\t%le\n", &ignore, &m_data[i]) !=2) throw "Error in vector data";
 		fclose(out);
 		return true;
 	}
@@ -212,6 +212,18 @@ public:
 	{
 		if (m_data) delete [] m_data;
 	}
+};
+
+struct VectorX: Vector
+{
+	real xStart, xEnd;
+	VectorX(){xStart = 0; xEnd = 1;}
+	void setXRange(real firstX, real lastX){xStart = firstX; xEnd = lastX;}
+	void save(const char *path)
+	{
+		Vector::save(path, xStart, xEnd);
+	}
+	void setSizeAndX(int size, real firstX, real lastX){setXRange(firstX, lastX); resize(size);}
 };
 
 #endif //__VECTOR_H__

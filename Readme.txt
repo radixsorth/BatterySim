@@ -10,8 +10,11 @@ make gui      = Vytvori standardni grafickou verzi programu
 make          = Vytvori obe verze
 make clean    = Odstrani obe verze
 
-==Nastaveni cyklu==
-Pokud chcecte zapnout cyklovani nastavte patricne hodnoty do poli IappCycVal(jakou hodnotu ma mit Iapp) a IappCycTime(po jakou dobu ma tuto hodnotu mit) v params.h
+==Nastaveni cyklu Iapp==
+Cyklus se nastavuje pomoci zmeny poli 'IappCycVal' a 'IappCycTime' v params.h
+	IappCycVal - urcuje jednotlive Iapp, ktere se maji aplikovat
+	IappCycTime - musi mit stejnou delku jako IappCycVal a pro kazdy Iapp urcuje jak dlouho se ma pouzivat
+Pokud je treba pouze konstatni Iapp, dejte to pole IappCycVal pouze jednu hodnotu (pole IappCycTime muze byt prazdne, nebo obsahovat cokoliv).
 
 ==Parametry prikazove radky==
 Obe verze prijmaji nekolik parametru
@@ -41,7 +44,10 @@ Program reaguje na nasledujici klavesy
 
 
 
+==ChangeLog==
+19.5 - Zapnuta simulace teploty. Pridano ukladani/nacitani aktualniho IApp cyklu a pozice v nem. Pridan scrollbar v Load sekci, takze je mozne zobrazit vetsi mnozsti savu
+24.5 - Zaveden VectorX, ktery si krom y-hodnot pamatuje i sve x-ove rozmezi. Opravena chyba v ukladani, kdy male doubly se zaokrouhlily na nulu.
+	
 ==TODO==
 -dumpy zmenit na broken, lastSuccC, lastSuccI
--u vektoru neukladat vzdy x, naopak udelat, aby se ukladaly spravna xka
 -mozna umoznit nacitani jinak dlouhych vektoru

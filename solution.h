@@ -4,8 +4,8 @@
 
 struct DataVector
 {
-	Vector te, ce, J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3, csR1, csR3, U_hist;
-	std::vector<Vector> cs1, cs3;
+	VectorX te, ce, J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3, csR1, csR3, U_hist;
+	std::vector<VectorX> cs1, cs3;
 	double t, _IappRemainingTime;
 	int _actIaap;
 
@@ -34,13 +34,11 @@ struct DataVector
 
 struct Solution: DataVector
 {
-    Vector xs1, xs2, xs3, xsL, xsSolid, xTime; //X values for all types of vectors
-
 	//Temperature
 	Vector ocpv, q_rxn, q_rev, q_ohm, q_tot;
 	Vector dphi1, dphi2, dce;
 
-	Vector te_aux, ce_aux, cs_aux;
+	VectorX te_aux, ce_aux, cs_aux;
 	real dx;
     int N;
 
@@ -53,7 +51,7 @@ struct Solution: DataVector
 	DataVector backUp[3];
 	int actBackUP;
 
-	Solution(int numElems): xsL(numElems), te_aux(numElems), ce_aux(numElems)
+	Solution(int numElems)
     {
 		lastSave = 0; saveAfter = 100; actBackUP = 0;
 
@@ -68,20 +66,22 @@ struct Solution: DataVector
 		N = numElems;
         t = 0; dx = L/(numElems-1.0); //domain step
         int Np = iB, Ns = iC-iB, Nn = N-iC;
-		te.resize(N); ce.resize(N); phie.resize(N);
-		xs1.resize(Np); J1.resize(Np); Q1.resize(Np); phie1.resize(Np); j1.resize(Np); phis1.resize(Np); cs1.resize(Np); eta1.resize(Np); csR1.resize(Np);
-		xs2.resize(Ns); J2.resize(Ns);                phie2.resize(Ns);
-		xs3.resize(Nn); J3.resize(Nn); Q3.resize(Nn); phie3.resize(Nn); j3.resize(Nn); phis3.resize(Nn); cs3.resize(Nn); eta3.resize(Nn); csR3.resize(Nn);
-		xsSolid.resize(N_solid); cs_aux.resize(N_solid);
 
-        for (unsigned int i = 0; i < cs1.size(); i++) {cs1[i].resize(N_solid); cs1[i].fill(csurf1_factor*csmax1);}
-        for (unsigned int i = 0; i < cs3.size(); i++) {cs3[i].resize(N_solid); cs3[i].fill(csurf3_factor*csmax3);}
-        
-		for (int i = 0; i < xsL.N(); i++) xsL[i] = xA + i*L/(numElems-1);
-		for (int i = 0; i < xs1.N(); i++) xs1[i] = xA + i*(xB-xA)/(Np-1);
-		for (int i = 0; i < xs2.N(); i++) xs2[i] = xB + i*(xC-xB)/(Ns-1);
-		for (int i = 0; i < xs3.N(); i++) xs3[i] = xC + i*(xD-xC)/(Nn-1);
-		for (int i = 0; i < xsSolid.N(); i++) xsSolid[i] = i*R1s/(N_solid-2); //-2 because last not is virtual and behind R1s
+		te.setSizeAndX(N, xA, xD); ce.setSizeAndX(N, xA, xD); phie.setSizeAndX(N, xA, xD);
+		te_aux.setSizeAndX(N, xA, xD); ce_aux.setSizeAndX(N, xA, xD);
+
+		J1.setSizeAndX(Np, xA, xB); Q1.setSizeAndX(Np, xA, xB); phie1.setSizeAndX(Np, xA, xB); j1.setSizeAndX(Np, xA, xB);
+		phis1.setSizeAndX(Np, xA, xB); eta1.setSizeAndX(Np, xA, xB); csR1.setSizeAndX(Np, xA, xB);
+
+		J2.setSizeAndX(Ns, xB, xC); phie2.setSizeAndX(Ns, xB, xC);
+
+		J3.setSizeAndX(Nn, xC, xD); Q3.setSizeAndX(Nn, xC, xD); phie3.setSizeAndX(Nn, xC, xD); j3.setSizeAndX(Nn, xC, xD);
+		phis3.setSizeAndX(Nn, xC, xD); eta3.setSizeAndX(Nn, xC, xD); csR3.setSizeAndX(Nn, xC, xD);
+
+		real lastSolid = R1s*(N_solid-1)/(N_solid-2); cs_aux.setSizeAndX(N_solid, 0, lastSolid);
+		cs1.resize(Np); cs3.resize(Nn);
+		for (unsigned int i = 0; i < cs1.size(); i++) {cs1[i].setSizeAndX(N_solid, 0, lastSolid); cs1[i].fill(csurf1_factor*csmax1);}
+		for (unsigned int i = 0; i < cs3.size(); i++) {cs3[i].setSizeAndX(N_solid, 0, lastSolid); cs3[i].fill(csurf3_factor*csmax3);}
 
 		//Temperature
 		ocpv.resize(N);
@@ -142,7 +142,7 @@ struct Solution: DataVector
 
 	void simIAppCycles(real dt)
 	{
-		if (_iAppCycleTime.size() < 2) return;
+		if (_iAppCycleVal.size() < 2) return;
 		_IappRemainingTime -= dt;
 		if (_IappRemainingTime <= 0)
 		{

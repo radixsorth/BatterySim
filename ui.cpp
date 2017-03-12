@@ -89,26 +89,30 @@ void Rectangle::draw()
 	glVertex3f(x, y+h, 0);
 	glEnd();
 
-	glColor3f(0,0,0);
-	glBegin(GL_LINES);
-	glVertex3f(x, y, 0);
-	glVertex3f(x+w, y, 0);
+	if (drawBorders)
+	{
+		glColor3f(0,0,0);
+		glBegin(GL_LINES);
+		glVertex3f(x, y, 0);
+		glVertex3f(x+w, y, 0);
 
-	glVertex3f(x+w, y, 0);
-	glVertex3f(x+w, y+h, 0);
+		glVertex3f(x+w, y, 0);
+		glVertex3f(x+w, y+h, 0);
 
-	glVertex3f(x+w, y+h, 0);
-	glVertex3f(x, y+h, 0);
+		glVertex3f(x+w, y+h, 0);
+		glVertex3f(x, y+h, 0);
 
-	glVertex3f(x, y+h, 0);
-	glVertex3f(x, y, 0);
-	glEnd();
+		glVertex3f(x, y+h, 0);
+		glVertex3f(x, y, 0);
+		glEnd();
+	}
 }
 void Button::draw()
 {
 	if (mouseOver) setColor(0.75f,0.75f,0.75f);
 	else setColor(0.85f,0.85f,0.85f);
 	Rectangle::draw();
+	glColor3f(0,0,0);
 	RenderText(x+0.1f*w, y+0.5f*h, text.c_str(), 'e');
 }
 
@@ -138,8 +142,10 @@ void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) 
 
 void Plot::draw()
 {
-	if (!xs || !ys) throw "Plot doesn't have any data";
+	if (!ys) throw "Plot doesn't have any data";
 
+	real minX = ys->xStart, maxX = ys->xEnd;
+	if (minX==maxX) maxX = minX + 1;
 	real minY = this->minY, maxY = this->maxY;
 	if (autoScale)
 	{
@@ -172,14 +178,14 @@ void Plot::draw()
 	}
 	glEnd();
 
-	const Vector &rxs = *xs, &rys = *ys;
+	real cw = colWidth();
+	const Vector &rys = *ys;
 	glColor3f(1,0,0);
 	glBegin(GL_LINES);
-	for (int i = 1; i < rxs.N(); i++)
+	for (int i = 1; i < rys.N(); i++)
 	{
-		if (rxs[i-1] >= maxX) continue;
-		float x1 = (rxs[i-1]-minX)/diffX, y1 = (rys[i-1]-minY)/diffY;
-		float x2 = (rxs[i]-minX)/diffX, y2 = (rys[i]-minY)/diffY;
+		float x1 = (i-1)*cw, y1 = (rys[i-1]-minY)/diffY;
+		float x2 = i*cw, y2 = (rys[i]-minY)/diffY;
 		glVertex3f(x + x1, y + y1, 0);
 		glVertex3f(x + x2, y + y2, 0);
 	}
@@ -188,7 +194,7 @@ void Plot::draw()
 
 void ScrollableArea::onMouseMove(float x, float y)
 {
-	ElemGroup::onMouseMove(x, y + yOffset());
+	base::onMouseMove(x, y + yOffset());
 	if (GWindow->mouseButtons[0])
 	{
 		if (!_scrollBack.handleEvents(x,y)) return;
