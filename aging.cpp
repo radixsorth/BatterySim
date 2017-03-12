@@ -1,0 +1,42 @@
+#include "solution.h"
+
+double Solution::parasiticPotential3(int ii) //Only valid for negative electrode, ii is local index in it
+{
+	if (!simulate_aging) return 0;
+	const double j = j3[ii] + js3[ii];
+	double R = RSei + PFilm3[ii]/Kp;
+	return j*R;
+}
+
+double Solution::etaS3(int ii)
+{
+	double phiDiff = phis3[ii] - phie3[ii];
+	double parasitic = parasiticPotential3(ii);
+	return phiDiff - URefS - parasitic;
+}
+
+void Solution::calcJs3()
+{
+	for (int ii = 0; ii < js3.size(); ii++)
+	{
+		double coeff = -0.5 * F / (R*t_el(iC + ii)); //0.5 is alphaC
+		double expo = exp(coeff*fabs(etaS3(ii)));
+		double res = -ios*sgn(Iapp)*expo;
+		js3[ii] = fakeAgingMultiplier*res;
+	}
+}
+
+void Solution::simAging(real dt)
+{
+	for (int ii = 0; ii < PFilm3.size(); ii++)
+	{
+		PFilm3[ii] += dt * fabs(js3[ii]) * Mp / (rho_p * F);
+	}
+
+	const real dx = js3.dx();
+	for (int ii = 0; ii < Qs3.size(); ii++)
+	{
+		Qs3[ii] += dt*dx*js3[ii];
+	}
+	calcJs3();
+}

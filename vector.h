@@ -295,6 +295,7 @@ public:
 	real vec_max() const {real res = -1e100; for (int i=0;i<m_N;i++) if (m_data[i] > res) res = m_data[i]; return res;}
 	real vec_sum() const {real res = 0; for (int i=0;i<m_N;i++) res += m_data[i]; return res;}
 	real vec_avg() const {return vec_sum()/N();}
+	void vec_clamp(real min, real max) {for (int i = 0; i < m_N; i++) clamp(m_data[i], min, max);}
 	
 	void fill(real val = 0){for (int i = 0; i < m_N; i++) m_data[i]  = val;}
 	void zero()	{fill(0);}

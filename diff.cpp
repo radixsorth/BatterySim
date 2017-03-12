@@ -5,32 +5,35 @@ void handleEdge(Vector & u, const Vector & De, int x)
 {
 	u[x] = (De[x-1]*u[x-1] + De[x]*u[x+1])/(De[x-1]+De[x]);
 }
-inline double Diff(const Vector & te, int i)
+inline real Diff(const Vector & te, int i)
 {
 	//const real diff_el = 7.5e-10;  //[m^2/s]	Diffusivity in electrolyte
 	const real diff_el = 1e-4 * pow(10.0, -4.43 - 54/(te[i]-229-5e-3*1000) - 0.22*1e-3*1000); //[m^2/s] Comsol - article Diffusivity in electrolyte
 	return diff_el * tau(SimPart(i));
 }
 
-double fluxp(const Vector & u, const Vector & te, int x)
+real fluxp(const Vector & u, const Vector & te, int x)
 {
 	return Diff(te, x)*(u[x+1]-u[x]);
 }
-double fluxm(const Vector & u, const Vector & te, int x)
+real fluxm(const Vector & u, const Vector & te, int x)
 {
 	return Diff(te, x-1)*(u[x]-u[x-1]);
 }
 
-double jeNeg(const Vector & j3, const Vector & js3, int x)
+real jeNeg(const Vector & j3, const Vector & js3, int x)
 {
-	//if (simulate_aging)
+	//if (simulate_aging) // Probably shouldn't be used
 	//	return j3[x] + ((j3[x] < 0)? js3[x] : 0);
 	return j3[x];
 }
-double jsNeg(const Vector & j3, const Vector & js3, int x)
+real jsNeg(const Vector & j3, const Vector & js3, int x)
 {
-	//if (simulate_aging)
-		//return j3[x] + (j3[x] > 0)? js3[x] : 0;
+	if (simulate_aging && j3[x] < 0) //When charging (j3 < 0), lower the amount of ions that gets to the solid
+	{
+		real res = j3[x] - js3[x];
+		return res < 0? res : 0; //Can't change the direction
+	}
 	return j3[x];
 }
 
@@ -54,7 +57,7 @@ void Solution::simDiffusion(real dt)
 	//handleEdge(iB); handleEdge(iC);
 }
 
-void SimSolidDiffusion(Vector & cs, Vector & cs_aux, real dt, real j, real R_solid, real diff_solid)
+void SimSolidDiffusion(Vector & cs, Vector & cs_aux, real dt, real j, real R_solid, real diff_solid, real maxValue)
 {
 	//VAR(d,uc)[_] = param[D] * h_sq * ( VAR(u,uc)[p] - 2*VAR(u,uc)[_] + VAR(u,uc)[m] ) + pd[_].diff_coef * h * ( VAR(u,uc)[p] - VAR(u,uc)[_] );
 	real dx = R_solid/(cs.N() -2); //-2 because last point is just virtual, x should be equal to R in i = N-2;
@@ -73,9 +76,9 @@ void SimSolidDiffusion(Vector & cs, Vector & cs_aux, real dt, real j, real R_sol
 void Solution::simSolidDiffusion(real dt)
 {
 	for (unsigned int i = 0; i < cs1.size(); i++)
-		SimSolidDiffusion(cs1[i], cs_aux, dt, j1[i], R1s, diff_solid1);
+		SimSolidDiffusion(cs1[i], cs_aux, dt, j1[i], R1s, diff_solid1, csmax1);
 	for (unsigned int i = 0; i < cs3.size(); i++)
-		SimSolidDiffusion(cs3[i], cs_aux, dt, jsNeg(j3, js3, i), R3s, diff_solid3);
+		SimSolidDiffusion(cs3[i], cs_aux, dt, jsNeg(j3, js3, i), R3s, diff_solid3, csmax3);
 	copyCStoCSR();
 }
 

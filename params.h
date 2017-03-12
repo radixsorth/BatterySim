@@ -45,7 +45,7 @@ inline real TimeBasedCycle(real t)
 
 inline real ChargingCycle(real t)
 {
-	static int dir = -1;
+	int dir = Iapp <=0 ? -1 : 1;
 	if (dir < 0 && SOC() < 0.1) dir*=-1;
 	if (dir > 0 && SOC() > 0.9) dir*=-1;
 	return dir*30;
@@ -53,7 +53,7 @@ inline real ChargingCycle(real t)
 
 inline void SetCurrentIapp(real t)
 {
-	Iapp = OndrasCycle(t);
+	Iapp = ChargingCycle(t);
 }
 
 // numerical solver setup
@@ -128,6 +128,7 @@ const real rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 //Aging params
 const bool simulate_aging = false;
+const real fakeAgingMultiplier = 1;  // use this to make aging faster
 const real initPFilm = 2e-6; //[m] initial film size of the byproduct
 const real rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
 const real Mp = 7.3e4;     //[mol/kg]

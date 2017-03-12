@@ -12,13 +12,13 @@ void ChangeIapp(int sign)
 {
 	if (sol._useIappCycle) return;
 	real absIapp = (Iapp > 0)? Iapp : -Iapp;
-	real mult = 0.1;
+	real mult = 1;
 	if (absIapp >= 5000) mult = 500;
 	else if (absIapp >= 1000) mult = 100;
 	else if (absIapp >= 500) mult = 50;
 	else if (absIapp >= 100) mult = 10;
 	else if (absIapp >= 50) mult = 5;
-	else if (absIapp >= 1) mult = 1;
+	else mult = 1;
 
 	Iapp += sign*mult;
 }

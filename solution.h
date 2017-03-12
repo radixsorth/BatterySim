@@ -141,6 +141,8 @@ struct Solution : DataVector
 	{
 		for (unsigned int i = 0; i < cs1.size(); i++) csR1[i] = (cs1[i])[cs1[i].N() - 2];
 		for (unsigned int i = 0; i < cs3.size(); i++) csR3[i] = (cs3[i])[cs3[i].N() - 2];
+		csR1.vec_clamp(5, csmax1 - 5);
+		csR3.vec_clamp(5, csmax3 - 5);
 	}
 
 	real voltage()
@@ -183,48 +185,10 @@ struct Solution : DataVector
 	void simTemperature(real dt);
 	void simTempDiffusion(real dt);
 
-	double parasiticPotential3(int ii) //Only valid for negative electrode, ii is local index in it
-	{
-		if (!simulate_aging) return 0;
-		const double j = j3[ii] + js3[ii];
-		double R = RSei + PFilm3[ii]/Kp;
-		return j*R;
-	}
-
-	double etaS3(int ii)
-	{
-		double phiDiff = phis3[ii] - phie3[ii];
-		double parasitic = parasiticPotential3(ii);
-		return phiDiff - URefS - parasitic;
-	}
-
-	void calcJs3()
-	{
-		if (!simulate_aging) return;
-		for (int ii = 0; ii < js3.size(); ii++)
-		{
-			double coeff = -0.5 * F / (R*t_el(iC + ii)); //0.5 is alphaC
-			double expo = exp(coeff*fabs(etaS3(ii)));
-			double res = -ios*sgn(Iapp)*expo;
-			double fakeMult = 1; // !! Increase this term to make it faster !!
-			js3[ii] = fakeMult*res;
-		}
-	}
-
-	void simAging(real dt)
-	{
-		for (int ii = 0; ii < PFilm3.size(); ii++)
-		{
-			PFilm3[ii] += dt * fabs(js3[ii]) * Mp / (rho_p * F);
-		}
-
-		const real dx = js3.dx();
-		for (int ii = 0; ii < Qs3.size(); ii++)
-		{
-			Qs3[ii] += dt*dx*js3[ii];
-		}
-		calcJs3();
-	}
+	double parasiticPotential3(int ii); //Only valid for negative electrode, ii is local index in it
+	double etaS3(int ii);
+	void calcJs3();
+	void simAging(real dt);
 
 	void switchUseCycle()
 	{

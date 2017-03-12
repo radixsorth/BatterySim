@@ -44,18 +44,19 @@ real gamma(SimParts ei)
 // ei ... equation index 
 real delta(SimParts ei, int ii)
 {
+	const real reg = 1e-11;
 	int i = IinEi(ei, ii);
 	if (ei==1) {
 		real csurfx = sol.csR1[ii];
 		clamp(csurfx, 1e-10, csmax1);
-		return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(c_el(i));
+		return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
 	}
 	if (ei==3) {
 		real csurfx = sol.csR3[ii];
 		clamp(csurfx, 1e-10, csmax3);
-		return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(c_el(i));
+		return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
 	}
-	return 0;
+	return reg;
 }
 
 // returns F/2/R/T
