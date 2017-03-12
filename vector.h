@@ -18,7 +18,7 @@ protected:
 	{
 		const char * output_directory = "res";
 		//mkdir(output_directory,0777);
-		sprintf(buff, "%s/vector_it%s", output_directory, id);
+		sprintf(buff, "%s/vec_%s.txt", output_directory, id);
 	}
 
 public:
@@ -58,8 +58,9 @@ public:
 	{
 		char txt[200];
 		CreateOutputName(txt, id);
-		FILE*out=fopen(txt,"wt");
+		FILE*out=fopen(txt,"w");
 		if (!out) printf("Unable to open file %s for writing\n", txt);
+		fflush(stdout);
 		for (int i=0;i<m_N;i++) fprintf(out,"%e\t%e\n",xA + i/((real)m_N-1.0)*(xB-xA),get(i));
 		fclose(out);		
 	}

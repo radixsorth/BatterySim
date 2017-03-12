@@ -1,6 +1,6 @@
 #include "solution.h"
 
-real Iapp = 10;
+real Iapp = 100;
 
 // returns a F^2 / 2/R/T * (1/sigma + 1/kappa_eff)
 // x .... position
@@ -170,7 +170,11 @@ int equation(Vector *J, Vector *Q, int ei)
 		diff = Q->diff(Q0);
 		
 		it++;
-		if (isnan(diff)) printf("NAN iteration %05d diff %e \n",it,diff);
+		if (isnan(diff)) {
+			diff = Q->diff(Q0);
+			printf("NAN iteration %05d diff %e \n",it,diff);
+			throw "NaN encountered";
+		}
 		/*if (V>=5)
 		 printf("iteration %05d diff %e \n",it,diff);
 		if (V>=2)
@@ -190,6 +194,108 @@ int equation(Vector *J, Vector *Q, int ei)
 	return 1;
 }
 
+// coefficient in the compute_phi function: phi' = a J + b Gamma + c
+// ei: equation identifier: E1 E2 E3 S1 S3real a()
+real a(real x, int ei)
+{
+	switch (ei)
+	{
+		case E1: return - a1*F/kappa_eff(x,1);
+		case E2: return 0;
+		case E3: return - a3*F/kappa_eff(x,3);
+
+		case S1: return a1*F/sigma1_eff;
+		case S3: return a3*F/sigma3_eff;
+	}
+	return 0;
+}
+
+// coefficient in the compute_phi function: phi' = a J + b Gamma + c
+// ei: equation identifier: E1 E2 E3 S1 S3real a()
+real b(real x, int ei)
+{
+	switch (ei)
+	{
+		case E1: return 2.0*R*T*(1.0-tp0)/F;
+		case E2: return 2.0*R*T*(1.0-tp0)/F;
+		case E3: return 2.0*R*T*(1.0-tp0)/F;
+
+		case S1: return 0;
+		case S3: return 0;
+	}
+	return 0;
+}
+
+// coefficient in the compute_phi function: phi' = a J + b Gamma + c
+// ei: equation identifier: E1 E2 E3 S1 S3real a()
+real c(real x, int ei)
+{
+	switch (ei)
+	{
+		case E1: return 0;
+		case E2: return -Iapp/kappa_eff(x,2);
+		case E3: return -Iapp/kappa_eff(x,3);
+
+		case S1: return -Iapp/sigma1_eff;
+		case S3: return 0;
+	}
+	return 0;
+}
+
+// ei: equation identifier: E1 E2 E3 S1 S3
+int compute_phi(Vector*phi, Vector*J, int ei, real XL, real XR)
+{
+	// 1. allocate
+	int N = phi->N();
+	real h = (XR - XL)/((real)N-1.0);		// integration step
+	Vector *arg = new Vector(N);
+	real x;
+
+	// 2. prepare the integrand
+	for (int i=0;i<N;i++)
+	{
+		x = XL+i*h;
+		arg->get(i) = a(x,ei) * J->get(i)  + c(x, ei);
+	}
+
+	// 3. integrate (assuming phi(XL)=0)
+	phi->get(0)=0;
+	for (int i=1;i<N;i++)
+	{
+		x= XL+i*h;
+		phi->get(i) = phi->get(i-1) + h/2.0*(arg->get(i-1) + arg->get(i));
+	}
+	for (int i=1;i<N;i++)
+	{
+		x= XL+i*h;
+		phi->get(i) += b(x, ei) * log ( c(x) / c(XL) );
+	}
+
+	// 4. free
+	delete arg;
+
+	return 1;
+}
+
+
+
+// compute eta1 and eta3 from the Buttler-Volmer relationship
+// eta = 2RT/F argsinh( j / delta )
+int compute_eta(Vector*eta, Vector*j, int ei)
+{
+	// 1. allocate
+	int N = eta->N();
+	real h = (xR(ei) - xL(ei))/((real)N-1.0);		// integration step
+	real x;
+	// 2. evaluate the formula
+	for (int i=0;i<N;i++)
+	{
+		x = xL(ei) + i*h;
+		eta->get(i) = 2.0*R*T/F * asinh ( j->get(i) / delta(x, ei) );
+	}
+	return 1;
+}
+
 
 void Solution::simPotencial(real dt)
 {
@@ -200,5 +306,32 @@ void Solution::simPotencial(real dt)
 	// 3. differentiate J1 and J3
 	j1.differentiate(J1, xL(1), xR(1));
 	j3.differentiate(J3, xL(3), xR(3));
+
+
+	// 4. compute phi_s1, phi_s3
+	compute_phi(&phis1, &J1, S1, xL(1), xR(1));
+	compute_phi(&phis3, &J3, S3, xL(3), xR(3));
+
+	// 5. compute phi_e1, phi_e3
+	compute_phi(&phie1, &J1, E1, xL(1), xR(1));
+	compute_phi(&phie2, &J2, E2, xL(2), xR(2));	// J2 is unused, it's there just for compatibilty reasons of the algorithm
+	compute_phi(&phie3, &J3, E3, xL(3), xR(3));
+
+	// 6. compute eta1 and eta3 from the Buttler-Volmer relationship
+	compute_eta(&eta1, &j1, 1);
+	compute_eta(&eta3, &j3, 3);
+
+	// 5. shift potentials
+	phis3.shift_data(- (phis3.get(phis3.N()-1)) );					// phi_s3(xD) = 0;
+	phie3.shift_data(- (phie3.get(0)) );						// phi_e3(xC) = 0;
+	phie3.shift_data(  (phis3.get(0)) - U(xC,3) - eta3.get(0) );			// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC)
+	phie2.shift_data(- (phie2.get(phie2.N()-1)) );					// phi_e2(xC) = 0;
+	phie2.shift_data(  (phie3.get(0)) );						// phi_e2(xC) = phi_e3(xC);
+	phie1.shift_data(- (phie1.get(phie1.N()-1)) );					// phi_e1(xB) = 0;
+	phie1.shift_data(  (phie2.get(0)) );						// phi_e1(xB) = phi_e2(xB);
+	phis1.shift_data(- (phis1.get(phis1.N()-1)) );					// phi_s1(xB) = 0;
+	phis1.shift_data(  (phie1.get(phie1.N()-1) + U(xB,1) + eta1.get(eta1.N()-1)) );		// phi_s1(xB) = phi_e1(xB) + U1(xB) + eta1(xB) ;
+
+	copyPhie();
 }
 

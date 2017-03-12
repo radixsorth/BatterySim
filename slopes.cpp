@@ -2,7 +2,7 @@
 
 double pow4(double x){return x*x*x*x;}
 
-int main()
+int main2()
 {
 	const double L1 = 8e-5, L2 = 2.5e-5, L3=8.8e-5;
 	const double eps1 = pow4(0.385), eps2 = pow4(0.724), eps3 = pow4(0.485);

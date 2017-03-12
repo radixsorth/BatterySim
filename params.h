@@ -16,7 +16,7 @@ const int it_print=1000;				// print at this iteration mod if V >= 2
 const int V=2;					// verbosity 0: none 2: some 10: full
 const real Vlada_damping = 0.005;			// iteration damping 1 ... full iteration 0... no progress
 //const real time_delta = 0.000001; //dt in diffusion simulation
-const real time_delta = 0.001; //dt in diffusion simulation
+const real time_delta = 0.0001; //dt in diffusion simulation
 
 // global physical constants
 const real T   = 293.15;              		// [K]        battery temperature
@@ -34,7 +34,6 @@ const real L = xD-xA;					// [m]        domain length
 
 //Diffusion constants
 const real diff_el = 7.5e-10;  //[m^2/s]	Diffusivity in electrolyte
-const real diff_solid = 1e-14;  //[m^2/s]	Diffusivity in solid
 
 // Positive electrode (1)
 const real sigma1 = 100.0;            		// [S/m]      electrical conductivity (electrode);
@@ -47,6 +46,7 @@ const real sigma1_eff = sigma1*(1.0-eps1-eps1f);	// effective conductivity
 const real K1=2.344e-11;				
 const real csmax1=51554.0;
 const real csurf1_factor=0.5;
+const real diff_solid1 = 1e-14;  //[m^2/s]	Diffusivity in solid
 
 // Nagative electrode (3)
 const real sigma3 = 100.0;            		// [S/m]      electrical conductivity (electrode);
@@ -59,6 +59,7 @@ const real sigma3_eff = sigma3*(1.0-eps3-eps3f);	// effective conductivity
 const real K3=5.0307e-11;
 const real csmax3=30555.0;
 const real csurf3_factor=0.5;
+const real diff_solid3 = 3.9e-14;  //[m^2/s]	Diffusivity in solid
 
 // Separator (2)
 const real brugg2 = 4.0;      	       		// [1]        Brugg coefficient

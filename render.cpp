@@ -6,12 +6,14 @@ using namespace std;
 
 struct GUI
 {
-	int actState;
+	enum GuiStates {Concentration, Potencial, Flow};
+	GuiStates actState;
 	float mouseX, mouseY;
 	float actScaleX, actScaleY;
+	float plotScale;
 	bool running;
 	
-	GUI(){actState = 0; mouseX = mouseY = 0; actScaleX = actScaleY = 1; running = true;}
+	GUI(){actState = Concentration; mouseX = mouseY = 0; actScaleX = actScaleY = plotScale = 1; running = true;}
 	
 	float letterWidth (){return 10.0f / glutGet(GLUT_WINDOW_WIDTH) / actScaleX;}
 	float letterHeight(){return 15.0f / glutGet(GLUT_WINDOW_HEIGHT)/ actScaleY;}
@@ -20,10 +22,26 @@ struct GUI
 GUI Gui;
 
 
+void pause(){Gui.running = false;}
+
 void mouseMotion(int x, int y)
 {
    Gui.mouseX = (1.0f*x)/glutGet(GLUT_WINDOW_WIDTH);
    Gui.mouseY = (1.0f*y)/glutGet(GLUT_WINDOW_HEIGHT);
+}
+
+void ChangeIapp(int sign)
+{
+	real absIapp = (Iapp > 0)? Iapp : -Iapp;
+	real mult = 0.1;
+	if (absIapp >= 5000) mult = 500;
+	else if (absIapp >= 1000) mult = 100;
+	else if (absIapp >= 500) mult = 50;
+	else if (absIapp >= 100) mult = 10;
+	else if (absIapp >= 50) mult = 5;
+	else if (absIapp >= 1) mult = 1;
+
+	Iapp += sign*mult;
 }
 
 void mouseButts(int button, int state, int x, int y)
@@ -34,35 +52,40 @@ void mouseButts(int button, int state, int x, int y)
 	   // Each wheel event reports like a button click, GLUT_DOWN then GLUT_UP
        if (state == GLUT_UP) return; // Disregard redundant GLUT_UP events
 
-	   real absIapp = (Iapp > 0)? Iapp : -Iapp;
-	   real mult = 0.1;
-	   if (absIapp >= 5000) mult = 500;
-	   else if (absIapp >= 1000) mult = 100;
-	   else if (absIapp >= 500) mult = 50;
-	   else if (absIapp >= 100) mult = 10;
-	   else if (absIapp >= 50) mult = 5;
-	   else if (absIapp >= 1) mult = 1;
-	   
-	   
-	   
-	   Iapp += (button == 3)? mult : -mult;
+		ChangeIapp((button == 3)? 1 : -1);
    /*}else{  // normal button event
        printf("Button %s At %d %d\n", (state == GLUT_DOWN) ? "Down" : "Up", x, y);*/
    }
 }
 
+void keyboardFuncS(int key, int x, int y)
+{
+	if (key == 101) ChangeIapp(1);
+	else if(key == 103) ChangeIapp(-1);
+}
+
 void keyboardFunc(unsigned char key, int x, int y)
 {
 	if (key == ' ') Gui.running = !Gui.running;
-	if (key == 'c') Gui.actState = 0;
-	if (key == 'p') Gui.actState = 1;
+	else if (key == '+') Gui.plotScale /= 2.0f;
+	else if (key == '-') Gui.plotScale *= 2.0f;
+	else if (key == 'c') Gui.actState = GUI::Concentration;
+	else if (key == 'j') Gui.actState = GUI::Flow;
+	else if (key == 'p') Gui.actState = GUI::Potencial;
+	else if (key == 's')
+	{
+		sol.ce.write("ce", xA, xD);
+		sol.csR1.write("cs1", xA, xB);
+		sol.csR3.write("cs3", xC, xD);
+	}
 }
 
 void renderText(float x, float y, const char*  text, char orientation = 'w')
 {	
     size_t len = strlen(text);
 	if (orientation == 'w') x -= len*Gui.letterWidth() + 0.01f;
-	else if (orientation == 's') {x -= 0.5f*len*Gui.letterWidth();  y-= Gui.letterHeight() +0.01f;}
+	else if (orientation == 's') {x -= 0.5f*len*Gui.letterWidth(); y-= Gui.letterHeight() +0.01f;}
+	else if (orientation == 'c') {x -= 0.5f*len*Gui.letterWidth(); y-= 0.5f*Gui.letterHeight(); }
     glRasterPos2f(x, y);
 	for (size_t i = 0; i < len; i++) {
         glutBitmapCharacter(GLUT_BITMAP_TIMES_ROMAN_10, text[i]);
@@ -141,11 +164,14 @@ void renderQuadOutline(float x, float y, float w, float h)
 	glEnd();
 }
 
-void renderPlot(const Vector & xs, const Vector & ys, real minX, real maxX, real minY, real maxY)
+void renderPlot(const Vector & xs, const Vector & ys, real minX, real maxX, real minY, real maxY, const char * name = 0)
 {
 	glColor3f(0,0,0);
+	minY *= Gui.plotScale;
+	maxY *= Gui.plotScale;
 	renderXAxis(minX, maxX);
 	renderYAxis(minY, maxY);
+	if (name) renderText(0.02, 0.95, name, 'e');
 
 	real diffX = maxX-minX, diffY = maxY-minY;
 	glColor3f(1,0,0);
@@ -160,7 +186,19 @@ void renderPlot(const Vector & xs, const Vector & ys, real minX, real maxX, real
 	}
 	glEnd();
 }
-void renderPlot(const Vector & xs, const Vector & ys, real maxX, real maxY){renderPlot(xs, ys, 0, maxX, 0, maxY);}
+void renderPlot(const Vector & xs, const Vector & ys, real maxX, real maxY, const char* name = 0){renderPlot(xs, ys, 0, maxX, 0, maxY, name);}
+
+void renderSeparatorLines(real invN)
+{
+	//Draw lines between positive el., separator, and negative el.
+	glBegin(GL_LINES);
+	glColor3f(0,1,0);
+	glVertex3f(iB*invN, 0,	0);
+	glVertex3f(iB*invN,	1,	0);
+	glVertex3f(iC*invN, 0,	0);
+	glVertex3f(iC*invN,	1,	0);
+	glEnd();
+}
 
 void renderScene(void)	//Draw result to window, pure OpenGL
 {
@@ -173,24 +211,17 @@ void renderScene(void)	//Draw result to window, pure OpenGL
 	glColor3f(0,0,0);
 	static char buff[100];
 	sprintf(buff, "Simulation time: %lf", sol.t);
-	renderText(-0.0, 0.95, buff, 'e');
+	renderText(0.0, 0.92, buff, 'c');
 	sprintf(buff, "IApp: %lf", Iapp);
-	renderText(-0.0, 0.91, buff, 'e');
+	renderText(0.0, 0.89, buff, 'c');
 	
-	if (Gui.actState == 0) //Show electrolyte concentration profile
+	if (Gui.actState == GUI::Concentration) //Show electrolyte concentration profile
 	{
+		renderText(0.0, 0.95, "Concentration", 'c');
 		createSubFigure(0.1f, 0.55f, 0.8f, 0.4f);
-		renderPlot(sol.xsL, sol.ce, L, 1300);
+		renderPlot(sol.xsL, sol.ce, L, 1300, "C in electrolyte");
 		real invN = 1.0/(sol.ce.N()-1);
-		
-		//Draw lines between positive el., separator, and negative el.
-		glBegin(GL_LINES);
-		glColor3f(0,1,0);
-		glVertex3f(iB*invN, 0,	0);
-		glVertex3f(iB*invN,	1,	0);
-		glVertex3f(iC*invN, 0,	0);
-		glVertex3f(iC*invN,	1,	0);
-		glEnd();
+		renderSeparatorLines(invN);
 		
 		int selElemIndex = (Gui.mouseX-0.1f-0.5*invN)/0.8f * sol.ce.N();
 		const Vector * selElem = NULL;
@@ -202,29 +233,45 @@ void renderScene(void)	//Draw result to window, pure OpenGL
 			glColor3f(0.4f,0.4f,0.4f);
 			renderQuadOutline(selElemIndex*invN, 0, invN, 1);
 			createSubFigure(0.1f, 0.1f, 0.8f, 0.4f);
-			renderPlot(sol.xsSolid, *selElem, selElemIndex<iB? R1s : R3s, csmax1);
+			sprintf(buff, "Csolid in elem %d", selElemIndex);
+			renderPlot(sol.xsSolid, *selElem, selElemIndex<iB? R1s : R3s, csmax1, buff);
 		}
 		else //Show csR1 and csR3
 		{
 			createSubFigure(0.1f, 0.1f, 0.35f, 0.4f);
-			renderPlot(sol.xs1, sol.csR1, xA, xB, 0, csmax1);
+			renderPlot(sol.xs1, sol.csR1, xA, xB, 0, csmax1, "Csurf1");
 			createSubFigure(0.55f, 0.1f, 0.35f, 0.4f);
-			renderPlot(sol.xs3, sol.csR3, xC, xD, 0, csmax1);
+			renderPlot(sol.xs3, sol.csR3, xC, xD, 0, csmax1, "Csurf3");
 		}
 	}
-	else if (Gui.actState == 1) //Show J1, J3 (top) and j1, j3 (bottom)
+	else if (Gui.actState == GUI::Potencial)
 	{
+		renderText(0.0, 0.95, "Potencial", 'c');
+		real rangePhie = 5e-1, rangePhis1 = 10, rangePhis3 = 1e-3;
+		createSubFigure(0.1f, 0.55f, 0.8f, 0.4f);
+		renderPlot(sol.xsL, sol.phie, 0, L, -rangePhie, rangePhie, "Phie");
+		real invN = 1.0/(sol.phie.N()-1);
+		renderSeparatorLines(invN);
+
+		createSubFigure(0.1f, 0.1f, 0.35f, 0.4f);
+		renderPlot(sol.xs1, sol.phis1, xA, xB, -rangePhis1, rangePhis1, "Phis1");
+		createSubFigure(0.55f, 0.1f, 0.35f, 0.4f);
+		renderPlot(sol.xs3, sol.phis3, xC, xD, -rangePhis3, rangePhis3, "Phis3");
+	}
+	else if (Gui.actState == GUI::Flow) //Show J1, J3 (top) and j1, j3 (bottom)
+	{
+		renderText(0.0, 0.95, "J and j flows", 'c');
 		real rangeJ = 2e-9;
 		createSubFigure(0.1f, 0.55f, 0.35f, 0.4f);
-		renderPlot(sol.xs1, sol.J1, xA, xB, -rangeJ, rangeJ);
+		renderPlot(sol.xs1, sol.J1, xA, xB, -rangeJ, rangeJ, "J1");
 		createSubFigure(0.55f, 0.55f, 0.35f, 0.4f);
-		renderPlot(sol.xs3, sol.J3, xC, xD, -rangeJ, rangeJ);
+		renderPlot(sol.xs3, sol.J3, xC, xD, -rangeJ, rangeJ, "J3");
 		
 		real rangej = 2e-3;
 		createSubFigure(0.1f, 0.1f, 0.35f, 0.4f);
-		renderPlot(sol.xs1, sol.j1, xA, xB, -rangej, rangej);
+		renderPlot(sol.xs1, sol.j1, xA, xB, -rangej, rangej, "j1");
 		createSubFigure(0.55f, 0.1f, 0.35f, 0.4f);
-		renderPlot(sol.xs3, sol.j3, xC, xD, -rangej, rangej);
+		renderPlot(sol.xs3, sol.j3, xC, xD, -rangej, rangej, "j3");
 	}
 	
 	glutSwapBuffers();	//Put everything on screen
@@ -249,6 +296,7 @@ int main(int argc, char **argv)
 	glutPassiveMotionFunc(mouseMotion);
 	glutMouseFunc(mouseButts);
 	glutKeyboardFunc(keyboardFunc);
+	glutSpecialFunc(keyboardFuncS);
 	glutDisplayFunc(renderScene);	//Nastavi fuknci, ktera se bude starat o vykreslovani
 	glutMainLoop();
 	return 0;
