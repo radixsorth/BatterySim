@@ -26,6 +26,31 @@ void mouseMotion(int x, int y)
    Gui.mouseY = (1.0f*y)/glutGet(GLUT_WINDOW_HEIGHT);
 }
 
+void mouseButts(int button, int state, int x, int y)
+{
+   // Wheel reports as button 3(scroll up) and button 4(scroll down)
+   if ((button == 3) || (button == 4)) // It's a wheel event
+   {
+	   // Each wheel event reports like a button click, GLUT_DOWN then GLUT_UP
+       if (state == GLUT_UP) return; // Disregard redundant GLUT_UP events
+
+	   real absIapp = (Iapp > 0)? Iapp : -Iapp;
+	   real mult = 0.1;
+	   if (absIapp >= 5000) mult = 500;
+	   else if (absIapp >= 1000) mult = 100;
+	   else if (absIapp >= 500) mult = 50;
+	   else if (absIapp >= 100) mult = 10;
+	   else if (absIapp >= 50) mult = 5;
+	   else if (absIapp >= 1) mult = 1;
+	   
+	   
+	   
+	   Iapp += (button == 3)? mult : -mult;
+   /*}else{  // normal button event
+       printf("Button %s At %d %d\n", (state == GLUT_DOWN) ? "Down" : "Up", x, y);*/
+   }
+}
+
 void keyboardFunc(unsigned char key, int x, int y)
 {
 	if (key == ' ') Gui.running = !Gui.running;
@@ -148,16 +173,15 @@ void renderScene(void)	//Draw result to window, pure OpenGL
 	glColor3f(0,0,0);
 	static char buff[100];
 	sprintf(buff, "Simulation time: %lf", sol.t);
-	renderText(-0.0, 0.95, buff);
-	
-	real invN = 1.0/(sol.ce.N()-1);
-	int selElemIndex = (Gui.mouseX-0.1f-0.5*invN)/0.8f * sol.ce.N();
-	const Vector * selElem = NULL;
+	renderText(-0.0, 0.95, buff, 'e');
+	sprintf(buff, "IApp: %lf", Iapp);
+	renderText(-0.0, 0.91, buff, 'e');
 	
 	if (Gui.actState == 0) //Show electrolyte concentration profile
 	{
 		createSubFigure(0.1f, 0.55f, 0.8f, 0.4f);
 		renderPlot(sol.xsL, sol.ce, L, 1300);
+		real invN = 1.0/(sol.ce.N()-1);
 		
 		//Draw lines between positive el., separator, and negative el.
 		glBegin(GL_LINES);
@@ -167,33 +191,40 @@ void renderScene(void)	//Draw result to window, pure OpenGL
 		glVertex3f(iC*invN, 0,	0);
 		glVertex3f(iC*invN,	1,	0);
 		glEnd();
-	
+		
+		int selElemIndex = (Gui.mouseX-0.1f-0.5*invN)/0.8f * sol.ce.N();
+		const Vector * selElem = NULL;
 		if (selElemIndex >= 0  && selElemIndex < iB) selElem = &sol.cs1[selElemIndex];
-		if (selElemIndex >= iC && selElemIndex < N ) selElem = &sol.cs3[selElemIndex-iC] ;
+		if (selElemIndex >= iC && selElemIndex < N ) selElem = &sol.cs3[selElemIndex-iC];
+		
+		if (selElem) //Show selected solid phase element
+		{
+			glColor3f(0.4f,0.4f,0.4f);
+			renderQuadOutline(selElemIndex*invN, 0, invN, 1);
+			createSubFigure(0.1f, 0.1f, 0.8f, 0.4f);
+			renderPlot(sol.xsSolid, *selElem, selElemIndex<iB? R1s : R3s, csmax1);
+		}
+		else //Show csR1 and csR3
+		{
+			createSubFigure(0.1f, 0.1f, 0.35f, 0.4f);
+			renderPlot(sol.xs1, sol.csR1, xA, xB, 0, csmax1);
+			createSubFigure(0.55f, 0.1f, 0.35f, 0.4f);
+			renderPlot(sol.xs3, sol.csR3, xC, xD, 0, csmax1);
+		}
 	}
-	else if (Gui.actState == 1) //Show J1 and J3
+	else if (Gui.actState == 1) //Show J1, J3 (top) and j1, j3 (bottom)
 	{
-		real range = 2e-9;
+		real rangeJ = 2e-9;
 		createSubFigure(0.1f, 0.55f, 0.35f, 0.4f);
-		renderPlot(sol.xs1, sol.J1, xA, xB, -range, range);
+		renderPlot(sol.xs1, sol.J1, xA, xB, -rangeJ, rangeJ);
 		createSubFigure(0.55f, 0.55f, 0.35f, 0.4f);
-		renderPlot(sol.xs3, sol.J3, xC, xD, -range, range);
-	}
-        
-	if (selElem) //Show selected solid phase element
-	{
-		glColor3f(0.4f,0.4f,0.4f);
-		renderQuadOutline(selElemIndex*invN, 0, invN, 1);
-		createSubFigure(0.1f, 0.1f, 0.8f, 0.4f);
-		renderPlot(sol.xsSolid, *selElem, selElemIndex<iB? R1s : R3s, csmax1);
-	}
-	else //Show j1 and j3
-	{
-		real scale = 2e-3;
+		renderPlot(sol.xs3, sol.J3, xC, xD, -rangeJ, rangeJ);
+		
+		real rangej = 2e-3;
 		createSubFigure(0.1f, 0.1f, 0.35f, 0.4f);
-		renderPlot(sol.xs1, sol.j1, xA, xB, -scale, scale);
+		renderPlot(sol.xs1, sol.j1, xA, xB, -rangej, rangej);
 		createSubFigure(0.55f, 0.1f, 0.35f, 0.4f);
-		renderPlot(sol.xs3, sol.j3, xC, xD, -scale, scale);
+		renderPlot(sol.xs3, sol.j3, xC, xD, -rangej, rangej);
 	}
 	
 	glutSwapBuffers();	//Put everything on screen
@@ -216,6 +247,7 @@ int main(int argc, char **argv)
 	glutCreateWindow("Battery simulator");	//Nastavi nazev okna
 	glutIdleFunc(stepFunc);			//Nastavi funkci, ktera se pousti, kdyz se neni co delat
 	glutPassiveMotionFunc(mouseMotion);
+	glutMouseFunc(mouseButts);
 	glutKeyboardFunc(keyboardFunc);
 	glutDisplayFunc(renderScene);	//Nastavi fuknci, ktera se bude starat o vykreslovani
 	glutMainLoop();

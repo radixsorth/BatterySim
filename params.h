@@ -5,7 +5,7 @@
 typedef double real;
 enum SimParts{ E1=1, E2=2, E3=3, S1=4, S3=5};
 
-const real Iapp = 10;//10000;				// [A/m^2]
+extern real Iapp;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
 // numerical solver setup
@@ -132,9 +132,9 @@ inline real kappa_eff(real x, int ei)
 
 
 //-------------Other parts
-const int N=193*1; 		//Number of elements to divide area in
+const int N=(193+1)*1; 		//Number of elements to divide area in
 const int N_solid = 10; //Number of elements for each N element (for simulation of solid diffusion)
-const int iB = xB/L * N; //Index of element where separator starts (position xB)
-const int iC = xC/L * N; //Index of element where negative electrode starts (position xC);
+const int iB = xB/L * (N-1); //Index of element where separator starts (position xB)
+const int iC = xC/L * (N-1); //Index of element where negative electrode starts (position xC);
 
 #endif //__PARAMS_H__

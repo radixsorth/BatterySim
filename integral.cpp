@@ -1,5 +1,6 @@
 #include "solution.h"
 
+real Iapp = 10;
 
 // returns a F^2 / 2/R/T * (1/sigma + 1/kappa_eff)
 // x .... position
