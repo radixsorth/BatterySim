@@ -8,6 +8,11 @@
 
 template <class T> void clamp(T & x, T min, T max){if (x < min) x = min; if (x > max) x = max;}
 template <class T> int sgn(T val) { return val > 0? 1 : val < 0? -1 : 1; }
+template <class T> T removeMult(const T& val, const T&mult)
+{
+	int wholePart = val/mult;
+	return val - wholePart*mult;
+}
 
 inline bool IsNum(char c){return c >= '0' && c <= '9';}
 inline void SkipWhite(const char* &str){while (*str==' ' || *str =='	' || *str==10 || *str==13) str++;}
@@ -228,17 +233,21 @@ public:
 		return false;
 	}
 
-	bool load(const char *path)
+	bool load(const char *path, double* firstX, double* lastX)
 	{
 		FILE*out=fopen(path,"r");
 		if (!out) {printf("Unable to open file %s for reading.\n", path); fflush(stdout); return false;}
-		double ignore, ignore2;
+		double firstXVal = 0, lastXVal = 0, ignore;
 		int N = 0;
-		while (fscanf (out,"%le\t%le\n", &ignore, &ignore2) == 2) N++;
+		if (fscanf (out,"%le\t%le\n", &firstXVal, &ignore)) N++;
+		lastXVal = firstXVal;
+		while (fscanf (out,"%le\t%le\n", &lastXVal, &ignore) == 2) N++;
 		resize(N);
 		rewind(out);
 		for (int i=0;i<m_N;i++) if (fscanf (out,"%le\t%le\n", &ignore, &m_data[i]) !=2) throw "Error in vector data";
 		fclose(out);
+		if (firstX) *firstX = firstXVal;
+		if (lastX) *lastX = lastXVal;
 		if (m_N == 0){printf("Loaded empty file %s\n", path); fflush(stdout); }
 		return true;
 	}
@@ -269,7 +278,8 @@ public:
 	}
 	real vec_min() const {real res =  1e100; for (int i=0;i<m_N;i++) if (m_data[i] < res) res = m_data[i]; return res;}
 	real vec_max() const {real res = -1e100; for (int i=0;i<m_N;i++) if (m_data[i] > res) res = m_data[i]; return res;}
-	real vec_avg() const {real res = 0; for (int i=0;i<m_N;i++) res += m_data[i]; return res/N();}
+	real vec_sum() const {real res = 0; for (int i=0;i<m_N;i++) res += m_data[i]; return res;}
+	real vec_avg() const {return vec_sum()/N();}
 	
 	void fill(real val = 0){for (int i = 0; i < m_N; i++) m_data[i]  = val;}
 	void zero()	{fill(0);}
@@ -358,6 +368,10 @@ struct VectorX: Vector
 	void save(const char *path)
 	{
 		Vector::save(path, xStart, xEnd);
+	}
+	bool load(const char *path)
+	{
+		return Vector::load(path, &xStart, &xEnd);
 	}
 	void setSizeAndX(int size, real firstX, real lastX){setXRange(firstX, lastX); resize(size);}
 	real getLinearValueX(real x) //x should be between xStart and xEnd

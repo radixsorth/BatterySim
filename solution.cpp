@@ -56,13 +56,12 @@ void Solution::loadIAppCycle(const char * filename)
 		_iAppCycleVal.push(value);
 	}
 	_IappRemainingTime = 0;
-	_actIaap = -1;
 }
 
 void SaveLoad(Vector & vec, std::string path, bool save)
 {
 	if (save) vec.save(path.c_str(),0, vec.size()-1);
-	else vec.load(path.c_str());
+	else vec.load(path.c_str(), NULL, NULL);
 }
 void SaveLoad(VectorX & vec, std::string path, bool save)
 {
@@ -113,18 +112,20 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	std::string path = dirPath;
 	if (save && system((std::string(MK_DIR_CMD) + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
 	static Vector params(5);
-	params[0] = t; params[1] = Iapp; params[2] = _IappRemainingTime; params[3] = _actIaap; params[4] = _useIappCycle? 1 : 0;
+	params[0] = t; params[1] = Iapp; params[4] = _useIappCycle? 1 : 0;
 
 	SaveLoad(params, path+"/params.txt", save);
-	SaveLoad(_iAppCycleTime, path+"/iapp_times.txt", save);
-	SaveLoad(_iAppCycleVal, path+"/iapp_vals.txt", save);
+	//SaveLoad(_iAppCycleTime, path+"/iapp_times.txt", save);
+	//SaveLoad(_iAppCycleVal, path+"/iapp_vals.txt", save);
 
 	DataVector::dataSaveLoad(dirPath, save);
-	CopyFile(AuxUHistoryFilePath, (path + "/u_hist.txt").c_str());
+	if (save) CopyFile(AuxUHistoryFilePath, (path + "/u_hist.txt").c_str());
+	else CopyFile((path + "/u_hist.txt").c_str(), AuxUHistoryFilePath);
 
 	N = ce.N();
-	t = params[0]; Iapp = params[1]; _IappRemainingTime = params[2], _actIaap = (int) params[3]; _useIappCycle = params[4] > 0.5f? true : false;
+	t = params[0]; Iapp = params[1]; _useIappCycle = params[4] > 0.5f? true : false;
 	lastSave = (int) t;
+	setCurrentIapp(t);
 }
 
 void Solution::save()

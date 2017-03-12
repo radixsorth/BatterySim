@@ -156,7 +156,7 @@ const int iC = (int)(xC/L * (N-1) + 1); //Index of element where negative electr
 const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
 const real time_delta = 1e-3; //dt in simulation
-const int DefaultSaveAfter = 100; //Do save after this much seconds (if not overriden from command line)
+const int DefaultSaveAfter = 1000; //Do save after this much seconds (if not overriden from command line)
 
 inline bool IsPositiveEl(int i){return i < iB;}
 inline bool IsNegativeEl(int i){return i >= iC;}
