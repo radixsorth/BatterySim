@@ -1,4 +1,7 @@
+#include <sys/types.h>
+#include <dirent.h>
 #include <exception>
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include <fenv.h>
@@ -18,6 +21,28 @@ void ChangeIapp(int sign)
 	else if (absIapp >= 1) mult = 1;
 
 	Iapp += sign*mult;
+}
+
+std::vector <std::string> ReadDirectory( const std::string& path = std::string() )
+{
+	std::vector <std::string> result;
+	dirent* de;
+	DIR* dp;
+	errno = 0;
+	dp = opendir( path.empty() ? "." : path.c_str() );
+	if (!dp) return result;
+
+	while ((de = readdir(dp)) != NULL)
+	{
+		std::string dirName(de->d_name);
+		if (dirName == "." || dirName == "..") continue;
+		result.push_back( dirName );
+	}
+
+	closedir( dp );
+	std::sort( result.begin(), result.end() );
+
+	return result;
 }
 
 struct ConcentrationView: UI::UIElem
@@ -81,29 +106,27 @@ struct SolutionWindow: UI::Window
 
 	virtual void idle() override
 	{
-		try
-		{
-			if (running)
-				for (int i = 0; i < ItersToRender; i++)
-					sol.step();
-			//running = false;
-		}
-		catch(std::exception & ex)
-		{
-			printf("Chyba %s\n", ex.what());
-			running = false;
-		}
-		catch(const char *ex)
-		{
-			printf("Chyba %s\n", ex);
-			running = false;
-		}
-		catch(...)
-		{
-			printf("Neznama chyba\n");
-			running = false;
-		}
+		for (int i = 0; i < ItersToRender && running; i++)
+				running = sol.tryStep();
+		//running = false;
 		glutPostRedisplay();	//Redraw
+	}
+
+	void switchToLoad()
+	{
+		running = false;
+		currViewName = "Loading";
+		clearElems();
+
+		SolutionWindow * thiz = this; Solution * pSol = &sol;
+		std::vector <std::string> dirs = ReadDirectory("saves");
+		for (unsigned int i = 0; i < dirs.size(); i++)
+		{
+			std::string dirName = dirs[i];
+			addElem(new UI::Button(0.1f + (i%3)*0.25f, 0.8f - 0.08f*(i/3), 0.2f, 0.06f, dirName, [pSol, thiz, dirName]() {
+				pSol->load(("saves/" + dirName).c_str()); thiz->switchToConcentration();
+			} ));
+		} //for
 	}
 
 	void switchToVoltage()
@@ -121,6 +144,7 @@ struct SolutionWindow: UI::Window
 		clearElems();
 
 		addElem(new ConcentrationView(&sol));
+		addElem(new UI::Button(0.8f,0.9f,0.15f,0.06f, "Start/Stop", [&]() { this->running = !running; } ));
 	}
 
 	void switchToPotentials()
@@ -176,7 +200,7 @@ struct SolutionWindow: UI::Window
 		else if (key == 'u') switchToVoltage();
 		else if (key == 't') switchToTemperature();
 		else if (key == 's') {sol.save();}
-		else if (key == 'l') {sol.load(0.0); running = false;}
+		else if (key == 'l') switchToLoad();
 	}
 };
 
@@ -184,9 +208,8 @@ SolutionWindow mainWindow;
 
 int main(int argc, char **argv)
 {
-	if (argc > 1) sol.loadIAppCycle(argv[1]);
-	else sol.loadIAppCycle("iapp.txt");
 	feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
+	sol.parseParams(argc, argv);
 	glutInit(&argc, argv);	//Inicializuje glut
 	mainWindow.init(800, 800, "Battery Simulator");
 	return 0;

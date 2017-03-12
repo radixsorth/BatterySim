@@ -23,8 +23,13 @@ struct Solution
 	std::vector<real> _iAppCycleTime;
 
 
+	int lastSave;
+	int saveAfter;
+
 	Solution(int numElems): xsL(numElems), te(numElems), te_aux(numElems), ce(numElems), ce_aux(numElems), phie(numElems)
     {
+		lastSave = 0; saveAfter = -1;
+
 		t = 0;
 		_IappRemainingTime = 0;
 		_actIaap = -1;
@@ -78,11 +83,16 @@ struct Solution
 		for (unsigned int i = 0; i < cs3.size(); i++) csR3[i] = (cs3[i])[cs3[i].N()-2];
 	}
     
-	void saveU()
+	real voltage()
+	{
+		return phis1.get(0) - phis3.get(-1);
+	}
+
+	void saveVoltage()
 	{
 		int intTime = (int) t;
 		xTime.push(intTime);
-		U_hist.push(phis1.get(0) - phis3.get(-1));
+		U_hist.push(voltage());
 		if (intTime %5 == 4) U_hist.save("res/u_hist.txt", 0, U_hist.size()-1);
 	}
 
@@ -99,7 +109,7 @@ struct Solution
 		Q1.zero();
 		Q3.zero();
 		simPotencial(time_delta);
-		saveU();
+		saveVoltage();
     }
 
     void simPotencial(real dt);
@@ -134,12 +144,34 @@ struct Solution
 
 		int timeBef = (int) t;
 		t+=dt;
-		if (timeBef != (int)t) saveU();
+		if (timeBef != (int)t) saveVoltage();
+
+		if (saveAfter > 0 && lastSave + saveAfter <= (int)t )
+		{
+			save();
+			lastSave = (int)t;
+		}
+	}
+
+	bool tryStep(real dt = time_delta)
+	{
+		try
+		{
+			step(dt);
+			return true;
+		}
+		catch(std::exception & ex) {printf("Chyba %s\n", ex.what());}
+		catch(const char *ex) {	printf("Chyba %s\n", ex); }
+		catch(...)	{ printf("Neznama chyba\n");}
+		fflush(stdout);
+		return false;
 	}
 
 	void dataSaveLoad(const char * dirPath, bool save);
 	void save();
-	void load(double time);
+	void load(const char *path);
+
+	void parseParams(int argc, char **argv);
 };
 
 extern Solution sol;

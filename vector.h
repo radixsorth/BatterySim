@@ -57,7 +57,12 @@ public:
 	void save(const char *path, real xStart = 0, real xEnd = 1){
 		FILE*out=fopen(path,"w");
 		if (!out) {printf("Unable to open file %s for writing\n", path); return;}
-		for (int i=0;i<m_N;i++) fprintf(out,"%lf\t%lf\n",xStart + i/((real)m_N-1.0)*(xEnd-xStart),get(i));
+		for (int i=0;i<m_N;i++)
+		{
+			real val = get(i);
+			real x = m_N > 1? xStart + i/((real)m_N-1.0)*(xEnd-xStart) : xStart;
+			fprintf(out,"%lf\t%lf\n", x, val);
+		}
 		fprintf(out, "\n\n");
 		fclose(out);
 	}
@@ -81,13 +86,18 @@ public:
 		fclose(out);
 	}
 
-	void load(const char *path)
+	bool load(const char *path)
 	{
 		FILE*out=fopen(path,"r");
-		if (!out) {printf("Unable to open file %s for writing\n", path); return;}
-		double ignore;
-		for (int i=0;i<m_N;i++) fscanf (out,"%lf\t%lf\n", &ignore, &m_data[i]);
+		if (!out) {printf("Unable to open file %s for writing\n", path); fflush(stdout); throw "Unable to load file";}
+		double ignore, ignore2;
+		int N = 0;
+		while (fscanf (out,"%lf\t%lf\n", &ignore, &ignore2) == 2) N++;
+		resize(N);
+		rewind(out);
+		for (int i=0;i<m_N;i++) if (fscanf (out,"%lf\t%lf\n", &ignore, &m_data[i]) !=2) throw "Error in vector data";
 		fclose(out);
+		return true;
 	}
 
 	void copy(const Vector &V)
@@ -169,6 +179,7 @@ public:
 	Vector(int N = 0, real val_to_fill = 0)
 	{
 		m_data = NULL;
+		m_N = m_reserved = 0;
 		resize(N);
 		fill(val_to_fill);
 	}

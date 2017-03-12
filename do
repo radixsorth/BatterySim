@@ -1,3 +1,0 @@
-rm simulation
-make
-./simulation

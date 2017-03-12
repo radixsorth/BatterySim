@@ -96,8 +96,6 @@ real xR(int ei)
 }
 
 
-
-
 // improved iteration scheme ... using Q as unknown function
 int equation(Vector *J, Vector *Q, SimParts ei)
 {

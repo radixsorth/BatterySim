@@ -1,10 +1,12 @@
-CFLAGS = -Wall -O3  -fopenmp -lgomp -std=c++11
-
-CCFG =  $(CFLAGS)
+SOURCES = solution.cpp integral.cpp diff.cpp temp.cpp
+CFLAGS = -Wall -g  -fopenmp -lgomp -std=c++11 -Wno-strict-overflow
 LIBS = -lglut -lGL -lGLU
 
-all:
-	g++ main.cpp solution.cpp integral.cpp diff.cpp ui.cpp  temp.cpp $(CCFG) $(LIBS) -o simulation
+all: gui console
 
+gui:
+	g++ main_gui.cpp  ui.cpp $(SOURCES) $(CFLAGS) $(LIBS) -o battery_sim_gui
+console:
+	g++ main_console.cpp $(SOURCES) $(CFLAGS) -o battery_sim_console
 clean:
-	@rm -rf simulation
+	@rm -rf battery_sim_console battery_sim_gui

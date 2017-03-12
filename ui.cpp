@@ -4,6 +4,8 @@
 namespace UI
 {
 
+float BackgroundGrey = 0.9f;
+
 void RenderText(float x, float y, const char*  text, char orientation = 'e', float scale = 1.0f)
 {
 	scale *= 0.00015;
@@ -67,7 +69,7 @@ void Window::init(int win_w, int win_h, const char* title)
 }
 
 void Window::completeRender(){
-	glClearColor(0.95, 0.95, 0.95, 1);
+	glClearColor(BackgroundGrey, BackgroundGrey, BackgroundGrey, 1);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);	//Vymaze obrazovku
 	ResetView();
 	glColor3f(0,0,0);
@@ -76,6 +78,38 @@ void Window::completeRender(){
 }
 
 void Label::draw(){	RenderText(x, y, text.c_str(), 'e', textSize);}
+void Rectangle::draw()
+{
+	glColor3f(r, g, b);
+	glBegin(GL_TRIANGLE_STRIP);
+	glVertex3f(x+w, y, 0);
+	glVertex3f(x+w, y+h, 0);
+	glVertex3f(x, y, 0);
+	glVertex3f(x, y+h, 0);
+	glEnd();
+
+	glColor3f(0,0,0);
+	glBegin(GL_LINES);
+	glVertex3f(x, y, 0);
+	glVertex3f(x+w, y, 0);
+
+	glVertex3f(x+w, y, 0);
+	glVertex3f(x+w, y+h, 0);
+
+	glVertex3f(x+w, y+h, 0);
+	glVertex3f(x, y+h, 0);
+
+	glVertex3f(x, y+h, 0);
+	glVertex3f(x, y, 0);
+	glEnd();
+}
+void Button::draw()
+{
+	if (mouseOver) setColor(0.75f,0.75f,0.75f);
+	else setColor(0.85f,0.85f,0.85f);
+	Rectangle::draw();
+	RenderText(x+0.1f*w, y+0.5f*h, text.c_str(), 'e');
+}
 
 void Plot::renderAxis(float dirX, float dirY, real min, real max) //(dirX,dirY) gives the desired direction of axis (should be unit vector)
 {

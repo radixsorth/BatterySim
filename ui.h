@@ -3,6 +3,7 @@
 #include <vector>
 #include <string>
 #include <sstream>
+#include <functional>
 #include <GL/freeglut.h>
 #include "vector.h"
 
@@ -23,6 +24,19 @@ struct UIElem
 	virtual ~UIElem(){}
 };
 
+struct Rectangle: UIElem
+{
+	float x,y,w,h;
+	float r,g,b;
+	Rectangle(float x, float y, float w, float h):x(x),y(y),w(w),h(h),r(0.5),g(0.5),b(0.5){}
+	void setColor(float r, float g, float b){this->r=r; this->g=g, this->b=b;}
+	virtual bool handleEvents(float mouseX, float mouseY) const override
+	{
+		return (mouseX >= x && mouseX < x+w && mouseY >= y && mouseY < y+h);
+	}
+	virtual void draw() override;
+};
+
 struct Label: UIElem
 {
 	float x, y;
@@ -36,7 +50,7 @@ struct Label: UIElem
 	virtual void draw() override;
 };
 
-struct Plot: UIElem
+struct Plot: Rectangle
 {
 	const Vector *xs, *ys;
 	real minX, maxX, minY, maxY;
@@ -44,10 +58,9 @@ struct Plot: UIElem
 	bool autoScale;
 	std::string desc;
 
-	float x,y,w,h;
 	std::vector<float> xLines;
 
-	Plot(float x, float y, float w, float h): xs(NULL),ys(NULL),scaleY(1),autoScale(false),x(x),y(y),w(w),h(h){}
+	Plot(float x, float y, float w, float h): Rectangle(x,y,w,h),xs(NULL),ys(NULL),scaleY(1),autoScale(false){}
 	Plot* setRect(float x, float y, float w, float h){this->x=x; this->y=y; this->w=w; this->h=h; return this;}
 	Plot* set(const Vector & xs, const Vector & ys, real minX, real maxX, real minY, real maxY, const char* desc = "")
 	{
@@ -90,10 +103,6 @@ struct MousePlot: Plot
 		valLbl = Label(x, y, to_str((*ys)[mouseOver]));
 		return this;
 	}
-	virtual bool handleEvents(float mouseX, float mouseY) const override
-	{
-		return (mouseX >= x && mouseX < x+w && mouseY >= y && mouseY < y+h);
-	}
 
 	virtual void onMouseMove(float x, float y){ findMouseOver(x,y); }
 	virtual void onMouseDown(int butt, float x, float y)
@@ -130,6 +139,31 @@ struct MousePlot: Plot
 	}
 };
 
+
+struct Button: Rectangle
+{
+	std::string text;
+	bool mouseOver;
+
+	typedef std::function<void ()> CallBack;
+	CallBack callBack;
+
+	Button(float x, float y, float w, float h, const std::string & text, CallBack callBack = NULL):Rectangle(x, y, w, h), text(text), mouseOver(false), callBack(callBack){}
+	virtual void onMouseDown(int butt, float x, float y)
+	{
+		if (!handleEvents(x,y)) return;
+		if (butt == 0 && callBack) callBack();
+	}
+	virtual void onMouseMove(float x, float y){ mouseOver = handleEvents(x,y); }
+	virtual void draw() override;
+};
+
+struct ConfirmWindow: Rectangle
+{
+	float x,y,w,h;
+
+};
+
 struct Window: UIElem
 {
 	int w,h;
@@ -144,7 +178,7 @@ struct Window: UIElem
 	virtual bool handleEvents(float mouseX, float mouseY) const override {return true;}
 	virtual void onKeyDown(int key) override {for (UIElem* el: _elems) el->onKeyDown(key);}
 	virtual void onMouseDown(int butt, float x, float y) override{
-		for (UIElem* el: _elems) el->onMouseDown(butt, x, y);
+		for (unsigned int i=0; i < _elems.size(); i++) _elems[i]->onMouseDown(butt, x, y);
 	}
 	virtual void onMouseUp(int butt, float x, float y) override {for (UIElem* el: _elems) el->onMouseUp(butt, x, y);}
 	virtual void onMouseMove(float x, float y) override {

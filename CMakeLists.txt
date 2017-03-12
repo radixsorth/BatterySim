@@ -1,11 +1,6 @@
 project(BatterySim)
 cmake_minimum_required(VERSION 2.8)
-#aux_source_directory(. SRC_LIST)
-file(GLOB all_sources
-	"*.h"
-	"*.cpp"
-	"*.cu"
-)
+set(all_sources diff.cpp integral.cpp main_gui.cpp params.h solution.cpp temp.cpp ui.cpp ui.h vector.h)
 
 find_package(OpenGL REQUIRED)
 find_package(GLUT REQUIRED)

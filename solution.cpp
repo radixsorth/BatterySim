@@ -64,16 +64,20 @@ void SaveLoad(Vector & vec, std::string path, bool save)
 
 void Solution::dataSaveLoad(const char * dirPath, bool save)
 {
+	static Vector params(2);
+	params[0] = t; params[1] = Iapp;
+
 	std::string path = dirPath;
+	SaveLoad(params, path+"/params.txt", save);
 	SaveLoad(ce, path+"/ce.txt", save);
 	SaveLoad(te, path+"/te.txt", save);
 	SaveLoad(U_hist, path+"/U.txt", save);
-	for (int i = 0; i < cs1.size(); i++)
+	for (unsigned int i = 0; i < cs1.size(); i++)
 		SaveLoad(cs1[i], path + "/cs1_" + std::to_string(i) + ".txt", save);
-	for (int i = 0; i < cs3.size(); i++)
+	for (unsigned int i = 0; i < cs3.size(); i++)
 		SaveLoad(cs3[i], path + "/cs3_" + std::to_string(i) + ".txt", save);
 
-	J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3;
+	//Save J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3;
 	SaveLoad(J1, path + "/J1.txt", save);
 	SaveLoad(J2, path + "/J2.txt", save);
 	SaveLoad(J3, path + "/J3.txt", save);
@@ -88,21 +92,41 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	SaveLoad(phie3, path + "/phie3.txt", save);
 	SaveLoad(eta1, path + "/eta1.txt", save);
 	SaveLoad(eta3, path + "/eta3.txt", save);
+
+	t = params[0]; Iapp = params[1];
+	xTime.resize(U_hist.size());
+	for (int i = 0; i < xTime.size(); i++) xTime[i] = i;
 }
 
 void Solution::save()
 {
-	std::string path = "saves/time_" + std::to_string(0.0);
-	system((std::string("mkdir -p ") + path).c_str());
+	std::string path = "saves/time_" + std::to_string(t);
+	if (system((std::string("mkdir -p ") + path).c_str()) !=0) printf("Some error in mkdir encountered\n");
 	dataSaveLoad(path.c_str(), true);
+	printf("\nMade save in %lf\n", t);
 }
 
-void Solution::load(double time)
+void Solution::load(const char * path)
 {
-	std::string path = "saves/time_" + std::to_string(0.0);
-	dataSaveLoad(path.c_str(), false);
+	dataSaveLoad(path, false);
+	lastSave = (int) t;
 	ce_aux.copy(ce);
 	te_aux.copy(te);
 	copyCStoCSR();
-	t = time;
+	//t = time;
+}
+
+void Solution::parseParams(int argc, char **argv)
+{
+	for (int i = 1; i < argc; i++)
+	{
+		if (argv[i][0] == '-')
+		{
+			if (argv[i][1] == 's') saveAfter = atoi(argv[i+1]);
+			else if (argv[i][1] == 'c') loadIAppCycle(argv[i+1]);
+			else {printf("Unknow parameter %s\n", argv[i]); continue;}
+			i++;
+		}
+		else load(argv[i]);
+	}
 }
