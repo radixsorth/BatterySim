@@ -4,11 +4,10 @@
 #include <fenv.h>
 #include <GL/glut.h>
 #include "solution.h"
-using namespace std;
 
 struct GUI
 {
-	enum GuiStates {Concentration, Potencial, Flow};
+	enum GuiStates {Concentration, Potencial, Flow, Voltage};
 	GuiStates actState;
 	float mouseX, mouseY;
 	float actScaleX, actScaleY;
@@ -74,6 +73,7 @@ void keyboardFunc(unsigned char key, int x, int y)
 	else if (key == 'c') Gui.actState = GUI::Concentration;
 	else if (key == 'j') Gui.actState = GUI::Flow;
 	else if (key == 'p') Gui.actState = GUI::Potencial;
+	else if (key == 'u') Gui.actState = GUI::Voltage;
 	else if (key == 's')
 	{
 		sol.ce.write("ce", xA, xD);
@@ -176,10 +176,12 @@ void renderPlot(const Vector & xs, const Vector & ys, real minX, real maxX, real
 	if (name) renderText(0.02, 0.95, name, 'e');
 
 	real diffX = maxX-minX, diffY = maxY-minY;
+	if (diffX == 0 || diffY == 0) throw "Plot range can't be 0";
 	glColor3f(1,0,0);
 	glBegin(GL_LINES);
 	for (int i = 1; i < xs.N(); i++)
 	{
+		if (xs[i-1] >= maxX) continue;
 		float x1 = (xs[i-1]-minX)/diffX, y1 = (ys[i-1]-minY)/diffY;
 		float x2 = (xs[i]-minX)/diffX, y2 = (ys[i]-minY)/diffY;
 		glVertex3f(x1, y1, 0);
@@ -275,6 +277,13 @@ void renderScene(void)	//Draw result to window, pure OpenGL
 		createSubFigure(0.55f, 0.1f, 0.35f, 0.4f);
 		renderPlot(sol.xs3, sol.j3, xC, xD, -rangej, rangej, "j3");
 	}
+	else if (Gui.actState == GUI::Voltage)
+	{
+		renderText(0.0, 0.95, "Voltage - U", 'c');
+		real rangeU = 6;
+		createSubFigure(0.1f, 0.55f, 0.8f, 0.4f);
+		renderPlot(sol.xTime, sol.U_hist, max(10, (int)sol.t), rangeU, "U history");
+	}
 	
 	glutSwapBuffers();	//Put everything on screen
 }
@@ -287,7 +296,7 @@ void stepFunc() //Main program cycle
 			for (int i = 0; i < ItersToRender; i++)
 				sol.step();
 	}
-	catch(exception & ex)
+	catch(std::exception & ex)
 	{
 		printf("Chyba %s\n", ex.what());
 		pause();
@@ -302,7 +311,7 @@ void stepFunc() //Main program cycle
 
 int main(int argc, char **argv)
 {	
-	feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
+	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
 	glutInit(&argc, argv);	//Inicializuje glut
 	glutInitDisplayMode(GLUT_DEPTH | GLUT_DOUBLE | GLUT_RGBA);	//Chceme pouzivat RGBA model dva video buffery a hloubkovy buffer (to je pro 3D veci)
 	glutInitWindowPosition(100,100);	//Nastavi pozici okna

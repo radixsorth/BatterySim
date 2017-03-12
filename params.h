@@ -139,5 +139,5 @@ const int iC = xC/L * (N-1); //Index of element where negative electrode starts 
 const int DiffStepsToPotential = 4e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
 const real time_delta = 0.00005; //dt in diffusion simulation
-
+const int maxTime = 1500; //max time in seconds to create history
 #endif //__PARAMS_H__

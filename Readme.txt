@@ -8,6 +8,7 @@ Program reaguje na nasledujici klavesy
 	p - Prepne program na zobrazeni potencialu
 	c - Prepne program na zobrazeni koncentrace
 	j - Prepne program na zobrazeni toku J a j
+	u - Prepne na historii napet
 	mezernik - pauzne/pusti vypocet
 	s - ulozi aktualni hodnoty koncentraci do adresare "res" (musi existovat)
 	kolecko nahoru/sipka nahoru - Zvysi hodnotu Iapp

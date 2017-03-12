@@ -6,14 +6,14 @@ void pause(); //Pauses the simulation
 
 struct Solution
 {
-    Vector xs1, xs2, xs3, xsL, xsSolid; //X values for all types of vectors
+    Vector xs1, xs2, xs3, xsL, xsSolid, xTime; //X values for all types of vectors
     Vector ce, ce_aux , De;
     std::vector<Vector> cs1, cs3;
-	Vector J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3, csR1, csR3, cs_aux;
+	Vector J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3, csR1, csR3, cs_aux, U_hist;
     real t, dx;
     int N;
 
-	Solution(int numElems): xsL(numElems), ce(numElems), ce_aux(numElems), De(numElems-1), phie(numElems)
+	Solution(int numElems): xsL(numElems), xTime(maxTime), ce(numElems), ce_aux(numElems), De(numElems-1), phie(numElems), U_hist(maxTime)
     {
 		N = numElems;
         t = 0; dx = L/(numElems-1.0); //domain step
@@ -31,7 +31,7 @@ struct Solution
 		for (int i = 0; i < xs2.N(); i++) xs2[i] = xB + i*(xC-xB)/(Ns-1);
 		for (int i = 0; i < xs3.N(); i++) xs3[i] = xC + i*(xD-xC)/(Nn-1);
 		for (int i = 0; i < xsSolid.N(); i++) xsSolid[i] = i*R1s/(N_solid-2); //-2 because last not is virtual and behind R1s
-
+		for (int i = 0; i < xTime.N(); i++) xTime[i] = i;
         init();
     }
 
@@ -61,6 +61,7 @@ struct Solution
             Q1.zero();
             Q3.zero();
             simPotencial(time_delta);
+			U_hist[0] = phis1[0] - phis3[-1];
 			copyCStoCSR();
     }
 
@@ -76,7 +77,13 @@ struct Solution
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
 		copyCStoCSR();
+		int timeBef = (int) t;
 		t+=dt;
+		if (timeBef != (int)t && timeBef < maxTime)
+		{
+			U_hist[(int)t] = phis1[0] - phis3[-1];
+			if (timeBef %5 == 0) U_hist.write("u_hist", 0, maxTime-1);
+		}
 	}
 };
 
