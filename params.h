@@ -18,10 +18,10 @@ const int V=2;					// verbosity 0: none 2: some 10: full
 const real Vlada_damping = 0.005;			// iteration damping 1 ... full iteration 0... no progress
 
 // global physical constants
-const real T   = 293.15;              		// [K]        battery temperature
-const real R   = 8.314;// Dao 8.3145;              		// [J/mol/K]  universal gas constant
-const real F   = 96487;// Dao 96458.3;             		// [C/mol]    Faraday constant
-const real tp0= 0.363;         			// [1]        transferrence number of Li ions
+const real T   = 200.15;//453.15;//353.15;//298.15; //Subramanian;//293.15;              		// [K]        battery temperature
+const real R   = 8.314;//Dao 8.3145;              		// [J/mol/K]  universal gas constant
+const real F   = 96487;//Dao 96458.3;             		// [C/mol]    Faraday constant
+const real tp0= 0.364;//Subramanian 0.363;         			// [1]        transferrence number of Li ions
 const real PI = 3.14159265358;			// Pi
 
 // dimensions
@@ -44,7 +44,7 @@ const real a1 = 3.0/R1s*(1.0-eps1-eps1f);		//[m^2]      specific pore area
 const real sigma1_eff = sigma1*(1.0-eps1-eps1f);	// effective conductivity
 const real K1=2.344e-11;				
 const real csmax1=51554.0;
-const real csurf1_factor=0.4955;// Dao 0.5;
+const real csurf1_factor=0.4995;//Subramanian 0.4955;// Dao 0.5;
 const real diff_solid1 = 1e-14;  //[m^2/s]	Diffusivity in solid
 
 // Nagative electrode (3)
@@ -121,7 +121,8 @@ inline real tau(int ei)		// [-]        dimensionless tortuosity factor
 inline real kappa(real x)
 {
 	real cx=c(x);
-	return 4.1253e-2 + 5.007e-4 * cx - 4.7212e-7 *cx*cx + 1.5094e-10*cx*cx*cx - 1.6018e-14*cx*cx*cx*cx;
+// 	return 4.1253e-2 + 5.007e-4 * cx - 4.7212e-7 *cx*cx + 1.5094e-10*cx*cx*cx - 1.6018e-14*cx*cx*cx*cx;     // Dao
+        return 1e-4 * cx * pow(-10.5 + 0.668*1e-3*cx + 0.494*1e-6*cx*cx + 0.074*T - 1.78*1e-5*cx*T - 8.86*1e-10*cx*cx*T - 6.96*1e-5*T*T + 2.8*1e-8*cx*T*T, 2.0);  // Comsol - article
 }
 
 // x .... position
@@ -140,5 +141,5 @@ const int iC = xC/L * (N-1); //Index of element where negative electrode starts 
 const int DiffStepsToPotential = 2e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 1000;// 150; //How many iterations before one render
 const real time_delta = 0.00005; //dt in diffusion simulation
-const int maxTime = 7000; //max time in seconds to create history
+const int maxTime = 10000; //max time in seconds to create history
 #endif //__PARAMS_H__
