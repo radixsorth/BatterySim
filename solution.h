@@ -190,7 +190,7 @@ struct Solution : DataVector
 	void simTemperature(double dt);
 	void simTempDiffusion(double dt);
 
-	double RFilm(int ii); //Only valid for negative electrode, ii is local index in it
+	double RFilm3(int ii); //Only valid for negative electrode, ii is local index in it
 	double parasiticPotential3(int ii); //Only valid for negative electrode, ii is local index in it
 	double etaS3(int ii);
 	void calcJs3();

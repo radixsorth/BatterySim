@@ -47,9 +47,9 @@ inline double TimeBasedCycle(double t)
 
 inline double ChargingCycle(double t)
 {
-	int dir = Iapp < 0 ? -1 : 1;
-	if (dir < 0 && Voltage() < 3.7) {dir*=-1; Log("Completely discharged.");}
-	if (dir > 0 && SOC() > 0.9) {dir*=-1; Log("Completely charged.");}
+	int dir = Iapp <= 0 ? -1 : 1;
+	if (dir < 0 && Voltage() < 3.5) {dir*=-1; Log("Completely discharged.");}
+	if (dir > 0 && Voltage() > 4.5) {dir*=-1; Log("Completely charged.");}
 	return dir*30;
 }
 
@@ -57,15 +57,17 @@ inline double ComplexChargingCycle(double t)
 {
 	static int phase = -1; //-2: const volt discharg, -1: const current dischare, 1 const current charge, 2 const voltage charge
 	const double constantCurrent = 30;
-	const double chargingVoltage = 4.2;
-	const double dischargingVoltage = 4.0;
+	const double chargingVoltage = 4.5;
+	const double dischargingVoltage = 3.5;
+	const double changeStep = 0.05;
+	const double stopThreshold = 0.5*constantCurrent;
 	const double currentVoltage = Voltage();
 	double resIapp = 0;
 	switch(phase)
 	{
 		case -2:
-			resIapp = currentVoltage < dischargingVoltage? Iapp + 0.5: Iapp - 0.5;
-			if (resIapp >= -5) {phase = 1; Log("Completely discharged.");}
+			resIapp = Iapp + (currentVoltage < dischargingVoltage? +changeStep : -changeStep);
+			if (resIapp >= -stopThreshold) {phase = 1; Log("Completely discharged.");}
 			break;
 		case -1:
 			resIapp = -constantCurrent;
@@ -76,8 +78,8 @@ inline double ComplexChargingCycle(double t)
 			if (currentVoltage > chargingVoltage) phase = 2;
 			break;
 		case  2:
-			resIapp = currentVoltage < chargingVoltage? Iapp + 0.5: Iapp - 0.5;
-			if (resIapp <= 5) {phase = -1;  Log("Completely charged.");}
+			resIapp = Iapp + (currentVoltage < chargingVoltage? +changeStep : -changeStep);
+			if (resIapp <= stopThreshold) {phase = -1;  Log("Completely charged.");}
 			break;
 	}
 	return resIapp;
@@ -85,7 +87,7 @@ inline double ComplexChargingCycle(double t)
 
 inline void SetCurrentIapp(double t)
 {
-	Iapp = ComplexChargingCycle(t);
+	Iapp = ChargingCycle(t);
 }
 
 // numerical solver setup
@@ -150,6 +152,7 @@ const double eps2 = 0.724; 	    			// [1]        separator porosity
 
 //temperature params
 const bool simulate_temperature = true; //Whether the temperature should be simulated
+const bool use_comsol_for_kappa_and_diff = false;
 const double InitT   = 298.15;              		// [K]        battery temperature
 const double h_temp = 1.0;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
 const double u_ref_temp_pos = 1.0;		// []			open circuit potential under reference temp positive

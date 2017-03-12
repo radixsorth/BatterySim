@@ -147,9 +147,8 @@ int equation(Vector *J, Vector *Q, SimParts ei, bool init_step=false)
 //RF7.3.		double nuPartInt = upsilon(i)*U(i) - upsilon(iLe)*U(iLe); //nu = upsilon*U
 		double nuPartIntU = U(i) - U(iLe); 
 		double nuPartIntFilm = 0;
-		//Parasitic resistance modification nu = upsion*U + FRj = upsilon*U + FR(j_int + j_para)
-		if	(ei==E1) nuPartIntFilm = F * (sol.RFilm(ii) *  sol.j1[ii] - sol.RFilm(iiLe) * sol.j1[iiLe]);
-		else if (ei==E3) nuPartIntFilm = F * (sol.RFilm(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
+		//Parasitic resistance modification for anode nu = U + FRj = U + FR(j_int + j_para)
+		if (ei==E3) nuPartIntFilm = F * (sol.RFilm3(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm3(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
 		cache_int->get(ii) = -(gammaPartInt + nuPartIntU + nuPartIntFilm); // Result of the integral has minus sign
 	}
 	

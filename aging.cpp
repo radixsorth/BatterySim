@@ -1,6 +1,6 @@
 #include "solution.h"
 
-double Solution::RFilm(int ii) //Only valid for negative electrode, ii is local index in it
+double Solution::RFilm3(int ii) //Only valid for negative electrode, ii is local index in it
 {
 	return RSei + PFilm3[ii]/Kp;
 }
@@ -9,7 +9,7 @@ double Solution::parasiticPotential3(int ii) //Only valid for negative electrode
 {
 	if (!simulate_aging) return 0;
 	const double j = j3[ii] + js3[ii];
-	double R = RFilm(ii);
+	double R = RFilm3(ii);
 	return j*F*R;
 }
 

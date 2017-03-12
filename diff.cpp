@@ -7,8 +7,9 @@ void handleEdge(Vector & u, const Vector & De, int x)
 }
 inline double Diff(const Vector & te, int i)
 {
-	const double diff_el = 7.5e-10;  //[m^2/s]	Diffusivity in electrolyte
-	//const double diff_el = 1e-4 * pow(10.0, -4.43 - 54/(te[i]-229-5e-3*1000) - 0.22*1e-3*1000); //[m^2/s] Comsol - article Diffusivity in electrolyte
+	double diff_el = 7.5e-10;  //[m^2/s]	Dao Diffusivity in electrolyte
+	if (use_comsol_for_kappa_and_diff)
+		diff_el = 1e-4 * pow(10.0, -4.43 - 54/(te[i]-229-5e-3*1000) - 0.22*1e-3*1000); //[m^2/s] Comsol - article Diffusivity in electrolyte
 	return diff_el * tau(SimPart(i));
 }
 

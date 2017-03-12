@@ -9,6 +9,13 @@
 #include <sstream>
 #include "solution.h"
 
+template <class T> std::string to_str(const T& x)
+{
+	std::stringstream ss;
+	ss << x;
+	return ss.str();
+}
+
 void Log(const char* str)
 {
 	std::time_t t = std::time(0);   // get time now
@@ -18,7 +25,7 @@ void Log(const char* str)
 		 << (now->tm_mon + 1) << '-'
 		 <<  now->tm_mday << " "
 		 << now->tm_hour << ":" << now->tm_min << ":" << now->tm_sec << " "
-		 << str;
+		 << "(" << to_str(sol.t) << ") " << str;
 	std::ofstream file("res/log.txt", std::ofstream::out | std::ofstream::app);
 	if (file.is_open()) file << res.str() << std::endl;
 	file.close();
@@ -35,10 +42,18 @@ double Voltage(){return sol.voltage();}
 
 double kappa(int i)
 {
-	double cx=c_el(i), T = t_el(i);
-	double res = 4.1253e-2 + 5.007e-4 * cx - 4.7212e-7 *cx*cx + 1.5094e-10*cx*cx*cx - 1.6018e-14*cx*cx*cx*cx;
-	//double aux = -10.5 + 0.668*1e-3*cx + 0.494*1e-6*cx*cx + 0.074*T - 1.78*1e-5*cx*T - 8.86*1e-10*cx*cx*T - 6.96*1e-5*T*T + 2.8*1e-8*cx*T*T;
-	//double res = 1e-4 * cx * aux*aux; // Comsol - article
+	double cx=c_el(i);
+	double res = 0;
+	if (use_comsol_for_kappa_and_diff)
+	{
+		double T = t_el(i);
+		double aux = -10.5 + 0.668*1e-3*cx + 0.494*1e-6*cx*cx + 0.074*T - 1.78*1e-5*cx*T - 8.86*1e-10*cx*cx*T - 6.96*1e-5*T*T + 2.8*1e-8*cx*T*T;
+		res = 1e-4 * cx * aux*aux; // Comsol - article
+	}
+	else
+	{
+		res = 4.1253e-2 + 5.007e-4 * cx - 4.7212e-7 *cx*cx + 1.5094e-10*cx*cx*cx - 1.6018e-14*cx*cx*cx*cx; //Dao
+	}
 	return res;
 }
 
@@ -88,13 +103,6 @@ void SaveLoad(VectorX & vec, std::string path, bool save)
 {
 	if (save) vec.save(path.c_str());
 	else vec.load(path.c_str());
-}
-
-template <class T> std::string to_str(const T& x)
-{
-	std::stringstream ss;
-	ss << x;
-	return ss.str();
 }
 
 void DataVector::dataSaveLoad(const char * dirPath, bool save)
