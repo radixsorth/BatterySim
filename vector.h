@@ -43,7 +43,7 @@ inline double ParseNumPart(const char* &str, int powMult=1)
 	return res/pow;
 }
 
-inline double ParsedoubleNumber(const char* &str)
+inline double ParseRealNumber(const char* &str)
 {
 	int mult = *str=='-'? -1 : 1;
 	if (*str=='-' || *str=='+') str++;
@@ -239,7 +239,7 @@ public:
 			if (*str==']') return true;
 
 			if (!IsNum(*str) && *str!='-') break;
-			push(ParsedoubleNumber(str));
+			push(ParseRealNumber(str));
 			SkipWhite(str);
 			if (*str != ']' && *str != ',') break;
 			if (*str == ',') str++;
@@ -321,7 +321,7 @@ public:
 			get(i) = get(i-1) + 0.5*h*(V.get(i-1) + V.get(i));
 	}
 	
-	//doublely always changes the vector size
+	//Really always changes the vector size
 	void resize(int N, double val_to_fill = 0)
 	{
 		if (m_N != N)

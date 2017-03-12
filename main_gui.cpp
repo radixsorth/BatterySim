@@ -24,7 +24,7 @@ void ChangeIapp(int sign)
 }
 
 std::string RemoveLeftDir(const std::string & str){size_t pos = str.find('/'); return (pos!=std::string::npos)? str.substr(pos+1) : std::string();}
-double ParsedoubleNumber(const std::string &str, int i){const char * stp = &str[i]; return ParsedoubleNumber(stp);}
+double ParseRealNumber(const std::string &str, int i){const char * stp = &str[i]; return ParseRealNumber(stp);}
 
 bool numeric_string_compare(const std::string& s1, const std::string& s2)
 {
@@ -33,8 +33,8 @@ bool numeric_string_compare(const std::string& s1, const std::string& s2)
 		if (s2.length() <= i) return true;
 		if (IsNum(s1[i]))
 		{
-			double n1 = ParsedoubleNumber(s1, i);
-			double n2 = ParsedoubleNumber(s2, i);
+			double n1 = ParseRealNumber(s1, i);
+			double n2 = ParseRealNumber(s2, i);
 			if (n1 < n2) return true;
 			if (n1 > n2) return false;
 		}
