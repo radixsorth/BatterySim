@@ -13,7 +13,7 @@ struct Solution
     real t, dx;
     int N;
 
-	Solution(int numElems): xsL(numElems), ce(numElems), ce_aux(numElems), phie(numElems), De(numElems-1)
+	Solution(int numElems): xsL(numElems), ce(numElems), ce_aux(numElems), De(numElems-1), phie(numElems)
     {
 		N = numElems;
         t = 0; dx = L/(numElems-1.0); //domain step

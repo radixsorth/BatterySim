@@ -38,8 +38,14 @@ real gamma(real x, int ei)
 // ei ... equation index 
 real delta(real x, int ei)
 {
-	if (ei==1) return 2.0 * K1 * sqrt(csmax1 - csurf1(x)) * sqrt(csurf1(x)) * sqrt(c(x));
-	if (ei==3) return 2.0 * K3 * sqrt(csmax3 - csurf3(x)) * sqrt(csurf3(x)) * sqrt(c(x));
+	if (ei==1) {
+		real csurfx = csurf1(x);
+		return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(c(x));
+	}
+	if (ei==3) {
+		real csurfx = csurf3(x);
+		return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(c(x));
+	}
 	return 0;
 }
 
@@ -114,15 +120,20 @@ int equation(Vector *J, Vector *Q, int ei)
 	
 
 	// 3. iteration
+	Q->fill(0);
 	while (it < max_it && diff > eps)
 	{
 		Q0->copy(Q);
-
 		// 3.1 compute int_exp1 and A = int _ x_L to x_R delta exp ( Q )
 		for (int i=0;i<N;i++)
 		{
 			x=xL(ei) + (i)*h;
-			arg->get(i) = delta(x,ei)*exp(Q->get(i));
+			real deltaVal = delta(x,ei);
+			real qVal = Q->get(i);
+			if (deltaVal == 0)
+				arg->get(i) = 0;
+			else
+				arg->get(i) = deltaVal*exp(qVal);
 		}
 		int_exp1->get(0)=0;
 		for (int i=1;i<N;i++) int_exp1->get(i) = int_exp1->get(i-1) +  h/2.0*( arg->get(i-1) + arg->get(i) );
@@ -291,7 +302,10 @@ int compute_eta(Vector*eta, Vector*j, int ei)
 	for (int i=0;i<N;i++)
 	{
 		x = xL(ei) + i*h;
-		eta->get(i) = 2.0*R*T/F * asinh ( j->get(i) / delta(x, ei) );
+		real deltaVal =  delta(x, ei);
+		real jVal = j->get(i);
+		if (deltaVal == 0) deltaVal = 1e-10;
+		eta->get(i) = 2.0*R*T/F * asinh ( jVal / deltaVal );
 	}
 	return 1;
 }

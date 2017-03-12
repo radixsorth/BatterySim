@@ -5,7 +5,7 @@
 typedef double real;
 enum SimParts{ E1=1, E2=2, E3=3, S1=4, S3=5};
 
-const real StartingIapp = 150.0; // [A/m^2]
+const real StartingIapp = 250.0; // [A/m^2]
 extern real Iapp;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
@@ -77,7 +77,7 @@ inline real c_init(real x){
 	//return 200.0 + 200.0 * sin(PI/L*(x - L/2.0));*/
 }
 /*
-inline real c(real x) {return c_init(x)}
+inline real c(real x) {return c_init(x)}DiffStepsToPotential
 inline real csurf1(real x) { return csurf1_factor*csmax1; }
 inline real csurf3(real x) { return csurf3_factor*csmax3; }
 */

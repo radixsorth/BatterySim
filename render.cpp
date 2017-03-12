@@ -1,5 +1,7 @@
+#include <exception>
 #include <stdio.h>
 #include <string.h>
+#include <fenv.h>
 #include <GL/glut.h>
 #include "solution.h"
 using namespace std;
@@ -285,8 +287,14 @@ void stepFunc() //Main program cycle
 			for (int i = 0; i < ItersToRender; i++)
 				sol.step();
 	}
+	catch(exception & ex)
+	{
+		printf("Chyba %s\n", ex.what());
+		pause();
+	}
 	catch(const char *ex)
 	{
+		printf("Chyba %s\n", ex);
 		pause();
 	}
 	glutPostRedisplay();	//Redraw
@@ -294,6 +302,7 @@ void stepFunc() //Main program cycle
 
 int main(int argc, char **argv)
 {	
+	feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
 	glutInit(&argc, argv);	//Inicializuje glut
 	glutInitDisplayMode(GLUT_DEPTH | GLUT_DOUBLE | GLUT_RGBA);	//Chceme pouzivat RGBA model dva video buffery a hloubkovy buffer (to je pro 3D veci)
 	glutInitWindowPosition(100,100);	//Nastavi pozici okna
