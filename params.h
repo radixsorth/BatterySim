@@ -55,7 +55,7 @@ inline real ChargingCycle(real t)
 
 inline void SetCurrentIapp(real t)
 {
-	Iapp = ChargingCycle(t);
+    Iapp = -30;
 }
 
 // numerical solver setup
@@ -69,8 +69,8 @@ const int V=0;							// verbosity 0: none 2: some 10: full
 const real Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
 
 // global physical constants
-const real R   = 8.3145;              		// [J/mol/K]  universal gas constant
-const real F   = 96458.3;             		// [C/mol]    Faraday constant
+const real R   = 8.314;              		// [J/mol/K]  universal gas constant
+const real F   = 96487;             		// [C/mol]    Faraday constant
 const real tp0= 0.363;         			// [1]        transferrence number of Li ions
 const real PI = 3.14159265358;			// Pi
 
@@ -91,7 +91,7 @@ const real a1 = 3.0/R1s*(1.0-eps1-eps1f);		//[m^-1]      specific pore area
 const real sigma1_eff = sigma1*(1.0-eps1-eps1f);	// effective conductivity
 const real K1=2.344e-11;				
 const real csmax1=51554.0;
-const real csurf1_factor=0.5;
+const real csurf1_factor=0.4955;
 const real diff_solid1 = 1e-14;  //[m^2/s]	Diffusivity in solid
 
 // Nagative electrode (3)
@@ -104,7 +104,7 @@ const real a3 = 3.0/R3s*(1.0-eps3-eps3f);		//[m^-1]      specific pore area
 const real sigma3_eff = sigma3*(1.0-eps3-eps3f);	// effective conductivity
 const real K3=5.0307e-11;
 const real csmax3=30555.0;
-const real csurf3_factor=0.5;
+const real csurf3_factor=0.8551;
 const real diff_solid3 = 3.9e-14;  //[m^2/s]	Diffusivity in solid
 
 // Separator (2)
@@ -112,9 +112,9 @@ const real brugg2 = 4.0;      	       		// [1]        Brugg coefficient
 const real eps2 = 0.724; 	    			// [1]        separator porosity
 
 //temperature params
-const bool simulate_temperature = true; //Whether the temperature should be simulated
-const real InitT   = 293.15;              		// [K]        battery temperature
-const real h_temp = 1.0;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
+const bool simulate_temperature = false; //Whether the temperature should be simulated
+const real InitT   = 298.15;              		// [K]        battery temperature
+const real h_temp = 1e3;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
 const real u_ref_temp_pos = 1.0;		// []			open circuit potential under reference temp positive
 const real u_ref_temp_neg = 1.0;		// []			open circuit potential under reference temp negative
 const real lambda_pos_temp = 1.580;		// [W m^-1 K^-1]	thermal conductivity
@@ -129,7 +129,7 @@ const real rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const real rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 //Aging params
-const bool simulate_aging = true;
+const bool simulate_aging = false;
 const real fakeAgingMultiplier = 1;  // use this to make aging faster
 const real initPFilm = 1e-9; //[m] initial film size of the byproduct
 const real rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
@@ -142,7 +142,7 @@ const real URefS = 0.4;    //[V] reference voltage for the byproduct reaction
 // Initial concentration profiles
 // [mol/m^3]
 inline real c_init(real x){
-	return 600;
+    return 1000.0;
 	const double s1 = 5.0e6, s2 =4e5, s3=1.985e6;
 	double res = 200.0;
 	if (x < xB) return res + x*s1;
