@@ -82,7 +82,6 @@ void DataVector::dataSaveLoad(const char * dirPath, bool save)
 	std::string path = dirPath;
 	SaveLoad(ce, path+"/ce.txt", save);
 	SaveLoad(te, path+"/te.txt", save);
-	SaveLoad(U_hist, path+"/U.txt", save);
 	//Save J1,J2,J3,Q1,Q3,j1,j3,phis1,phis3,phie1,phie2, phie3, phie, eta1, eta3;
 	SaveLoad(Je, path + "/Je.txt", save);
 	SaveLoad(J1, path + "/J1.txt", save);
@@ -121,11 +120,11 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	SaveLoad(_iAppCycleVal, path+"/iapp_vals.txt", save);
 
 	DataVector::dataSaveLoad(dirPath, save);
+	CopyFile(AuxUHistoryFilePath, (path + "/u_hist.txt").c_str());
 
 	N = ce.N();
 	t = params[0]; Iapp = params[1]; _IappRemainingTime = params[2], _actIaap = (int) params[3]; _useIappCycle = params[4] > 0.5f? true : false;
 	lastSave = (int) t;
-	U_hist.xEnd = U_hist.size()-1;
 }
 
 void Solution::save()
@@ -144,20 +143,14 @@ void Solution::load(const char * path)
 	ce_aux.copy(ce);
 	te_aux.copy(te);
 	copyCStoCSR();
-
 	for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onLoad(t, path);
 }
 
 void Solution::saveVoltage()
 {
-	int intTime = (int) t;
-	U_hist.push(voltage());
-	U_hist.xEnd = (real) intTime;
-	if (intTime %5 == 4)
-	{
-		if (system(MK_DIR_CMD "res") !=0) printf("Some error in 'mkdir res' encountered\n");
-		U_hist.save("res/u_hist.txt");
-	}
+	int floorTime = (double) ((int) t);
+	if (system(MK_DIR_CMD AuxDir) !=0) printf("Some error in 'mkdir res' encountered\n");
+	AddLine(AuxUHistoryFilePath, floorTime, voltage());
 }
 
 void Solution::dump()

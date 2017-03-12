@@ -6,8 +6,18 @@
 typedef double real;
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 
+#define ONDROVY_CYKLY 1
+
+#if ONDROVY_CYKLY
+const real IappCycVal[] = {-30,-150,0,150};
+const real IappCycTime[] = {40,10,40,10};
+const real IappCycVal2[] = {30,150,0,-150};
+const real IappCycTime2[] = {40,10,40,10};
+const real IappCycleSwitchTime = 1000;
+#else
 const real IappCycVal[] = {-30}; //{100,0,-100.1,0};
 const real IappCycTime[] = {2,1,2,1};
+#endif
 
 extern real Iapp;				// [A/m^2]
 //real Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
@@ -41,7 +51,7 @@ const real R1s  = 2e-6;            	  		// [m]        particle radius
 const real eps1 = 0.385; 				// [1]        electrode porosity
 const real eps1f= 0.025;
 const real brugg1 = 4.0;				// [1]        Brugg coefficient
-const real a1 = 3.0/R1s*(1.0-eps1-eps1f);		//[m^2]      specific pore area
+const real a1 = 3.0/R1s*(1.0-eps1-eps1f);		//[m^-1]      specific pore area
 const real sigma1_eff = sigma1*(1.0-eps1-eps1f);	// effective conductivity
 const real K1=2.344e-11;				
 const real csmax1=51554.0;
@@ -54,7 +64,7 @@ const real R3s  = 2e-6;            	  		// [m]        particle radius
 const real eps3 = 0.485; 	    			// [1]        electrode porosity
 const real eps3f= 0.0326;
 const real brugg3 = 4.0;      	       		// [1]        Brugg coefficient
-const real a3 = 3.0/R3s*(1.0-eps3-eps3f);		//[m^2]      specific pore area
+const real a3 = 3.0/R3s*(1.0-eps3-eps3f);		//[m^-1]      specific pore area
 const real sigma3_eff = sigma3*(1.0-eps3-eps3f);	// effective conductivity
 const real K3=5.0307e-11;
 const real csmax3=30555.0;
@@ -83,6 +93,7 @@ const real rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const real rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 //Aging params
+const bool simulate_aging = false;
 const real initPFilm = 2e-6; //[m] initial film size of the byproduct
 const real rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
 const real Mp = 7.3e4;     //[mol/kg]
@@ -142,9 +153,10 @@ const int N=100; 		//Number of elements to divide area in
 const int N_solid = 50; //Number of elements for each N element (for simulation of solid diffusion)
 const int iB = (int)(xB/L * (N-1) + 1); //Index of element where separator starts (position xB)
 const int iC = (int)(xC/L * (N-1) + 1); //Index of element where negative electrode starts (position xC);
-const int DiffStepsToPotential = (int)3e2; //How many diffusion steps should be done for one potential one
+const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
-const real time_delta = 5e-4; //dt in simulation
+const real time_delta = 1e-3; //dt in simulation
+const int DefaultSaveAfter = 100; //Do save after this much seconds (if not overriden from command line)
 
 inline bool IsPositiveEl(int i){return i < iB;}
 inline bool IsNegativeEl(int i){return i >= iC;}
@@ -160,5 +172,7 @@ inline SimParts SimPart(int i){
 //-----------------Non simulation
 #define ExportDir "export"
 #define SaveDir "saves"
+#define AuxDir "res"
+#define AuxUHistoryFilePath "res/u_hist.txt"
 
 #endif //__PARAMS_H__

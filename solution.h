@@ -19,7 +19,7 @@ template <class T> void Remove(std::vector<T> & vec, T elemToRemove)
 
 struct DataVector
 {
-	VectorX te, ce, J1, J2, J3, Je, Q1, Q3, j1, j3, phis1, phis3, phie1, phie2, phie3, phie, eta1, eta3, csR1, csR3, U_hist,
+	VectorX te, ce, J1, J2, J3, Je, Q1, Q3, j1, j3, phis1, phis3, phie1, phie2, phie3, phie, eta1, eta3, csR1, csR3,
 		PFilm3, js3, Qs3; //Aging values filmThickness, side reaction current, total loss of capacity
 	std::vector<VectorX> cs1, cs3;
 	double t, _IappRemainingTime;
@@ -41,7 +41,6 @@ struct DataVector
 		j1.clone(src.j1); j3.clone(src.j3);
 		eta1.clone(src.eta1); eta3.clone(src.eta3);
 		csR1.clone(src.csR1); csR3.clone(src.csR3);
-		U_hist.clone(src.U_hist);
 		PFilm3.clone(src.PFilm3); js3.clone(src.js3); Qs3.clone(src.Qs3);
 
 		if (cs1.size() != src.cs1.size()) cs1.resize(src.cs1.size());
@@ -84,7 +83,7 @@ struct Solution : DataVector
 
 	Solution(int numElems)
 	{
-		lastSave = 0; saveAfter = 10; actBackUP = 0;
+		lastSave = 0; saveAfter = DefaultSaveAfter; actBackUP = 0;
 
 		_iAppCycleVal.load(IappCycVal, sizeof(IappCycVal) / sizeof(real));
 		_iAppCycleTime.load(IappCycTime, sizeof(IappCycTime) / sizeof(real));
@@ -167,7 +166,8 @@ struct Solution : DataVector
 		Q3.zero();
 		simPotencial(time_delta);
 		PFilm3.fill(initPFilm);
-		calcJs3();
+
+		RewriteFile(AuxUHistoryFilePath);
 		saveVoltage();
 	}
 
@@ -179,6 +179,7 @@ struct Solution : DataVector
 
 	double parasiticPotential3(int ii) //Only valid for negative electrode, ii is local index in it
 	{
+		if (!simulate_aging) return 0;
 		const double j = j3[ii] + js3[ii];
 		double R = RSei + PFilm3[ii]/Kp;
 		return j*R;
@@ -193,6 +194,7 @@ struct Solution : DataVector
 
 	void calcJs3()
 	{
+		if (!simulate_aging) return;
 		for (int ii = 0; ii < js3.size(); ii++)
 		{
 			double coeff = -0.5 * F / (R*t_el(iC + ii)); //0.5 is alphaC
@@ -231,12 +233,31 @@ struct Solution : DataVector
 	{
 		if (_iAppCycleVal.size() < 2) return;
 		_IappRemainingTime -= dt;
+#if ONDROVY_CYKLY
+		if (_IappRemainingTime <= 0)    // two different cycles
+		{
+			if ((int(t /IappCycleSwitchTime) % 2) == 0)
+			{
+				_actIaap = (_actIaap < (int)_iAppCycleTime.size() -1)? _actIaap + 1 : 0;
+				_IappRemainingTime = _iAppCycleTime[_actIaap] + _IappRemainingTime;
+				Iapp = _iAppCycleVal[_actIaap];
+			}
+			else
+			{
+				int n2 = sizeof(IappCycVal2)/sizeof(real);
+				_actIaap = (_actIaap < n2 -1)? _actIaap + 1 : 0;
+				_IappRemainingTime = IappCycTime2[_actIaap] + _IappRemainingTime;
+				Iapp = IappCycVal2[_actIaap];
+			}
+		}
+#else
 		if (_IappRemainingTime <= 0)
 		{
 			_actIaap = (_actIaap < (int)_iAppCycleTime.size() - 1) ? _actIaap + 1 : 0;
 			_IappRemainingTime = _iAppCycleTime[_actIaap] + _IappRemainingTime;
 			updateIApp();
 		}
+#endif
 	}
 
 	void step(real dt = time_delta)
@@ -247,7 +268,7 @@ struct Solution : DataVector
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
 		if (simulate_temperature) simTemperature(dt);
-		simAging(dt);
+		if (simulate_aging) simAging(dt);
 		if (_useIappCycle) simIAppCycles(dt);
 
 		int timeBef = (int)t;

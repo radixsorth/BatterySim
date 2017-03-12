@@ -370,7 +370,9 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, UI::InputParent
 		clearElems();
 
 		real rangeU = 6;
-		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(sol.U_hist, rangeU, "U history"));
+		static VectorX histU;
+		histU.load(AuxUHistoryFilePath);
+		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(histU, rangeU, "U history"));
 
 
 		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(sol.eta1, "Eta1"));

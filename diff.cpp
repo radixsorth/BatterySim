@@ -23,11 +23,15 @@ double fluxm(const Vector & u, const Vector & te, int x)
 
 double jeNeg(const Vector & j3, const Vector & js3, int x)
 {
-	return j3[x] - (j3[x] > 0)? js3[x] : 0;
+	if (simulate_aging)
+		return j3[x] - ((j3[x] > 0)? js3[x] : 0);
+	return j3[x];
 }
 double jsNeg(const Vector & j3, const Vector & js3, int x)
 {
-	return j3[x] - (j3[x] < 0)? js3[x] : 0;
+	if (simulate_aging)
+		return j3[x] - (j3[x] < 0)? js3[x] : 0;
+	return j3[x];
 }
 
 void Solution::simDiffusion(real dt)

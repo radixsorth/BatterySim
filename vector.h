@@ -39,6 +39,18 @@ inline bool TryParseNum(const char * str, int &res)
 	return true;
 }
 
+inline bool AddLine(const char * path, double a, double b)
+{
+	FILE *fp=fopen(path, "a");
+	if (fp)
+	{
+		fprintf(fp,"%e\t%e\n", a, b);
+		fclose(fp);
+		return true;
+	}
+	return false;
+}
+
 inline bool AddLine(const char * path, double a, double b, double c, double d)
 {
 	FILE *fp=fopen(path, "a");
@@ -49,6 +61,62 @@ inline bool AddLine(const char * path, double a, double b, double c, double d)
 		return true;
 	}
 	return false;
+}
+inline void RewriteFile(const char * path)
+{
+	FILE *fp=fopen(path, "w");
+	if (fp)	fclose(fp);
+}
+
+inline int CopyFile(const char *from, const char *to)
+{
+	FILE *fd_to, *fd_from;
+	char buf[4096];
+	ssize_t nread;
+
+	fd_from = fopen(from, "r");
+	if (fd_from < 0)
+		return -1;
+
+	fd_to = fopen(to, "w");
+	if (fd_to < 0)
+		goto out_error;
+
+	while ((nread = fread(buf, 1, sizeof(buf), fd_from)))
+	{
+		char *out_ptr = buf;
+		ssize_t nwritten;
+
+		do {
+			nwritten = fwrite(out_ptr, 1, nread, fd_to);
+
+			if (nwritten >= 0)
+			{
+				nread -= nwritten;
+				out_ptr += nwritten;
+			}
+			else goto out_error;
+		} while (nread > 0);
+	}
+
+	if (nread == 0)
+	{
+		if (fclose(fd_to) < 0)
+		{
+			fd_to = 0;
+			goto out_error;
+		}
+		fclose(fd_from);
+
+		return 0;
+	}
+
+  out_error:
+
+	if (fd_from) fclose(fd_from);
+	if (fd_to) fclose(fd_to);
+
+	return -1;
 }
 
 
@@ -163,7 +231,7 @@ public:
 	bool load(const char *path)
 	{
 		FILE*out=fopen(path,"r");
-		if (!out) {printf("Unable to open file %s for writing\n", path); fflush(stdout); throw "Unable to load file";}
+		if (!out) {printf("Unable to open file %s for reading.\n", path); fflush(stdout); return false;}
 		double ignore, ignore2;
 		int N = 0;
 		while (fscanf (out,"%le\t%le\n", &ignore, &ignore2) == 2) N++;
