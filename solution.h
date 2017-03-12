@@ -209,12 +209,15 @@ struct Solution : DataVector
 	{
 		static int counter = 0;
 		counter++;
-		if (counter >= DiffStepsToPotential) { simPotencial(dt); counter = 0; }
+		if (counter >= DiffStepsToPotential)
+		{
+			if (_useIappCycle) SetCurrentIapp(t);
+			simPotencial(dt); counter = 0;
+		}
 		simDiffusion(dt);
 		simSolidDiffusion(dt);
 		if (simulate_temperature) simTemperature(dt);
 		if (simulate_aging) simAging(dt);
-		if (_useIappCycle) SetCurrentIapp(t);
 
 		int timeBef = (int)t;
 		t += dt;

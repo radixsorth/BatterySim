@@ -53,9 +53,39 @@ inline real ChargingCycle(real t)
 	return dir*30;
 }
 
+inline real ComplexChargingCycle(real t)
+{
+	static int phase = -1; //-2: const volt discharg, -1: const current dischare, 1 const current charge, 2 const voltage charge
+	const real constantCurrent = 30;
+	const real chargingVoltage = 4.2;
+	const real dischargingVoltage = 4.0;
+	const real currentVoltage = Voltage();
+	real resIapp = 0;
+	switch(phase)
+	{
+		case -2:
+			resIapp = currentVoltage < dischargingVoltage? Iapp + 0.5: Iapp - 0.5;
+			if (resIapp >= -5) {phase = 1; Log("Completely discharged.");}
+			break;
+		case -1:
+			resIapp = -constantCurrent;
+			if (currentVoltage < dischargingVoltage) phase = -2;
+			break;
+		case  1:
+			resIapp =  constantCurrent;
+			if (currentVoltage > chargingVoltage) phase = 2;
+			break;
+		case  2:
+			resIapp = currentVoltage < chargingVoltage? Iapp + 0.5: Iapp - 0.5;
+			if (resIapp <= 5) {phase = -1;  Log("Completely charged.");}
+			break;
+	}
+	return resIapp;
+}
+
 inline void SetCurrentIapp(real t)
 {
-    Iapp = -30;
+	Iapp = ComplexChargingCycle(t);
 }
 
 // numerical solver setup
@@ -112,9 +142,9 @@ const real brugg2 = 4.0;      	       		// [1]        Brugg coefficient
 const real eps2 = 0.724; 	    			// [1]        separator porosity
 
 //temperature params
-const bool simulate_temperature = false; //Whether the temperature should be simulated
+const bool simulate_temperature = true; //Whether the temperature should be simulated
 const real InitT   = 298.15;              		// [K]        battery temperature
-const real h_temp = 1e3;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
+const real h_temp = 1.0;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
 const real u_ref_temp_pos = 1.0;		// []			open circuit potential under reference temp positive
 const real u_ref_temp_neg = 1.0;		// []			open circuit potential under reference temp negative
 const real lambda_pos_temp = 1.580;		// [W m^-1 K^-1]	thermal conductivity
@@ -129,7 +159,7 @@ const real rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const real rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 //Aging params
-const bool simulate_aging = false;
+const bool simulate_aging = true;
 const real fakeAgingMultiplier = 1;  // use this to make aging faster
 const real initPFilm = 1e-9; //[m] initial film size of the byproduct
 const real rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
@@ -142,14 +172,7 @@ const real URefS = 0.4;    //[V] reference voltage for the byproduct reaction
 // Initial concentration profiles
 // [mol/m^3]
 inline real c_init(real x){
-    return 1000.0;
-	const double s1 = 5.0e6, s2 =4e5, s3=1.985e6;
-	double res = 200.0;
-	if (x < xB) return res + x*s1;
-	res += xB*s1;
-	if (x < xC) return res + (x - xB)*s2;
-	res += (xC-xB)*s2;
-	return res + (x - xC)*s3;//*/
+	return 1000.0;
 	//return 200.0 + 200.0 * sin(PI/L*(x - L/2.0));
 }
 

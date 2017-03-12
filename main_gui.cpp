@@ -452,6 +452,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		UI::Label(0.43f, 0.97f, to_str("SOC: ") + to_str(sol.SOC())).draw();
 		UI::Label(0.65f, 0.97f, to_str("Next save: ") + to_str(sol.nextSave()) ).draw();
 		UI::Label(0.25f, 0.95f, to_str("IApp: ") + to_str(Iapp) + to_str(sol._useIappCycle? " cycle" : "") ).draw();
+		UI::Label(0.43f, 0.95f, to_str("U: ") + to_str(sol.voltage())).draw();
 		UI::Line(0, y_menu, 1.0f, 0.0f).draw();
 		UI::Window::draw();
 	}

@@ -15,7 +15,7 @@ int main(int argc, char **argv)
 	while(sol.tryStep())
 	{
 		steps++;
-		if (steps % 10000) printf("Simulation time: %lf, voltage: %lf\r", sol.t, sol.voltage());
+		if (steps % 50 == 0) printf("Simulation time: %lf, voltage: %lf\r", sol.t, sol.voltage());
 	}
 	printf("Simulation ended in %lf\r", sol.t);
 }
