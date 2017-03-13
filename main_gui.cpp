@@ -115,7 +115,7 @@ struct HistoryView: UI::UIElemGroup, public UI::ButtonParent, public UI::InputPa
 	VectorX * _currVar;
 
 	HistoryView(VectorX* currVar, const char * varName): _varName(varName), _currVar(currVar)
-	{	
+	{
 		_mmp = new UI::MouseMultiPlot(0.1f, y_upper - buttHeight - 0.03f, 0.8f, h_upper);
 		_mmp->desc = varName;
 		_mmp->fitData(currVar);
@@ -490,6 +490,8 @@ int main(int argc, char **argv)
 {
 	Log("test");
 	feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
+	// for systems with buggy graphics drivers (e.g. using i915 on Linux 4.4), use the following command instead
+	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT & ~FE_INVALID);
 	sol.parseParams(argc, argv);
 	glutInit(&argc, argv);	//Inicializuje glut
 	mainWindow.init(800, 800, "Battery Simulator");
