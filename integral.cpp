@@ -332,7 +332,7 @@ void compute_phi(Vector*phi, Vector*J, SimParts ei)
 }
 
 
-// compute eta1 and eta3 from the Buttler-Volmer relationship
+// compute eta1 and eta3 from the Butler-Volmer relationship
 // eta = 2RT/F argsinh( j / delta )
 int compute_eta1(Vector*eta, Vector*j, SimParts ei)
 {
@@ -381,7 +381,7 @@ void Solution::simPotential(double dt, bool init_step)
 	compute_phi(&phie2, &J2, E2);	// J2 is unused, it's there just for compatibilty reasons of the algorithm
 	compute_phi(&phie3, &J3, E3);
 
-	// 6. compute eta1 and eta3 from the Buttler-Volmer relationship
+    // 6. compute eta1 and eta3 from the Butler-Volmer relationship
 	compute_eta1(&eta1, &j1, E1);
 	compute_eta3(&eta3, &j3, E3);
 

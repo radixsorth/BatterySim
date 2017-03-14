@@ -9,7 +9,7 @@ inline double Diff(const Vector & te, int i)
 {
 	double diff_el = 7.5e-10;  //[m^2/s]	Dao Diffusivity in electrolyte
 	if (use_comsol_for_kappa_and_diff)
-		diff_el = 1e-4 * pow(10.0, -4.43 - 54/(te[i]-229-5e-3*1000) - 0.22*1e-3*1000); //[m^2/s] Comsol - article Diffusivity in electrolyte
+        diff_el = 1e-4 * pow(10.0, -4.43 - 54/(te[i]-229-5e-3*1000) - 0.22*1e-3*1000); //[m^2/s] Comsol - article Diffusivity in electrolyte (for c = 1000)
 	return diff_el * tau(SimPart(i));
 }
 

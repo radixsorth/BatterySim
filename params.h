@@ -215,7 +215,10 @@ double kappa(int i);
 // ei ... domain index
 inline double kappa_eff(int i, SimParts ei)
 {
-	return tau(ei) * kappa(i);
+  if (use_comsol_for_kappa_and_diff)
+    return kappa(i);
+  else
+    return tau(ei) * kappa(i);
 }
 
 
