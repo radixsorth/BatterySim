@@ -2,6 +2,7 @@
 #include "params.h"
 #include "vector.h"
 #include "timediff.h"
+#include "trimatrix.h"
 
 template <class T> void Remove(std::vector<T> & vec, T elemToRemove)
 {
@@ -75,6 +76,16 @@ struct Solution : DataVector
 	VectorX te_aux, ce_aux, cs_aux;
 	double dx;
 	int N;
+	
+	bool simDiffusion_DnMatrix_allocated;
+        TriMatrix MsD1; // simDiffusion DnMatrix
+        TriMatrix MsD3; // simDiffusion DnMatrix
+        DnMatrix MsDRHSS1;
+        DnMatrix MsDRHSS3;
+
+        bool diffusion_DnMatrix_allocated;
+        TriMatrix MT;
+        DnMatrix MTRHS;
 
 	int lastSave;
 	int saveAfter;
@@ -94,6 +105,9 @@ struct Solution : DataVector
 	Solution(int numElems)
 	{
 		lastSave = 0; saveAfter = DefaultSaveAfter; actBackUP = 0;
+		
+		simDiffusion_DnMatrix_allocated = false;
+		diffusion_DnMatrix_allocated = false;
 
 		N = numElems;
 		t = 0; dx = L / (numElems - 1.0); //domain step

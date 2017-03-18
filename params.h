@@ -232,6 +232,8 @@ const int ItersToRender = 150; //How many iterations before one render
 const double time_delta = 1e-3; //dt in simulation
 const int DefaultSaveAfter = 1000; //Do save after this much seconds (if not overriden from command line)
 
+const bool use_implicit_solver = !true;	// RF 2017.03.18: implicit solver for diffusion
+
 inline bool IsPositiveEl(int i){return i < iB;}
 inline bool IsNegativeEl(int i){return i >= iC;}
 inline bool IsSeparator(int i){return i>=iB && i < iC;}
