@@ -91,7 +91,6 @@ void Solution::simDiffusion(double dt)
 		for (int i=0;i<N;i++) ce[i] = fmax(0, MT.RHS.get(i,0) );
 	} else
 	{
-		// TODO: zde chybi porosity u casove derivace! eps1, eps2
 		ce_aux.fill(0);
 		for (int i = 1; i < ce_aux.N()-1; i++)
 		{
@@ -99,11 +98,13 @@ void Solution::simDiffusion(double dt)
 		}
 		for (int i =0; i < iB; i++) 	ce_aux[i] += dt*transf_pos*j1[i];
 		for (int i =iC; i < N; i++) 	ce_aux[i] += dt*transf_neg*jeNeg(j3, js3, i-iC);
-		
-		for (int i = 1; i < N; i++) {ce[i] += ce_aux[i]; if (ce[i] < 0) ce[i] = 0;}
+
+		for (int i = 0; i < iB; i++)  ce[i] += ce_aux[i]/eps1;
+		for (int i = iB; i < iC; i++) ce[i] += ce_aux[i]/eps2;
+		for (int i = iC; i < N; i++)  ce[i] += ce_aux[i]/eps3;
+		for (int i = 0; i < N; i++) if (ce[i] < 0) ce[i] = 0;
 		ce[0] = ce[1]; ce[ce.N()-1]=ce[ce.N()-2];
 	}
-	//handleEdge(iB); handleEdge(iC);
 }
 
 void SimSolidDiffusion(Vector & cs, Vector & cs_aux, double dt, double j, double R_solid, double diff_solid, double maxValue)
