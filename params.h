@@ -227,12 +227,19 @@ const int iC = (int)(xC/L * (N-1.0) + 1.0); //Index of element where negative el
 const double hNorm = L/(N-1.0);
 const double hInv =  (N-1.0)/L;
 //RF8.3. const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
-const int DiffStepsToPotential = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
-const double time_delta = 1e-3; //dt in simulation
 const int DefaultSaveAfter = 1000; //Do save after this much seconds (if not overriden from command line)
 
+#define useIMPLICIT_DIFFUSION
+#ifdef useIMPLICIT_DIFFUSION
+const double time_delta = 1e-1; //dt in simulation
+const int DiffStepsToPotential = 10;//(int)1e3; //How many diffusion steps should be done for one potential one
+const bool use_implicit_solver = true;	// RF 2017.03.18: implicit solver for diffusion
+#else
+const double time_delta = 1e-3; //dt in simulation
+const int DiffStepsToPotential = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
 const bool use_implicit_solver = !true;	// RF 2017.03.18: implicit solver for diffusion
+#endif
 
 inline bool IsPositiveEl(int i){return i < iB;}
 inline bool IsNegativeEl(int i){return i >= iC;}
