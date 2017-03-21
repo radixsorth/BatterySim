@@ -45,9 +45,7 @@ void Solution::simDiffusion(double dt)
 	const double transf_neg = a3 * (1.0 - tp0);
 	const double hInv = (N-1)/L; //inversion of h
 	const double coeff = dt*hInv*hInv; // dt/h^2
-	
-	double EPS1 = 1.0; // FIXME porosity
-	double EPS3 = 1.0; // FIXME porosity
+
 	if (use_implicit_solver)
 	{
 		if (!diffusion_DnMatrix_allocated)
@@ -64,21 +62,23 @@ void Solution::simDiffusion(double dt)
 		for (int i=1;i<iB;i++)
 		{
 			MT.get(i,i-1) = - coeff*Diff(te, i-1);
-			MT.get(i,i) = EPS1 + coeff*( Diff(te, i-1) + Diff(te, i)  );
+			MT.get(i,i) = eps1 + coeff*( Diff(te, i-1) + Diff(te, i)  );
 			MT.get(i,i+1) = - coeff*Diff(te, i);
-			MT.RHS.get(i,0) = EPS1 * ce[i] + dt*transf_pos*j1[i];
+			MT.RHS.get(i,0) = eps1 * ce[i] + dt*transf_pos*j1[i];
 		}
 		for (int i=iB;i<iC;i++)
 		{
-			MT.get(i,i) = 1.0;
-			MT.RHS.get(i,0) = ce[i];
+			MT.get(i,i-1) = - coeff*Diff(te, i-1);
+			MT.get(i,i) = eps2 + coeff*( Diff(te, i-1) + Diff(te, i)  );
+			MT.get(i,i+1) = - coeff*Diff(te, i);
+			MT.RHS.get(i,0) = eps2 * ce[i];
 		}
 		for (int i=iC;i<N-1;i++)
 		{
 			MT.get(i,i-1) = - coeff*Diff(te, i-1);
-			MT.get(i,i) = EPS3 + coeff*( Diff(te, i-1) + Diff(te, i)  );
+			MT.get(i,i) = eps3 + coeff*( Diff(te, i-1) + Diff(te, i)  );
 			MT.get(i,i+1) = - coeff*Diff(te, i);
-			MT.RHS.get(i,0) = EPS3 * ce[i] + dt*transf_neg*jeNeg(j3, js3, i-iC);;
+			MT.RHS.get(i,0) = eps3 * ce[i] + dt*transf_neg*jeNeg(j3, js3, i-iC);;
 		}
 
 		// last row
