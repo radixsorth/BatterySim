@@ -86,7 +86,7 @@ void solve()
 	// allocate c
 	c.get(0,0) = DU[0]/D[0];
 	for (int i=1;i<N-1;i++) c.get(i,0)=DU[i]/(D[i] - DL[i-1]*c.get(i-1,0));
-	#pragma omp parallel for schedule(static)
+//	#pragma omp parallel for schedule(static)
 	for (int col=0;col<RHS.Ncols;col++)
 	{
 		d.get(0,col) = RHS.get(0,col)/D[0];
