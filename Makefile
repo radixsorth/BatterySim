@@ -1,5 +1,5 @@
 SOURCES = solution.cpp integral.cpp diff.cpp temp.cpp aging.cpp
-#CFLAGS = -Wall -O3 -fopenmp
+#CFLAGS = -Wall -O3 -fopenmp -lgomp
 CFLAGS = -Wall -O3 
 LIBS = -lglut -lGL -lGLU
 

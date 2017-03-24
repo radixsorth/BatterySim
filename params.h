@@ -232,7 +232,7 @@ const int DefaultSaveAfter = 1000; //Do save after this much seconds (if not ove
 
 #define useIMPLICIT_DIFFUSION
 #ifdef useIMPLICIT_DIFFUSION
-const double time_delta = 1e-1; //dt in simulation
+const double time_delta = 1e-2; //dt in simulation
 const int DiffStepsToPotential = 10;//(int)1e3; //How many diffusion steps should be done for one potential one
 const bool use_implicit_solver = true;	// RF 2017.03.18: implicit solver for diffusion
 #else

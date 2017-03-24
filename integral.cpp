@@ -220,11 +220,11 @@ again:
 // Vlada_damping adaptivity
 
 #ifdef Vlada_damping_adaptivity
-		if (isnan(diff) || diff > 0.01) {
+		if (isnan(diff) || diff > 1e-5) {
 			if (m_Vlada_damping > 1e-8)
 			{
 //				printf("NAN detected diff %e Vlada_damping %e goto again\n",diff, m_Vlada_damping);
-				m_Vlada_damping /= 1.1;
+				m_Vlada_damping /= 2.0;
 				Q->copy(Q0);
 				goto again;
 			}
