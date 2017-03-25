@@ -91,7 +91,8 @@ inline void SetCurrentIapp(double t)
 }
 
 // numerical solver setup
-const double eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
+//const double eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
+const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
 const double eps_temp = 1e-3;				// terminating residual size for temperature diffusion
 const int max_it= (int)1e6;					// maximum iterations
 const int max_it_temp = 30;				// max iterations for temperature diffusion

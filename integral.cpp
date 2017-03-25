@@ -112,7 +112,7 @@ double xR(int ei)
 }
 
 // improved iteration scheme ... using Q as unknown function
-int equation(Vector *J, Vector *Q, SimParts ei, bool init_step=false)
+int equation_v1(Vector *J, Vector *Q, SimParts ei, bool init_step)
 {
 	int N=J->N();
 	static Vector st_inner_int, st_arg, st_cache_int, st_Q0, st_int_exp1, st_int_exp2;
@@ -122,7 +122,6 @@ int equation(Vector *J, Vector *Q, SimParts ei, bool init_step=false)
 	// 1. allocate
 	Vector *inner_int = &st_inner_int;	// inner_int integral: int alpha
 	Vector *arg = &st_arg;				// integrand
-//	Vector *Q = new Vector(N);			// function Q = int alpha J - beta (z-xa) - (gamma ln c(z)/c(x_A) + nu(z)-nu(x_A))
 	Vector *cache_int = &st_cache_int;	// cache in the main integral
 	Vector *Q0 = &st_Q0;				// backup vector for Q
 	Vector *int_exp1 = &st_int_exp1;	// outer integral delta(x)exp(Q(x))
@@ -144,7 +143,6 @@ int equation(Vector *J, Vector *Q, SimParts ei, bool init_step=false)
 	{
 		int i = IinEi(ei, ii), iLe = iL(ei), iiLe = J->size() - 1;
 		double gammaPartInt = gamma(ei) * log( c_el(i) / c_el(iLe) );			// gamma must be constant here
-//RF7.3.		double nuPartInt = upsilon(i)*U(i) - upsilon(iLe)*U(iLe); //nu = upsilon*U
 		double nuPartIntU = U(i) - U(iLe); 
 		double nuPartIntFilm = 0;
 		//Parasitic resistance modification for anode nu = U + FRj = U + FR(j_int + j_para)
@@ -214,10 +212,6 @@ again:
 		
 		// 3.6 compute diff
 		diff = Q->diff(Q0);
-		
-
-//		printf("detected diff %e Vlada_damping %e goto again\n",diff, m_Vlada_damping);		
-// Vlada_damping adaptivity
 
 #ifdef Vlada_damping_adaptivity
 		if (isnan(diff) || diff > 1e-5) {
@@ -252,6 +246,141 @@ again:
 //	delete Q;
 	return 1;
 }
+
+// improved iteration scheme ... using Q as unknown function
+int equation_v2(Vector *J, Vector *Q, SimParts ei, bool init_step)
+{
+	int N=J->N();
+	static Vector st_inner_int, st_arg, st_arg2, st_cache_int, st_Q0, st_int_exp1, st_int_exp2;
+	st_inner_int.resize_soft(N); st_arg.resize_soft(N); st_arg2.resize_soft(N); st_cache_int.resize_soft(N);
+	st_Q0.resize_soft(N); st_int_exp1.resize_soft(N); st_int_exp2.resize_soft(N);
+
+	// 1. allocate
+	Vector *inner_int = &st_inner_int;	// inner_int integral: int alpha
+	Vector *arg = &st_arg;				// integrand
+	Vector *arg2 = &st_arg2;				// integrand
+//	Vector *Q = new Vector(N);			// function Q = int alpha J - beta (z-xa) - (gamma ln c(z)/c(x_A) + nu(z)-nu(x_A))
+	Vector *cache_int = &st_cache_int;	// cache in the main integral
+	Vector *Q0 = &st_Q0;				// backup vector for Q
+	Vector *int_exp1 = &st_int_exp1;	// outer integral delta(x)exp(Q(x))
+	Vector *int_exp2 = &st_int_exp2;	// outer integral delta(x)exp(-Q(x))
+
+	double h = (xR(ei) - xL(ei))/((double)N-1.0);		// integration step
+	int it=0;
+	double diff=eps+1.0;
+	double A;							// int delta * exp ( Q )
+	double B;							// int delta * exp (- Q )
+	double expz=1.0;							// integration constant
+
+	// 2. initial guess:::reuse given Q
+//	Q->get(0)=0;
+//	for (int i=1;i<N;i++) Q->get(i) = 0;
+
+	// 2.2 Cache
+	// 2.1 cache integral from -beta
+	for (int ii=0;ii<N;ii++) arg->get(ii) = - beta(IinEi(ei,ii));
+	inner_int->get(0)=0;
+	for (int ii=1;ii<N;ii++) inner_int->get(ii) = inner_int->get(ii-1) + h/2.0*( arg->get(ii-1) + arg->get(ii) );
+	for (int ii=0;ii<N;ii++)
+	{
+		int i = IinEi(ei, ii), iLe = iL(ei), iiLe = J->size() - 1;
+		double gammaPartInt = gamma(ei) * log( c_el(i) / c_el(iLe) );			// gamma must be constant here
+//RF7.3.		double nuPartInt = upsilon(i)*U(i) - upsilon(iLe)*U(iLe); //nu = upsilon*U
+		double nuPartIntU = U(i) - U(iLe); 
+		double nuPartIntFilm = 0;
+		//Parasitic resistance modification for anode nu = U + FRj = U + FR(j_int + j_para)
+		if (ei==E3) nuPartIntFilm = F * (sol.RFilm3(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm3(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
+		cache_int->get(ii) =  -(gammaPartInt + nuPartIntU + nuPartIntFilm) + inner_int->get(ii); // Result of the integral has minus sign
+	}
+
+
+	
+	double m_Vlada_damping = Vlada_damping;
+	if (init_step) 
+	{
+		m_Vlada_damping = 1e-5;
+		Q->fill(0);
+	}
+	it=0;
+	while (it < max_it && diff > eps)
+	{
+		Q0->copy(Q);
+#ifdef Vlada_damping_adaptivity
+again:
+#endif
+		// 3.1 compute int_exp1 and A = int _ x_L to x_R delta exp ( Q / upsilon)
+		for (int ii=0;ii<N;ii++)
+		{
+/*		
+			double deltaVal = delta(ei,ii);
+//RF7.3.			double qVal = Q->get(ii);
+			double qVal = Q->get(ii)  / upsilon();
+			if (fabs(deltaVal) < 1e-10)
+				arg->get(ii) = 0;
+			else if (deltaVal*exp(qVal) > 1e100)
+				throw "Numerical nonsense ocurred in arg calculation";
+			else
+				arg->get(ii) = deltaVal*exp(qVal);
+*/
+			expz = exp(Q->get(ii)  / upsilon());
+			arg->get(ii) = delta(ei,ii)*expz;
+			arg2->get(ii) = delta(ei,ii)/expz;
+		}
+		int_exp1->get(0)=0;
+		int_exp2->get(0)=0;
+		for (int i=1;i<N;i++)
+		{
+			int_exp1->get(i) = int_exp1->get(i-1) +  h/2.0*( arg->get(i-1) + arg->get(i) );
+			int_exp2->get(i) = int_exp2->get(i-1) +  h/2.0*( arg2->get(i-1) + arg2->get(i) );
+		}
+		A=int_exp1->get(N-1);
+		B=int_exp2->get(N-1);
+
+		// 3.3 compute exp(z) where z = asinh(y) where y = \zeta in the paper .....chaos chaos chaos :-]
+		expz = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + A*B) ) / A;
+
+		// 3.4 compute outer integral 
+		for (int ii=0;ii<N;ii++) arg->get(ii) = alpha(IinEi(ei,ii)) * (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0;// - beta(i);
+		inner_int->get(0)=0;
+		for (int ii=1;ii<N;ii++) inner_int->get(ii) = inner_int->get(ii-1) + h/2.0*( arg->get(ii-1) + arg->get(ii) );
+
+		// 3.5 compute next iteration
+		Q->get(0)=0;
+		for (int ii=1;ii<N;ii++) Q->get(ii) = (1.0-m_Vlada_damping)*Q0->get(ii) + m_Vlada_damping*( inner_int->get(ii) + cache_int->get(ii));
+		
+		// 3.6 compute diff
+		diff = Q->diff(Q0);
+
+#ifdef Vlada_damping_adaptivity
+		if (isnan(diff) || diff > 1e-5) {
+			if (m_Vlada_damping > 1e-8)
+			{
+//				printf("NAN detected diff %e Vlada_damping %e goto again\n",diff, m_Vlada_damping);
+				m_Vlada_damping /= 2.0;
+				Q->copy(Q0);
+				goto again;
+			}
+			printf("NAN iteration %05d diff %e \n",it,diff);
+			throw "NaN encountered";
+		}
+#else
+		if (isnan(diff)) {
+			printf("NAN iteration %05d diff %e \n",it,diff);
+			throw "NaN encountered";
+		}
+#endif
+		it++;
+	}
+	// export J
+	J->get(0)=0;
+	for (int ii=1;ii<N;ii++) J->get(ii) = (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0;
+
+	if (V>=1)
+		printf("Complete. Iterations %d Diff:%e\n",it,diff);
+
+	return 1;
+}
+
 
 // coefficient in the compute_phi function: phi' = a J + b Gamma + c
 // ei: equation identifier: E1 E2 E3 S1 S3double a()
@@ -362,11 +491,11 @@ int compute_eta3(Vector*eta, Vector*j, SimParts ei)
 }
 
 
-void Solution::simPotential(double dt, bool init_step)
+void Solution::simPotential(bool init_step)
 {
 	// 2. solve equations for J1 and J3
-	equation(&J1,&Q1,E1,init_step);
-	equation(&J3,&Q3,E3,init_step);
+	equation_v2(&J1,&Q1,E1,init_step);
+	equation_v2(&J3,&Q3,E3,init_step);
 	
 	// 3. differentiate J1 and J3
 	j1.differentiate(J1, xL(1), xR(1));
@@ -381,7 +510,7 @@ void Solution::simPotential(double dt, bool init_step)
 	compute_phi(&phie2, &J2, E2);	// J2 is unused, it's there just for compatibilty reasons of the algorithm
 	compute_phi(&phie3, &J3, E3);
 
-    // 6. compute eta1 and eta3 from the Butler-Volmer relationship
+        // 6. compute eta1 and eta3 from the Butler-Volmer relationship
 	compute_eta1(&eta1, &j1, E1);
 	compute_eta3(&eta3, &j3, E3);
 

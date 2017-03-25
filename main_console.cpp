@@ -1,4 +1,5 @@
 #include "solution.h"
+#include "realtimediff.h"
 
 struct ConsoleOnSaveEventHandler: OnSaveEventHandler
 {
@@ -12,10 +13,13 @@ int main(int argc, char **argv)
 	sol.parseParams(argc, argv);
 	sol.addOnSaveEH(&saveEH);
 	int steps = 0;
+	RealTimeDiff RTD;
 	while(sol.tryStep())
 	{
 		steps++;
 		if (steps % 100 == 0) printf("Simulation time: %lf, voltage: %lf\r", sol.t, sol.voltage());
+		if (sol.t > 3000) break;
 	}
+	printf("\n\rcomputational time: %d secs\n", RTD.diff());
 	printf("Simulation ended in %lf\r", sol.t);
 }
