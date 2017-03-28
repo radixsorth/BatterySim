@@ -197,6 +197,7 @@ struct Solution : DataVector
 	void simPotential(bool init_step);
 	void simDiffusion(double dt);
 	void simSolidDiffusion(double dt);
+	void simSolidDiffusion(double dt, int repeat);
 	void simTemperature(double dt);
 	void simTempDiffusion(double dt);
 
@@ -222,24 +223,21 @@ struct Solution : DataVector
 
 	void step(double dt = time_delta)
 	{
-		static int counter = 0;
+		static int counter = DiffStepsToPotential;
+		static int counter_global = 0;
 		counter++;
 		if (counter >= DiffStepsToPotential)
 		{
-
 			if (_useIappCycle) SetCurrentIapp(t);
-			simPotential(false); counter = 0;
+			simPotential(false); 
+			if ( useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt, DiffStepsToPotential);
+			if ( useDiffusionLongStepSpeedup ) simDiffusion(dt*DiffStepsToPotential);
+			counter = 0;
 		}
-		simDiffusion(dt);
-		simSolidDiffusion(dt);
-		if (simulate_temperature) 
-		{
-			simTemperature(dt);
-		}
-		if (simulate_aging) 
-		{
-			simAging(dt);
-		}
+		if ( !useDiffusionLongStepSpeedup ) simDiffusion(dt);
+		if ( !useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt);
+		if ( simulate_temperature ) simTemperature(dt);
+		if ( simulate_aging ) simAging(dt);
 
 		int timeBef = (int)t;
 		t += dt;
@@ -250,6 +248,7 @@ struct Solution : DataVector
 			save();
 			lastSave = (int)t;
 		}
+		counter_global++;
 	}
 
 	bool tryStep(double dt = time_delta)

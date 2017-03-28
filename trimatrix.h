@@ -3,21 +3,6 @@
 
 #include "dnmatrix.h"
 
-//#define __USELAPACK__
-#ifdef __USELAPACK__
-extern "C"
-{
-//         // lapack routine (Instead of including header files)
-//         void dgesv_(const int *N, const int *m_nrhs, double *A, const int *lda, int *ipiv, double *b, const int *ldb, int *info);
-//         void dgels_(const char *trans, const int *M, const int *N, const int *m_nrhs, double *A, const int *lda, double *b, const int *ldb, double *work, const int * lwork, int *info);
-//         // LU decomoposition of a general matrix
-//         void dgetrf_(int* M, int *N, double* A, int* lda, int* IPIV, int* INFO);
-//         // generate inverse of a matrix given its LU decomposition
-//         void dgetri_(int* N, double* A, int* lda, int* IPIV, double* WORK, int* lwork, int* INFO);
-	extern void dgtsv_(const int *Np, const int *NRHSp, double *DL, double *D, double *DU, double *B, const int *LDBp, int *INFOp);
-}
-#endif
-
 class TriMatrix
 {
 protected:
@@ -74,18 +59,34 @@ void solve(double *RHS, int NRHS)
 void solve()
 {
 	if (RHS.Nrows != N) { printf("TriMatrix::solve(): RHS dimensions %d x %d does not match matrix dimension %d\n",RHS.Nrows,RHS.Ncols,N); return; }
-#ifdef __USELAPACK__
-	int info;
-	int NRHS = RHS.Ncols;
-	dgtsv_(&N, &NRHS, DL, D, DU, RHS.m_matrix, &N, &info);
-	if (info!=0) printf("LAPACK dgtsv_ returned %d\n",info);
-#else
 	// see https://en.wikipedia.org/wiki/Tridiagonal_matrix_algorithm
 	c.resize(N,1);
 	d.resize(N,RHS.Ncols);
 	// allocate c
 	c.get(0,0) = DU[0]/D[0];
 	for (int i=1;i<N-1;i++) c.get(i,0)=DU[i]/(D[i] - DL[i-1]*c.get(i-1,0));
+	for (int col=0;col<RHS.Ncols;col++)
+	{
+		d.get(0,col) = RHS.get(0,col)/D[0];
+		for (int i=1;i<N;i++) d.get(i,col) = ( RHS.get(i,col) - DL[i-1]*d.get(i-1,col) ) / ( D[i] - DL[i-1]*c.get(i-1,0) );
+		// fill solution
+		RHS.get(N-1,col) = d.get(N-1,col);
+		for (int i=N-2;i>=0;i--) RHS.get(i,col) = d.get(i,col) - c.get(i,0) * RHS.get(i+1,col);
+	}
+}
+
+void solve_factorize()
+{
+	if (RHS.Nrows != N) { printf("TriMatrix::solve(): RHS dimensions %d x %d does not match matrix dimension %d\n",RHS.Nrows,RHS.Ncols,N); return; }
+	// see https://en.wikipedia.org/wiki/Tridiagonal_matrix_algorithm
+	c.resize(N,1);
+	d.resize(N,RHS.Ncols);
+	c.get(0,0) = DU[0]/D[0];
+	for (int i=1;i<N-1;i++) c.get(i,0)=DU[i]/(D[i] - DL[i-1]*c.get(i-1,0));
+}
+
+void solve_apply()
+{
 //	#pragma omp parallel for schedule(static)
 	for (int col=0;col<RHS.Ncols;col++)
 	{
@@ -95,8 +96,29 @@ void solve()
 		RHS.get(N-1,col) = d.get(N-1,col);
 		for (int i=N-2;i>=0;i--) RHS.get(i,col) = d.get(i,col) - c.get(i,0) * RHS.get(i+1,col);
 	}
-#endif
 }
+
+void solve_apply(int repeat)
+{
+#ifdef useOPENMP
+	#pragma omp parallel for schedule(static)
+#endif
+	for (int col=0;col<RHS.Ncols;col++)
+	{
+		double RHSLAST=RHS.get(N-1,col);
+		double RHSFIRST=RHS.get(0,col);
+		for (int r=0;r<repeat;r++)
+		{
+			d.get(0,col) = RHSFIRST/D[0];
+			for (int i=1;i<N-1;i++) d.get(i,col) = ( RHS.get(i,col) - DL[i-1]*d.get(i-1,col) ) / ( D[i] - DL[i-1]*c.get(i-1,0) );
+			d.get(N-1,col) = ( RHSLAST - DL[N-2]*d.get(N-2,col) ) / ( D[N-1] - DL[N-2]*c.get(N-2,0) );
+			// fill solution
+			RHS.get(N-1,col) = d.get(N-1,col);
+			for (int i=N-2;i>=0;i--) RHS.get(i,col) = d.get(i,col) - c.get(i,0) * RHS.get(i+1,col);
+		}
+	}
+}
+
 
 void resize(int size)
 {
@@ -120,9 +142,6 @@ TriMatrix(int size=0)// square matrix constructor
 	DU=NULL;
 	DL=NULL;
 	resize(N);
-//	D = new double[N];
-//	DU = new double[N-1];
-//	DL = new double[N-1];
 }
 
 ~TriMatrix()

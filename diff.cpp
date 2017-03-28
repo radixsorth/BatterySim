@@ -40,13 +40,12 @@ double jsNeg(const Vector & j3, const Vector & js3, int x)
 
 void Solution::simDiffusion(double dt)
 {
-//	bool use_implicit_solver = true;
 	const double transf_pos = a1 * (1.0 - tp0);
 	const double transf_neg = a3 * (1.0 - tp0);
 	const double hInv = (N-1)/L; //inversion of h
 	const double coeff = dt*hInv*hInv; // dt/h^2
 
-	if (use_implicit_solver)
+	if (useImplicitSolver)
 	{
 		if (!diffusion_DnMatrix_allocated)
 		{
@@ -126,12 +125,13 @@ void SimSolidDiffusion(Vector & cs, Vector & cs_aux, double dt, double j, double
 
 double fmax(double a, double b) { if (a>b) return a; else return b; }
 
-void Solution::simSolidDiffusion(double dt)
+void Solution::simSolidDiffusion(double dt, int repeat)
 {
-//	bool use_implicit_solver = !true;
 	// time explicit solver:
-	if (use_implicit_solver)
+	if (useImplicitSolver)
 	{
+		double dx1 = R1s/(N_solid-2.0);
+		double dx3 = R3s/(N_solid-2.0);
 		// time implicit solver
 		if (!simDiffusion_DnMatrix_allocated)
 		{
@@ -139,34 +139,35 @@ void Solution::simSolidDiffusion(double dt)
 			MsD3.resize(N_solid);
 			MsD1.RHS.resize(N_solid, cs1.size());
 			MsD3.RHS.resize(N_solid, cs3.size());
+			// fill Tridiagonal matrices
+			// first row
+			const double dtdxdx1=dt/dx1/dx1;
+			const double dtdxdx3=dt/dx3/dx3;
+		
+			MsD1.get(0,0) = 1.0;
+			MsD1.get(0,1) = -1.0;
+			MsD3.get(0,0) = 1.0;
+			MsD3.get(0,1) = -1.0;
+			for (int i=1;i<N_solid-1;i++)
+			{
+				MsD1.get(i,i-1) = -diff_solid1*dtdxdx1*(1.0 - 2.0/((double)i));
+				MsD1.get(i,i) = 1.0 + 2.0*diff_solid1*dtdxdx1*(1.0 - 1.0/((double)i));
+				MsD1.get(i,i+1) = - diff_solid1*dtdxdx1;
+				MsD3.get(i,i-1) = -diff_solid3*dtdxdx3*(1.0 - 2.0/((double)i));
+				MsD3.get(i,i) = 1.0 + 2.0*diff_solid3*dtdxdx3*(1.0 - 1.0/((double)i));
+				MsD3.get(i,i+1) = - diff_solid3*dtdxdx3;
+			}
+			// last row
+			MsD1.get(N_solid-1,N_solid-2) = -1.0;
+			MsD1.get(N_solid-1,N_solid-1) = 1.0;
+			MsD3.get(N_solid-1,N_solid-2) = -1.0;
+			MsD3.get(N_solid-1,N_solid-1) = 1.0;
+			
+			MsD1.solve_factorize();
+			MsD3.solve_factorize();
 			simDiffusion_DnMatrix_allocated = true;
 		}
-		// fill Tridiagonal matrices
-		// first row
-		double dx1 = R1s/(N_solid-2.0);
-		double dx3 = R3s/(N_solid-2.0);
-		const double dtdxdx1=dt/dx1/dx1;
-		const double dtdxdx3=dt/dx3/dx3;
-		
-		MsD1.get(0,0) = 1.0;
-		MsD1.get(0,1) = -1.0;
-		MsD3.get(0,0) = 1.0;
-		MsD3.get(0,1) = -1.0;
-		for (int i=1;i<N_solid-1;i++)
-		{
-			MsD1.get(i,i-1) = -diff_solid1*dtdxdx1*(1.0 - 2.0/((double)i));
-			MsD1.get(i,i) = 1.0 + 2.0*diff_solid1*dtdxdx1*(1.0 - 1.0/((double)i));
-			MsD1.get(i,i+1) = - diff_solid1*dtdxdx1;
-			MsD3.get(i,i-1) = -diff_solid3*dtdxdx3*(1.0 - 2.0/((double)i));
-			MsD3.get(i,i) = 1.0 + 2.0*diff_solid3*dtdxdx3*(1.0 - 1.0/((double)i));
-			MsD3.get(i,i+1) = - diff_solid3*dtdxdx3;
-		}
-		// last row
-		MsD1.get(N_solid-1,N_solid-2) = -1.0;
-		MsD1.get(N_solid-1,N_solid-1) = 1.0;
-		MsD3.get(N_solid-1,N_solid-2) = -1.0;
-		MsD3.get(N_solid-1,N_solid-1) = 1.0;
-		
+
 		// fill rhs vectors
 		for (unsigned int j = 0; j < cs1.size(); j++)
 		{
@@ -181,15 +182,20 @@ void Solution::simSolidDiffusion(double dt)
 			MsD3.RHS.get(N_solid-1,j) = - jsNeg(j3, js3, j)/diff_solid3*dx3;
 		}
 		
-		MsD1.solve();
-		MsD3.solve();
+		if (repeat > 1)
+		{
+			MsD1.solve_apply(repeat);
+			MsD3.solve_apply(repeat);
+		} else
+		{
+			MsD1.solve_apply();
+			MsD3.solve_apply();
+		}
 
 		for (int i=0;i<N_solid;i++)
 		{
 			for (unsigned int j=0;j<cs1.size();j++) cs1[j][i] = fmax(MsD1.RHS.get(i,j),0);
 			for (unsigned int j=0;j<cs3.size();j++) cs3[j][i] = fmax(MsD3.RHS.get(i,j),0);
-//			for (unsigned int j=0;j<cs1.size();j++) cs1[j][i] = MsDRHSS1.get(i,j);
-//			for (unsigned int j=0;j<cs3.size();j++) cs3[j][i] = MsDRHSS3.get(i,j);
 		}
 	} else
 	{
@@ -197,6 +203,12 @@ void Solution::simSolidDiffusion(double dt)
 		for (unsigned int i = 0; i < cs3.size(); i++) SimSolidDiffusion(cs3[i], cs_aux, dt, jsNeg(j3, js3, i), R3s, diff_solid3, csmax3);
 	}
 	copyCStoCSR();
+}
+
+
+void Solution::simSolidDiffusion(double dt)
+{
+	simSolidDiffusion(dt, 1);
 }
 
 

@@ -231,16 +231,16 @@ const double hInv =  (N-1.0)/L;
 const int ItersToRender = 150; //How many iterations before one render
 const int DefaultSaveAfter = 1000; //Do save after this much seconds (if not overriden from command line)
 
-#define useIMPLICIT_DIFFUSION
-#ifdef useIMPLICIT_DIFFUSION
-const double time_delta = 1e-2; //dt in simulation
-const int DiffStepsToPotential = 10;//(int)1e3; //How many diffusion steps should be done for one potential one
-const bool use_implicit_solver = true;	// RF 2017.03.18: implicit solver for diffusion
-#else
+
+
+#define useOPENMP
+const bool useSolidDiffusionContinuousMegaStepSpeedup = true; // perform DiffStepsToPotential steps continously ---> use openMP to speed up the computation
+const bool useDiffusionLongStepSpeedup = true;			// use DiffStepsToPotential * time_delta as a single time step for the diffusion in electrolyte ---> speedup
+const bool useImplicitSolver = true;	// true = use implicit solver for diffusion ODEs, false = use explicit solver for diffusion ODEs
+
 const double time_delta = 1e-3; //dt in simulation
 const int DiffStepsToPotential = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
-const bool use_implicit_solver = !true;	// RF 2017.03.18: implicit solver for diffusion
-#endif
+
 
 inline bool IsPositiveEl(int i){return i < iB;}
 inline bool IsNegativeEl(int i){return i >= iC;}
