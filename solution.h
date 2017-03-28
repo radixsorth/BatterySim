@@ -230,12 +230,22 @@ struct Solution : DataVector
 		{
 			if (_useIappCycle) SetCurrentIapp(t);
 			simPotential(false); 
-			if ( useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt, DiffStepsToPotential);
-			if ( useDiffusionLongStepSpeedup ) simDiffusion(dt*DiffStepsToPotential);
+			if ( useImplicitSolver )
+			{
+				if ( useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt, DiffStepsToPotential);
+				if ( useDiffusionLongStepSpeedup ) simDiffusion(dt*DiffStepsToPotential);
+			}
 			counter = 0;
 		}
-		if ( !useDiffusionLongStepSpeedup ) simDiffusion(dt);
-		if ( !useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt);
+		if ( !useImplicitSolver )
+		{
+			if ( !useDiffusionLongStepSpeedup ) simDiffusion(dt);
+			if ( !useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt);
+		} else
+		{
+			simDiffusion(dt);
+			simSolidDiffusion(dt);
+		}
 		if ( simulate_temperature ) simTemperature(dt);
 		if ( simulate_aging ) simAging(dt);
 
