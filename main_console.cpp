@@ -18,7 +18,7 @@ int main(int argc, char **argv)
 	{
 		steps++;
 		if (steps % 100 == 0) printf("Simulation time: %lf, voltage: %lf\r", sol.t, sol.voltage());
-		if (sol.t > 3000) break;
+//		if (sol.t > 3000) break;
 	}
 	printf("\n\rcomputational time: %d secs\n", RTD.diff());
 	printf("Simulation ended in %lf\r", sol.t);
