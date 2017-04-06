@@ -237,7 +237,7 @@ struct Solution : DataVector
 			}
 			counter = 0;
 		}
-		if ( !useImplicitSolver )
+		if ( useImplicitSolver )
 		{
 			if ( !useDiffusionLongStepSpeedup ) simDiffusion(dt);
 			if ( !useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt);
