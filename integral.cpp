@@ -12,7 +12,7 @@ int IinEi(SimParts ei, int ii)
 
 // returns a F^2 / 2/R/T * (1/sigma + 1/kappa_eff)
 // x .... position
-// ei ... equation index 
+// ei ... equation index
 double alpha(int i)
 {
 //RF7.3.	if (IsPositiveEl(i)) return a1*F*F/2.0/R/t_el(i)*(1.0/sigma1_eff + 1.0/kappa_eff(i, E1));
@@ -24,7 +24,7 @@ double alpha(int i)
 
 // returns Iapp/sigma*F/2/R/T
 // x .... position
-// ei ... equation index 
+// ei ... equation index
 double beta(int i)
 {
 //RF7.3.	if (IsPositiveEl(i)) return Iapp/sigma1_eff*F/2.0/R/t_el(i);
@@ -41,7 +41,7 @@ double beta(int i)
 }
 
 // returns 1-tp0
-// ei ... equation index 
+// ei ... equation index
 double gamma(SimParts ei)
 {
 //RF7.3.	if (ei==1) return 1.0-tp0;
@@ -55,20 +55,22 @@ double gamma(SimParts ei)
 
 // returns 2 * K * (c_s,max - c_s,surf) ^ 0.5 * c^0.5 * c_s,surf^0.5
 // x .... position
-// ei ... equation index 
+// ei ... equation index
 double delta(SimParts ei, int ii)
 {
 	const double reg = 1e-11;
-	int i = IinEi(ei, ii);
+//	int i = IinEi(ei, ii);
 	if (ei==1) {
-		double csurfx = sol.csR1[ii];
-		clamp(csurfx, 1e-10, csmax1);
-		return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
+		// double csurfx = sol.csR1[ii];
+		// clamp(csurfx, 1e-10, csmax1);
+		// return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
+		return delta1;
 	}
 	if (ei==3) {
-		double csurfx = sol.csR3[ii];
-		clamp(csurfx, 1e-10, csmax3);
-		return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
+		// double csurfx = sol.csR3[ii];
+		// clamp(csurfx, 1e-10, csmax3);
+		// return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
+		return delta3;
 	}
 	return reg;
 }
@@ -83,7 +85,7 @@ double upsilon()
 
 // returns Iapp/a/F
 // x .... position
-// ei ... equation index 
+// ei ... equation index
 double epsilon(int ei)
 {
 	if (ei==1) return Iapp/a1/F;
@@ -92,7 +94,7 @@ double epsilon(int ei)
 }
 
 // left coordinate
-// ei ... equation index 
+// ei ... equation index
 double xL(int ei)
 {
 	if (ei==E1 || ei==S1) return xA;
@@ -102,7 +104,7 @@ double xL(int ei)
 }
 
 // right coordinate
-// ei ... equation index 
+// ei ... equation index
 double xR(int ei)
 {
 	if (ei==E1 || ei==S1) return xB;
@@ -143,15 +145,15 @@ int equation_v1(Vector *J, Vector *Q, SimParts ei, bool init_step)
 	{
 		int i = IinEi(ei, ii), iLe = iL(ei), iiLe = J->size() - 1;
 		double gammaPartInt = gamma(ei) * log( c_el(i) / c_el(iLe) );			// gamma must be constant here
-		double nuPartIntU = U(i) - U(iLe); 
+		double nuPartIntU = U(i) - U(iLe);
 		double nuPartIntFilm = 0;
 		//Parasitic resistance modification for anode nu = U + FRj = U + FR(j_int + j_para)
 		if (ei==E3) nuPartIntFilm = F * (sol.RFilm3(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm3(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
 		cache_int->get(ii) = -(gammaPartInt + nuPartIntU + nuPartIntFilm); // Result of the integral has minus sign
 	}
-	
+
 	double m_Vlada_damping = Vlada_damping;
-	
+
 	if (init_step) m_Vlada_damping = 1e-5;
 	// 3. iteration
 //	Q->fill(0);//  <--------------- nerikali jsme tu, ze to dame z predchozi vrstvy?
@@ -184,15 +186,15 @@ again:
 		int_exp2->get(0)=0;
 		for (int ii=1;ii<N;ii++) int_exp2->get(ii) = int_exp2->get(ii-1) +  h/2.0*( arg->get(ii-1) + arg->get(ii) );
 		B=int_exp2->get(N-1);
-		
+
 		if (V>=10) int_exp1->print();
 		if (V>=10) int_exp2->print();
 		if (V>=10) printf("integrals \tA=%e B=%e\n",A,B);
-		
+
 		// 3.3 compute exp(z) where z = asinh(y) where y = \zeta in the paper .....chaos chaos chaos :-]
 		expz = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + A*B) ) / A;
 
-		// 3.4 compute outer integral 
+		// 3.4 compute outer integral
 		for (int ii=0;ii<N;ii++)
 		{
 			int i = IinEi(ei,ii);
@@ -209,7 +211,7 @@ again:
 			Q->get(ii) = (1.0-m_Vlada_damping)*Q0->get(ii) + m_Vlada_damping*( inner_int->get(ii) + cache_int->get(ii) );
 			J->get(ii) = (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0;
 		}
-		
+
 		// 3.6 compute diff
 		diff = Q->diff(Q0);
 
@@ -232,7 +234,7 @@ again:
 		}
 #endif
 
-		
+
 		it++;
 		/*if (V>=5)
 		 printf("iteration %05d diff %e \n",it,diff);
@@ -286,7 +288,7 @@ int equation_v2(Vector *J, Vector *Q, SimParts ei, bool init_step)
 		int i = IinEi(ei, ii), iLe = iL(ei), iiLe = J->size() - 1;
 		double gammaPartInt = gamma(ei) * log( c_el(i) / c_el(iLe) );			// gamma must be constant here
 //RF7.3.		double nuPartInt = upsilon(i)*U(i) - upsilon(iLe)*U(iLe); //nu = upsilon*U
-		double nuPartIntU = U(i) - U(iLe); 
+		double nuPartIntU = U(i) - U(iLe);
 		double nuPartIntFilm = 0;
 		//Parasitic resistance modification for anode nu = U + FRj = U + FR(j_int + j_para)
 		if (ei==E3) nuPartIntFilm = F * (sol.RFilm3(ii) * (sol.j3[ii] + sol.js3[ii]) -  sol.RFilm3(iiLe) * (sol.j3[iiLe] + sol.js3[iiLe]) );
@@ -294,9 +296,9 @@ int equation_v2(Vector *J, Vector *Q, SimParts ei, bool init_step)
 	}
 
 
-	
+
 	double m_Vlada_damping = Vlada_damping;
-	if (init_step) 
+	if (init_step)
 	{
 		m_Vlada_damping = 1e-5;
 		Q->fill(0);
@@ -311,7 +313,7 @@ again:
 		// 3.1 compute int_exp1 and A = int _ x_L to x_R delta exp ( Q / upsilon)
 		for (int ii=0;ii<N;ii++)
 		{
-/*		
+/*
 			double deltaVal = delta(ei,ii);
 //RF7.3.			double qVal = Q->get(ii);
 			double qVal = Q->get(ii)  / upsilon();
@@ -339,7 +341,7 @@ again:
 		// 3.3 compute exp(z) where z = asinh(y) where y = \zeta in the paper .....chaos chaos chaos :-]
 		expz = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + A*B) ) / A;
 
-		// 3.4 compute outer integral 
+		// 3.4 compute outer integral
 		for (int ii=0;ii<N;ii++) arg->get(ii) = alpha(IinEi(ei,ii)) * (expz * int_exp1->get(ii) - 1.0/expz * int_exp2->get(ii))/2.0;// - beta(i);
 		inner_int->get(0)=0;
 		for (int ii=1;ii<N;ii++) inner_int->get(ii) = inner_int->get(ii-1) + h/2.0*( arg->get(ii-1) + arg->get(ii) );
@@ -347,7 +349,7 @@ again:
 		// 3.5 compute next iteration
 		Q->get(0)=0;
 		for (int ii=1;ii<N;ii++) Q->get(ii) = (1.0-m_Vlada_damping)*Q0->get(ii) + m_Vlada_damping*( inner_int->get(ii) + cache_int->get(ii));
-		
+
 		// 3.6 compute diff
 		diff = Q->diff(Q0);
 
@@ -496,7 +498,7 @@ void Solution::simPotential(bool init_step)
 	// 2. solve equations for J1 and J3
 	equation_v2(&J1,&Q1,E1,init_step);
 	equation_v2(&J3,&Q3,E3,init_step);
-	
+
 	// 3. differentiate J1 and J3
 	j1.differentiate(J1, xL(1), xR(1));
 	j3.differentiate(J3, xL(3), xR(3));
