@@ -1,25 +1,13 @@
 #include "solution.h"
 
 
-void handleEdge(Vector & u, const Vector & De, int x)
+double fluxp(const Vector & ce, int i)
 {
-	u[x] = (De[x-1]*u[x-1] + De[x]*u[x+1])/(De[x-1]+De[x]);
+	return diff_el(i)*(ce[i+1] - ce[i]);
 }
-inline double Diff(const Vector & te, int i)
+double fluxm(const Vector & ce, int i)
 {
-	double diff_el = 7.5e-10;  //[m^2/s]	Dao Diffusivity in electrolyte
-        if (use_comsol_for_kappa_and_diff)
-        diff_el = 1e-4 * pow(10.0, -4.43 - 54/(te[i]-229-5e-3*1000) - 0.22*1e-3*1000); //[m^2/s] Comsol - article Diffusivity in electrolyte (for c = 1000)
-	return diff_el * tau(SimPart(i));
-}
-
-double fluxp(const Vector & u, const Vector & te, int x)
-{
-	return Diff(te, x)*(u[x+1]-u[x]);
-}
-double fluxm(const Vector & u, const Vector & te, int x)
-{
-	return Diff(te, x-1)*(u[x]-u[x-1]);
+	return diff_el(i-1)*(ce[i] - ce[i-1]);
 }
 
 double jeNeg(const Vector & j3, const Vector & js3, int x)
@@ -60,23 +48,23 @@ void Solution::simDiffusion(double dt)
 		MT.RHS.get(0,0) = 0;
 		for (int i=1;i<iB;i++)
 		{
-			MT.get(i,i-1) = - coeff*Diff(te, i-1);
-			MT.get(i,i) = eps1 + coeff*( Diff(te, i-1) + Diff(te, i)  );
-			MT.get(i,i+1) = - coeff*Diff(te, i);
+			MT.get(i,i-1) = - coeff*diff_el(i-1);
+			MT.get(i,i) = eps1 + coeff*( diff_el(i-1) + diff_el(i)  );
+			MT.get(i,i+1) = - coeff*diff_el(i);
 			MT.RHS.get(i,0) = eps1 * ce[i] + dt*transf_pos*j1[i];
 		}
 		for (int i=iB;i<iC;i++)
 		{
-			MT.get(i,i-1) = - coeff*Diff(te, i-1);
-			MT.get(i,i) = eps2 + coeff*( Diff(te, i-1) + Diff(te, i)  );
-			MT.get(i,i+1) = - coeff*Diff(te, i);
+			MT.get(i,i-1) = - coeff*diff_el(i-1);
+			MT.get(i,i) = eps2 + coeff*( diff_el(i-1) + diff_el(i)  );
+			MT.get(i,i+1) = - coeff*diff_el(i);
 			MT.RHS.get(i,0) = eps2 * ce[i];
 		}
 		for (int i=iC;i<N-1;i++)
 		{
-			MT.get(i,i-1) = - coeff*Diff(te, i-1);
-			MT.get(i,i) = eps3 + coeff*( Diff(te, i-1) + Diff(te, i)  );
-			MT.get(i,i+1) = - coeff*Diff(te, i);
+			MT.get(i,i-1) = - coeff*diff_el(i-1);
+			MT.get(i,i) = eps3 + coeff*( diff_el(i-1) + diff_el(i)  );
+			MT.get(i,i+1) = - coeff*diff_el(i);
 			MT.RHS.get(i,0) = eps3 * ce[i] + dt*transf_neg*jeNeg(j3, js3, i-iC);;
 		}
 
@@ -93,7 +81,7 @@ void Solution::simDiffusion(double dt)
 		ce_aux.fill(0);
 		for (int i = 1; i < ce_aux.N()-1; i++)
 		{
-			ce_aux[i] = coeff*(fluxp(ce, te, i)-fluxm(ce, te, i));
+			ce_aux[i] = coeff*(fluxp(ce, i)-fluxm(ce, i));
 		}
 		for (int i =0; i < iB; i++) 	ce_aux[i] += dt*transf_pos*j1[i];
 		for (int i =iC; i < N; i++) 	ce_aux[i] += dt*transf_neg*jeNeg(j3, js3, i-iC);
