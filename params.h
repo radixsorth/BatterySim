@@ -5,6 +5,8 @@
 
 
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
+SimParts SimPart(int i);
+double tau(SimParts ei);
 
 // ------------------------ model parameters -------------------------
 
@@ -109,6 +111,21 @@ inline double c_init(double x){
 
 double c_el(int i); //Concentration in electrolyte via global cell index <0,N-1>
 double t_el(int i); //Temperature in electrolyte via global cell index <0,N-1>
+inline double diff_el(int i) //Diffusivity in electrolyte
+{
+	if (use_comsol_for_kappa_and_diff)
+	{
+		double cei = c_el(i);
+		double diff_el = 1e-4 * pow(10.0, -4.43 - 54/(t_el(i)-229-5e-3*cei) - 0.22*1e-3*cei); //[m^2/s] Comsol - article Diffusivity in electrolyte
+		return diff_el * tau(SimPart(i));
+	}
+	else
+	{
+		double diff_el = 7.5e-10;  //[m^2/s]	Dao Diffusivity in electrolyte
+		return diff_el * tau(SimPart(i));
+	}
+
+}
 
 // open-circuit pontential
 // i.... global cell index
@@ -130,7 +147,20 @@ inline double tau(SimParts ei)		// [-]        dimensionless tortuosity factor
 }
 
 // returns kappa as function of concentration, i - global cell index
-double kappa(int i);
+inline double kappa(int i)
+{
+	double cei = c_el(i);
+	if (use_comsol_for_kappa_and_diff)
+	{
+		double T = t_el(i);
+		double aux = -10.5 + 0.668*1e-3*cei + 0.494*1e-6*cei*cei + 0.074*T - 1.78*1e-5*cei*T - 8.86*1e-10*cei*cei*T - 6.96*1e-5*T*T + 2.8*1e-8*cei*T*T;
+		return 1e-4 * cei * aux*aux; // Comsol - article
+	}
+	else
+	{
+		return 4.1253e-2 + 5.007e-4 * cei - 4.7212e-7 *cei*cei + 1.5094e-10*cei*cei*cei - 1.6018e-14*cei*cei*cei*cei; //Dao
+	}
+}
 
 // i .... global cell index
 // ei ... domain index
@@ -149,7 +179,7 @@ const double hNorm = L/(N-1.0);
 const double hInv =  (N-1.0)/L;
 //RF8.3. const int DiffStepsToPotential = (int)1e3; //How many diffusion steps should be done for one potential one
 const int ItersToRender = 150; //How many iterations before one render
-const int DefaultSaveAfter = 1000; //Do save after this much seconds (if not overriden from command line)
+const int DefaultSaveAfter = 10000; //Do save after this much seconds (if not overriden from command line)
 
 
 
@@ -183,12 +213,15 @@ inline SimParts SimPart(int i){
 // ----------------------- cycling methodology -----------------------
 
 void Log(const char* str);
+void OnChargedChange(bool discharged);
 double RemoveMult(const double& val, const double& mult);
 int FindTInCycle(const double* times, int numTimes, double& t);
 double SOC();
 double Voltage();
 
 extern double Iapp;				// [A/m^2]
+extern int ChargingPhase;		// -2: const volt discharg, -1: const current dischare, 1 const current charge, 2 const voltage charge
+const int StartChargingPhase = -1;
 //double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
 inline double ChargingCycle(double t)
@@ -201,31 +234,30 @@ inline double ChargingCycle(double t)
 
 inline double ComplexChargingCycle(double t)
 {
-	static int phase = -1; //-2: const volt discharg, -1: const current dischare, 1 const current charge, 2 const voltage charge
 	const double constantCurrent = 30;
 	const double chargingVoltage = 4.5;
 	const double dischargingVoltage = 3.5;
-	const double changeStep = 0.05;
+	const double changeStep = 0.5;
 	const double stopThreshold = 0.5*constantCurrent;
 	const double currentVoltage = Voltage();
 	double resIapp = 0;
-	switch(phase)
+	switch(ChargingPhase)
 	{
 		case -2:
 			resIapp = Iapp + (currentVoltage < dischargingVoltage? +changeStep : -changeStep);
-			if (resIapp >= -stopThreshold) {phase = 1; Log("Completely discharged.");}
+			if (resIapp >= -stopThreshold) {ChargingPhase = 1; OnChargedChange(true);}
 			break;
 		case -1:
 			resIapp = -constantCurrent;
-			if (currentVoltage < dischargingVoltage) phase = -2;
+			if (currentVoltage < dischargingVoltage) ChargingPhase = -2;
 			break;
 		case  1:
 			resIapp =  constantCurrent;
-			if (currentVoltage > chargingVoltage) phase = 2;
+			if (currentVoltage > chargingVoltage) ChargingPhase = 2;
 			break;
 		case  2:
 			resIapp = Iapp + (currentVoltage < chargingVoltage? +changeStep : -changeStep);
-			if (resIapp <= stopThreshold) {phase = -1;  Log("Completely charged.");}
+			if (resIapp <= stopThreshold) {ChargingPhase = -1; OnChargedChange(false);}
 			break;
 	}
 	return resIapp;
@@ -233,7 +265,7 @@ inline double ComplexChargingCycle(double t)
 
 inline void SetCurrentIapp(double t)
 {
-	Iapp = ChargingCycle(t);
+	Iapp = ComplexChargingCycle(t);
 }
 
 #endif //__PARAMS_H__

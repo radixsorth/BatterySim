@@ -17,7 +17,7 @@ int main(int argc, char **argv)
 	while(sol.tryStep())
 	{
 		steps++;
-		if (steps % 100 == 0) printf("Simulation time: %lf, voltage: %lf\r", sol.t, sol.voltage());
+		if (steps % 1000 == 0) printf("Simulation time: %lf, voltage: %lf\n", sol.t, sol.voltage());
 //		if (sol.t > 10000) break;
 	}
 	printf("\n\rcomputational time: %d secs\n", RTD.diff());

@@ -32,30 +32,29 @@ void Log(const char* str)
 	std::cout << res.str() << std::endl;
 }
 
+void OnChargedChange(bool discharged)
+{
+	double avgSumAnode = 0, avgSumCathode = 0;
+	for (unsigned int i = 0; i < sol.cs1.size(); i++)
+		avgSumCathode += sol.cs1[i].vec_avg();
+	avgSumCathode /= sol.cs1.size();
+	for (unsigned int i = 0; i < sol.cs3.size(); i++)
+		avgSumAnode += sol.cs3[i].vec_avg();
+	avgSumAnode /= sol.cs3.size();
+	printf("Li ons cathode: %lf		anode: %lf	both: %lf\n", avgSumCathode, avgSumAnode, avgSumCathode + avgSumAnode);
+
+	if (discharged) Log("Completely discharged.");
+	else Log("Completely charged.");
+}
+
 Solution sol(N);
 double Iapp = 0;
+int ChargingPhase = StartChargingPhase;
 
 double c_el(int i){return std::max(1.0, sol.ce.get(i));}
 double t_el(int i){return sol.T;} //Integral solver isn't able to comply with T(x) so pretend that it is constant
 double SOC(){return sol.SOC();}
 double Voltage(){return sol.voltage();}
-
-double kappa(int i)
-{
-	double cx=c_el(i);
-	double res = 0;
-	if (use_comsol_for_kappa_and_diff)
-	{
-		double T = t_el(i);
-		double aux = -10.5 + 0.668*1e-3*cx + 0.494*1e-6*cx*cx + 0.074*T - 1.78*1e-5*cx*T - 8.86*1e-10*cx*cx*T - 6.96*1e-5*T*T + 2.8*1e-8*cx*T*T;
-		res = 1e-4 * cx * aux*aux; // Comsol - article
-	}
-	else
-	{
-		res = 4.1253e-2 + 5.007e-4 * cx - 4.7212e-7 *cx*cx + 1.5094e-10*cx*cx*cx - 1.6018e-14*cx*cx*cx*cx; //Dao
-	}
-	return res;
-}
 
 double U(int i)
 {
@@ -141,7 +140,7 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	std::string path = dirPath;
 	if (save && system((std::string(MK_DIR_CMD) + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
 	static Vector params(5);
-	params[0] = t; params[1] = Iapp; params[4] = _useIappCycle? 1 : 0;
+	params[0] = t; params[1] = Iapp; params[3] = ChargingPhase; params[4] = _useIappCycle? 1 : 0;
 
 	SaveLoad(params, path+"/params.txt", save);
 
@@ -150,7 +149,7 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 	else CopyFile((path + "/u_hist.txt").c_str(), AuxUHistoryFilePath);
 
 	N = ce.N();
-	t = params[0]; Iapp = params[1]; _useIappCycle = params[4] > 0.5f? true : false;
+	t = params[0]; Iapp = params[1]; ChargingPhase = params[3]; _useIappCycle = params[4] > 0.5f? true : false;
 	lastSave = (int) t;
 	if (!save) SetCurrentIapp(t);
 }

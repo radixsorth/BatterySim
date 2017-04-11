@@ -45,9 +45,9 @@ void Solution::simAging(double dt)
 	}
 
 	const double dx = js3.dx();
-	for (int ii = 0; ii < Qs3.size(); ii++)
+	if (Iapp > 0) for (int ii = 0; ii < Qs3.size(); ii++) // Only when charging
 	{
-		Qs3[ii] += dt*dx*js3[ii];
+		Qs3[ii] -= dt*dx*js3[ii];
 	}
 	calcJs3();
 }
