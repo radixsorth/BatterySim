@@ -10,24 +10,6 @@ double tau(SimParts ei);
 
 // ------------------------ model parameters -------------------------
 
-// numerical solver setup
-//const double eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
-const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
-const double eps_temp = 1e-3;				// terminating residual size for temperature diffusion
-const int max_it= (int)1e6;					// maximum iterations
-const int max_it_temp = 30;				// max iterations for temperature diffusion
-//const int N=1e4;						// vector dimensions
-const int it_print=1000;				// print at this iteration mod if V >= 2
-const int V=0;							// verbosity 0: none 2: some 10: full
-
-#define Vlada_damping_adaptivity
-#ifdef  Vlada_damping_adaptivity
-//const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
-const double Vlada_damping = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
-#else
-const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
-#endif
-
 // global physical constants
 const double R   = 8.314;              		// [J/mol/K]  universal gas constant
 const double F   = 96487;             		// [C/mol]    Faraday constant
@@ -181,16 +163,32 @@ const double hInv =  (N-1.0)/L;
 const int ItersToRender = 150; //How many iterations before one render
 const int DefaultSaveAfter = 10000; //Do save after this much seconds (if not overriden from command line)
 
+// numerical solver setup
+//const double eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
+const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
+const double eps_temp = 1e-3;				// terminating residual size for temperature diffusion
+const int max_it= (int)1e6;					// maximum iterations
+const int max_it_temp = 30;				// max iterations for temperature diffusion
+//const int N=1e4;						// vector dimensions
+const int it_print=1000;				// print at this iteration mod if V >= 2
+const int V=0;							// verbosity 0: none 2: some 10: full
+
+//#define Vlada_damping_adaptivity
+#ifdef  Vlada_damping_adaptivity
+//const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
+const double Vlada_damping = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
+#else
+const double Vlada_damping = 5e-7;		// iteration damping 1 ... full iteration 0... no progress
+#endif
+
+const double time_delta = 1e-4; //dt in simulation
+const int DiffStepsToPotential = 1;//(int)1e3; //How many diffusion steps should be done for one potential one
 
 
 #define useOPENMP
 const bool useSolidDiffusionContinuousMegaStepSpeedup = true; // perform DiffStepsToPotential steps continously ---> use openMP to speed up the computation
 const bool useDiffusionLongStepSpeedup = true;			// use DiffStepsToPotential * time_delta as a single time step for the diffusion in electrolyte ---> speedup
 const bool useImplicitSolver = true;	// true = use implicit solver for diffusion ODEs, false = use explicit solver for diffusion ODEs
-
-const double time_delta = 1e-3; //dt in simulation
-const int DiffStepsToPotential = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
-
 
 inline bool IsPositiveEl(int i){return i < iB;}
 inline bool IsNegativeEl(int i){return i >= iC;}
