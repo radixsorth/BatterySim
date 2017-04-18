@@ -7,6 +7,7 @@
 #include <iostream>
 #include <ctime>
 #include <sstream>
+#include <stdarg.h>
 #include "solution.h"
 
 template <class T> std::string to_str(const T& x)
@@ -16,7 +17,7 @@ template <class T> std::string to_str(const T& x)
 	return ss.str();
 }
 
-void Log(const char* str)
+std::string GetTimeString()
 {
 	std::time_t t = std::time(0);   // get time now
 	struct tm * now = localtime( & t );
@@ -25,7 +26,48 @@ void Log(const char* str)
 		 << (now->tm_mon + 1) << '-'
 		 <<  now->tm_mday << " "
 		 << now->tm_hour << ":" << now->tm_min << ":" << now->tm_sec << " "
-		 << "(" << to_str(sol.t) << ") " << str;
+		 << "(" << to_str(sol.t) << ")";
+	return res.str();
+}
+
+static bool SkipWord(const char * & str, const char * word)
+{
+	const char * aux=str;
+	while(*aux!=0 && *word!=0 && *aux==*word) {aux++; word++;}
+	if (*word!=0) return false;
+	str = aux;
+	return true;
+}
+
+void Log(const char* str, ...)
+{
+	std::stringstream res;
+	res << GetTimeString() << " ";
+
+	va_list args;
+	va_start(args, str);
+	while (*str != '\0') {
+		if (SkipWord(str, "%d")) {
+			int i = va_arg(args, int);
+			res << i;
+		} else if (SkipWord(str, "%c")) {
+			// note automatic conversion to integral type
+			int c = va_arg(args, int);
+			std::cout << static_cast<char>(c) << '\n';
+		} else if (SkipWord(str, "%f") || SkipWord(str, "%e")) {
+			float f = va_arg(args, double);
+			res << f;
+		} else if (SkipWord(str, "%lf") || SkipWord(str, "%le")) {
+			double d = va_arg(args, double);
+			res << d;
+		}else {
+			res << *str;
+			++str;
+		}
+	}
+	va_end(args);
+
+	std::string timeStr = GetTimeString();
 	std::ofstream file("res/log.txt", std::ofstream::out | std::ofstream::app);
 	if (file.is_open()) file << res.str() << std::endl;
 	file.close();

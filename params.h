@@ -8,7 +8,7 @@ enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 SimParts SimPart(int i);
 double tau(SimParts ei);
 
-void Log(const char* str);
+void Log(const char* str, ...);
 void OnChargedChange(bool discharged);
 double RemoveMult(const double& val, const double& mult);
 int FindTInCycle(const double* times, int numTimes, double& t);
