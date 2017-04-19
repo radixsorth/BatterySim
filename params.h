@@ -231,7 +231,7 @@ const double current_collector_area = 0.18;
 inline bool CC_Charge(double I_C, double U_max, double & Iapp)
 {
 	static bool first_call = true;
-	if(first_call) { first_call = false; Log("CC charging..."); }
+	if(first_call) { first_call = false; Log("CC charging: I_C = %lf A, U_max = %lf V.", I_C, U_max); }
 
 	Iapp = I_C / current_collector_area;
 	return( Voltage()>U_max );
@@ -240,7 +240,7 @@ inline bool CC_Charge(double I_C, double U_max, double & Iapp)
 inline bool CCCV_Charge(double I_C, double U_max, double I_min, double tau_relax, double t, double & Iapp)
 {
 	static bool first_call = true;
-	if(first_call) { first_call = false; Log("CCCV charging..."); }
+	if(first_call) { first_call = false; Log("CC charging: I_C = %lf A, U_max = %lf V, I_min = %lf A, tau_relax = %lf s.", I_C, U_max, I_min, tau_relax); }
 
 	enum CCCV_Phase { CC, CV, RELAX };
 	static CCCV_Phase phase = CC;
@@ -266,7 +266,7 @@ inline bool CCCV_Charge(double I_C, double U_max, double I_min, double tau_relax
 inline bool CC_Discharge(double I_D, double U_min, double & Iapp)
 {
 	static bool first_call = true;
-	if(first_call) { first_call = false; Log("CCCV discharging..."); }
+	if(first_call) { first_call = false; Log("CC discharging: I_D = %lf A, U_min = %lf V.", I_D, U_min); }
 
 	Iapp = -I_D / current_collector_area;
 	return( Voltage()<U_min );
@@ -276,7 +276,7 @@ inline bool InitCycle(double t, double & Iapp)
 {
 	static int cycle_no = 0;
 	cycle_no++;
-	Log("Cycle init.");
+	Log("Cycle %d init.", cycle_no);
 
 	Iapp = 0.0;
 	return(true);
@@ -299,12 +299,10 @@ inline bool Cycle(double I_D, double U_min, double I_C, double U_max, double t, 
 
 inline bool LimitedPattern(double t, double & Iapp)
 {
-	static bool first_call = true;
+	static bool next_interval = true;
 	static double t_interval_start;
-	if(first_call) {
-		Log("Limited pattern...");
-		t_interval_start = t;
-	}
+	static int i = 0;
+	static bool cutoff;
 
 	// pattern specification (for discharging only)
 	double I_D[] = { 2.5, 0.0, 10.0, 0.0, 25.0, 0.0, 50.0, 0.0 };
@@ -312,21 +310,23 @@ inline bool LimitedPattern(double t, double & Iapp)
 	double U_min = 2.0;
 	int pattern_length = sizeof(I_D) / sizeof(double);
 
-	static int i = 0;
-	static bool cutoff = false;
+	if(next_interval) {
+		Log("Limited pattern; interval %d, I_D = %lf A, tau = %lf s, U_min = %lf V.", I_D[i], tau[i], U_min);
+		t_interval_start = t;
+		next_interval = false;
+		cutoff = false;
+	}
 
 	// proceed to the next time interval
 	if(t-t_interval_start > tau[i]) {
-		i++;
-		if(i==pattern_length) return(true);
-		cutoff = false;
-		t_interval_start = t;
+		next_interval = true;
+		if((++i)==pattern_length) { i = 0; return(true); }
 	}
 
 	if(Voltage()<U_min) cutoff = true;	// Iapp will be zero for the rest of the current time interval
 	Iapp = cutoff ? 0.0 : -I_D[i] / current_collector_area;
 
-	return(true);
+	return(false);
 }
 
 inline bool StabilizeTemp(double t, double & Iapp)
@@ -342,7 +342,7 @@ inline bool InitAssessment(double t, double & Iapp)
 {
 	static int assessment_no = 0;
 	assessment_no++;
-	Log("Assessment init.");
+	Log("Assessment %d init.", assessment_no);
 
 	Iapp = 0.0;
 	return(true);
