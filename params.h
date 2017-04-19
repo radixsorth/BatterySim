@@ -182,10 +182,10 @@ const double Vlada_damping = 5e-7;		// iteration damping 1 ... full iteration 0.
 #endif
 
 const double time_delta = 1e-4; //dt in simulation
-const int DiffStepsToPotential = 1;//(int)1e3; //How many diffusion steps should be done for one potential one
+const int DiffStepsToPotential = 10;//(int)1e3; //How many diffusion steps should be done for one potential one
 
 
-#define useOPENMP
+//#define useOPENMP
 const bool useSolidDiffusionContinuousMegaStepSpeedup = true; // perform DiffStepsToPotential steps continously ---> use openMP to speed up the computation
 const bool useDiffusionLongStepSpeedup = true;			// use DiffStepsToPotential * time_delta as a single time step for the diffusion in electrolyte ---> speedup
 const bool useImplicitSolver = true;	// true = use implicit solver for diffusion ODEs, false = use explicit solver for diffusion ODEs
@@ -222,48 +222,188 @@ extern int ChargingPhase;		// -2: const volt discharg, -1: const current dischar
 const int StartChargingPhase = -1;
 //double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
-inline double ChargingCycle(double t)
+// 1C current
+const double C = 2.5;
+const double current_collector_area = 0.18;
+
+// the functions below return true if the respective experiment phase is over.
+
+inline bool CC_Charge(double I_C, double U_max, double & Iapp)
 {
-	int dir = Iapp <= 0 ? -1 : 1;
-	if (dir < 0 && Voltage() < 3.5) {dir*=-1; Log("Completely discharged.");}
-	if (dir > 0 && Voltage() > 4.5) {dir*=-1; Log("Completely charged.");}
-	return dir*30;
+	static bool first_call = true;
+	if(first_call) { first_call = false; Log("CC charging..."); }
+
+	Iapp = I_C / current_collector_area;
+	return( Voltage()>U_max );
 }
 
-inline double ComplexChargingCycle(double t)
+inline bool CCCV_Charge(double I_C, double U_max, double I_min, double tau_relax, double t, double & Iapp)
 {
-	const double constantCurrent = 30;
-	const double chargingVoltage = 4.5;
-	const double dischargingVoltage = 3.5;
-	const double changeStep = 0.5;
-	const double stopThreshold = 0.5*constantCurrent;
-	const double currentVoltage = Voltage();
-	double resIapp = 0;
-	switch(ChargingPhase)
+	static bool first_call = true;
+	if(first_call) { first_call = false; Log("CCCV charging..."); }
+
+	enum CCCV_Phase { CC, CV, RELAX };
+	static CCCV_Phase phase = CC;
+	static double t_relax_start;
+
+	const double I_step = 0.5;
+	const double U = Voltage();
+
+	switch(phase)
 	{
-		case -2:
-			resIapp = Iapp + (currentVoltage < dischargingVoltage? +changeStep : -changeStep);
-			if (resIapp >= -stopThreshold) {ChargingPhase = 1; OnChargedChange(true);}
-			break;
-		case -1:
-			resIapp = -constantCurrent;
-			if (currentVoltage < dischargingVoltage) ChargingPhase = -2;
-			break;
-		case  1:
-			resIapp =  constantCurrent;
-			if (currentVoltage > chargingVoltage) ChargingPhase = 2;
-			break;
-		case  2:
-			resIapp = Iapp + (currentVoltage < chargingVoltage? +changeStep : -changeStep);
-			if (resIapp <= stopThreshold) {ChargingPhase = -1; OnChargedChange(false);}
-			break;
+		case CC:	Iapp = I_C;
+				if(U > U_max) phase = CV;
+				break;
+		case CV:	Iapp += (U<U_max) ? I_step : -I_step;
+				if(Iapp < I_min) { t_relax_start = t; phase = RELAX; }
+				break;
+		case RELAX:	Iapp = 0;
+				if(t-t_relax_start > tau_relax) { phase = CC; return(true); }
 	}
-	return resIapp;
+	return(false);
 }
+
+inline bool CC_Discharge(double I_D, double U_min, double & Iapp)
+{
+	static bool first_call = true;
+	if(first_call) { first_call = false; Log("CCCV discharging..."); }
+
+	Iapp = -I_D / current_collector_area;
+	return( Voltage()<U_min );
+}
+
+inline bool InitCycle(double t, double & Iapp)
+{
+	static int cycle_no = 0;
+	cycle_no++;
+	Log("Cycle init.");
+
+	Iapp = 0.0;
+	return(true);
+}
+
+inline bool Cycle(double I_D, double U_min, double I_C, double U_max, double t, double & Iapp)
+{
+	enum CyclePhase { INIT, DISCHARGE, CHARGE };
+	static CyclePhase phase = INIT;
+
+	switch(phase) {
+		case INIT:		if(InitCycle(t, Iapp)) phase = DISCHARGE;
+					break;
+		case DISCHARGE:		if(CC_Discharge(I_D, U_min, Iapp)) phase = CHARGE;
+					break;
+		case CHARGE:		if(CC_Charge(I_C, U_max, Iapp)) { phase = INIT; return(true); }
+	}
+	return(false);
+}
+
+inline bool LimitedPattern(double t, double & Iapp)
+{
+	static bool first_call = true;
+	static double t_interval_start;
+	if(first_call) {
+		Log("Limited pattern...");
+		t_interval_start = t;
+	}
+
+	// pattern specification (for discharging only)
+	double I_D[] = { 2.5, 0.0, 10.0, 0.0, 25.0, 0.0, 50.0, 0.0 };
+	double tau[] = { 36.*C/2.5*5., 600.0, 36.*C/10.*5., 600.0, 36.*C/25.*5., 600.0, 36.*C/50.*5., 600.0 };
+	double U_min = 2.0;
+	int pattern_length = sizeof(I_D) / sizeof(double);
+
+	static int i = 0;
+	static bool cutoff = false;
+
+	// proceed to the next time interval
+	if(t-t_interval_start > tau[i]) {
+		i++;
+		if(i==pattern_length) return(true);
+		cutoff = false;
+		t_interval_start = t;
+	}
+
+	if(Voltage()<U_min) cutoff = true;	// Iapp will be zero for the rest of the current time interval
+	Iapp = cutoff ? 0.0 : -I_D[i] / current_collector_area;
+
+	return(true);
+}
+
+inline bool StabilizeTemp(double t, double & Iapp)
+{
+	// TODO: add the function to evaluate cell temperature and perform the test here
+
+	Iapp = 0.0;
+	// for now, we terminate this phase immediately
+	return(true);
+}
+
+inline bool InitAssessment(double t, double & Iapp)
+{
+	static int assessment_no = 0;
+	assessment_no++;
+	Log("Assessment init.");
+
+	Iapp = 0.0;
+	return(true);
+}
+
+inline bool CellHealthAssessment(double t, double & Iapp)
+{
+	enum HealthAssessmentPhase { INIT, DISCHARGE1, DISCHARGE2, CHARGE1, CHARGE2, CHARGE3, STABILIZE_TEMP, LIMITED_PATTERN };
+	static HealthAssessmentPhase phase = INIT;
+
+	switch(phase) {
+		case INIT:		if(InitAssessment(t, Iapp)) phase = DISCHARGE1;
+					break;
+		case DISCHARGE1:	if(CC_Discharge(4*C, 2.0, Iapp)) phase = CHARGE1;
+					break;
+		case CHARGE1:		if(CCCV_Charge(4*C, 3.6, 0.1, 300.0, t, Iapp)) phase = STABILIZE_TEMP;
+					break;
+		case STABILIZE_TEMP:	if(StabilizeTemp(t,Iapp)) phase = LIMITED_PATTERN;
+					break;
+		case LIMITED_PATTERN:	if(LimitedPattern(t,Iapp)) phase = CHARGE2;
+					break;
+		case CHARGE2:		if(CCCV_Charge(4*C, 3.6, 0.1, 300.0, t, Iapp)) phase = DISCHARGE2;
+					break;
+		case DISCHARGE2:	if(CC_Discharge(1*C, 2.0, Iapp)) phase = CHARGE3;
+					break;
+		case CHARGE3:		if(CCCV_Charge(4*C, 3.6, 0.1, 300.0, t, Iapp)) { phase = INIT; return(true); }
+	}
+	return false;
+}
+
+
+inline bool InitExperiment(double t, double & Iapp)
+{
+	Log("Experiment init.");
+
+	Iapp = 0.0;
+	return(true);
+}
+
+inline void AgingExperiment(double t)
+{
+	enum ExperimentPhase { INIT, CELL_HEALTH_ASSESSMENT, CYCLE };
+	static ExperimentPhase phase = INIT;
+
+	static int cycle_no = 0;
+
+	switch(phase) {
+		case INIT:			if(InitExperiment(t, Iapp)) phase = CELL_HEALTH_ASSESSMENT;
+						break;
+		case CELL_HEALTH_ASSESSMENT:	if(CellHealthAssessment(t, Iapp)) phase = CYCLE;
+						break;
+		case CYCLE:			if(Cycle(4*C, 2.0, 4*C, 3.6, t, Iapp))
+							if((++cycle_no)==200) { cycle_no=0; phase = CELL_HEALTH_ASSESSMENT; }
+	}
+}
+
+// -------------------------------
 
 inline void SetCurrentIapp(double t)
 {
-	Iapp = ComplexChargingCycle(t);
+	AgingExperiment(t);
 }
 
 #endif //__PARAMS_H__
