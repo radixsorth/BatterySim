@@ -488,7 +488,7 @@ SolutionWindow mainWindow;
 
 int main(int argc, char **argv)
 {
-	Log("test");
+	Log("test %lf %d", 3.14f, 42);
 	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
 	// for systems with buggy graphics drivers (e.g. using i915 on Linux 4.4), use the following command instead
 	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT & ~FE_INVALID);

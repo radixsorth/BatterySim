@@ -210,7 +210,7 @@ inline SimParts SimPart(int i){
 
 // ----------------------- cycling methodology -----------------------
 
-void Log(const char* str);
+void Log(const char* str, ...);
 void OnChargedChange(bool discharged);
 double RemoveMult(const double& val, const double& mult);
 int FindTInCycle(const double* times, int numTimes, double& t);
