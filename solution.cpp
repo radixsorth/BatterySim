@@ -97,6 +97,12 @@ double c_el(int i){return std::max(1.0, sol.ce.get(i));}
 double t_el(int i){return sol.T;} //Integral solver isn't able to comply with T(x) so pretend that it is constant
 double SOC(){return sol.SOC();}
 double Voltage(){return sol.voltage();}
+void SetSolverParams(double time_delta, double damping, int diff_steps_to_potential)
+{
+	sol.dt = time_delta;
+	sol.Vlada_damping = damping;
+	sol.DiffStepsToPotential = diff_steps_to_potential;
+}
 
 double U(int i)
 {

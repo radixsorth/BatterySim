@@ -175,14 +175,14 @@ const int V=0;							// verbosity 0: none 2: some 10: full
 
 //#define Vlada_damping_adaptivity
 #ifdef  Vlada_damping_adaptivity
-//const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
-const double Vlada_damping = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
+//const double Vlada_damping = 0.005;				// iteration damping 1 ... full iteration 0... no progress
+const double Vlada_damping_default = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
 #else
-const double Vlada_damping = 5e-7;		// iteration damping 1 ... full iteration 0... no progress
+const double Vlada_damping_default = 5e-7;			// iteration damping 1 ... full iteration 0... no progress
 #endif
 
-const double time_delta = 1e-4; //dt in simulation
-const int DiffStepsToPotential = 10;//(int)1e3; //How many diffusion steps should be done for one potential one
+const double time_delta = 1e-3; //dt in simulation
+const int DiffStepsToPotential_default = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
 
 
 //#define useOPENMP
@@ -216,6 +216,7 @@ double RemoveMult(const double& val, const double& mult);
 int FindTInCycle(const double* times, int numTimes, double& t);
 double SOC();
 double Voltage();
+void SetSolverParams(double dt, double damping, int diff_steps_to_potential);
 
 extern double Iapp;				// [A/m^2]
 extern int ChargingPhase;		// -2: const volt discharg, -1: const current dischare, 1 const current charge, 2 const voltage charge
@@ -251,7 +252,7 @@ inline bool CCCV_Charge(double I_C, double U_max, double I_min, double tau_relax
 
 	switch(phase)
 	{
-		case CC:	Iapp = I_C;
+		case CC:	Iapp = I_C / current_collector_area;
 				if(U > U_max) phase = CV;
 				break;
 		case CV:	Iapp += (U<U_max) ? I_step : -I_step;
@@ -311,7 +312,7 @@ inline bool LimitedPattern(double t, double & Iapp)
 	int pattern_length = sizeof(I_D) / sizeof(double);
 
 	if(next_interval) {
-		Log("Limited pattern; interval %d, I_D = %lf A, tau = %lf s, U_min = %lf V.", I_D[i], tau[i], U_min);
+		Log("Limited pattern; interval %d, I_D = %lf A, tau = %lf s, U_min = %lf V.", i+1, I_D[i], tau[i], U_min);
 		t_interval_start = t;
 		next_interval = false;
 		cutoff = false;
@@ -404,6 +405,8 @@ inline void AgingExperiment(double t)
 inline void SetCurrentIapp(double t)
 {
 	AgingExperiment(t);
+	if(fabs(Iapp)<100.0)	SetSolverParams(time_delta, Vlada_damping_default, DiffStepsToPotential_default);
+	else			SetSolverParams(1e-4, 5e-7, 10);
 }
 
 #endif //__PARAMS_H__

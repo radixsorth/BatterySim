@@ -114,7 +114,7 @@ double xR(int ei)
 }
 
 // improved iteration scheme ... using Q as unknown function
-int equation_v1(Vector *J, Vector *Q, SimParts ei, bool init_step)
+int equation_v1(Vector *J, Vector *Q, SimParts ei, bool init_step, double Vlada_damping)
 {
 	int N=J->N();
 	static Vector st_inner_int, st_arg, st_cache_int, st_Q0, st_int_exp1, st_int_exp2;
@@ -250,7 +250,7 @@ again:
 }
 
 // improved iteration scheme ... using Q as unknown function
-int equation_v2(Vector *J, Vector *Q, SimParts ei, bool init_step)
+int equation_v2(Vector *J, Vector *Q, SimParts ei, bool init_step, double Vlada_damping)
 {
 	int N=J->N();
 	static Vector st_inner_int, st_arg, st_arg2, st_cache_int, st_Q0, st_int_exp1, st_int_exp2;
@@ -496,8 +496,8 @@ int compute_eta3(Vector*eta, Vector*j, SimParts ei)
 void Solution::simPotential(bool init_step)
 {
 	// 2. solve equations for J1 and J3
-	equation_v2(&J1,&Q1,E1,init_step);
-	equation_v2(&J3,&Q3,E3,init_step);
+	equation_v2(&J1,&Q1,E1,init_step,Vlada_damping);
+	equation_v2(&J3,&Q3,E3,init_step,Vlada_damping);
 
 	// 3. differentiate J1 and J3
 	j1.differentiate(J1, xL(1), xR(1));

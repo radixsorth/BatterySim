@@ -72,7 +72,11 @@ struct Solution : DataVector
 	VectorX te_aux, ce_aux, cs_aux;
 	double dx;
 	int N;
-	
+
+	double dt;
+	double Vlada_damping;
+	int DiffStepsToPotential;
+
 	bool simDiffusion_DnMatrix_allocated;
         TriMatrix MsD1; // simDiffusion DnMatrix
         TriMatrix MsD3; // simDiffusion DnMatrix
@@ -100,8 +104,11 @@ struct Solution : DataVector
 
 	Solution(int numElems)
 	{
+		dt = time_delta;
+		Vlada_damping = Vlada_damping_default;
+		DiffStepsToPotential = DiffStepsToPotential_default;
 		lastSave = 0; saveAfter = DefaultSaveAfter; actBackUP = 0;
-		
+
 		simDiffusion_DnMatrix_allocated = false;
 		diffusion_DnMatrix_allocated = false;
 
@@ -221,7 +228,7 @@ struct Solution : DataVector
 			_onTimeEH[i]->onSecondChanged(t);
 	}
 
-	void step(double dt = time_delta)
+	void step()
 	{
 		static int counter = DiffStepsToPotential;
 		static int counter_global = 0;
@@ -229,7 +236,7 @@ struct Solution : DataVector
 		if (counter >= DiffStepsToPotential)
 		{
 			if (_useIappCycle) SetCurrentIapp(t);
-			simPotential(false); 
+			simPotential(false);
 			if ( useImplicitSolver )
 			{
 				if ( useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt, DiffStepsToPotential);
@@ -261,11 +268,11 @@ struct Solution : DataVector
 		counter_global++;
 	}
 
-	bool tryStep(double dt = time_delta)
+	bool tryStep()
 	{
 		try
 		{
-			step(dt);
+			step();
 			backUp[actBackUP].clone(*this);
 			actBackUP = actBackUP < 2 ? actBackUP + 1 : 0;
 			return true;
