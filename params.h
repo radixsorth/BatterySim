@@ -235,7 +235,7 @@ inline bool CC_Charge(double I_C, double U_max, double & Iapp)
 	if(first_call) { first_call = false; Log("CC charging: I_C = %lf A, U_max = %lf V.", I_C, U_max); }
 
 	Iapp = I_C / current_collector_area;
-	return( Voltage()>U_max );
+	return( first_call = Voltage()>U_max );
 }
 
 inline bool CCCV_Charge(double I_C, double U_max, double I_min, double tau_relax, double t, double & Iapp)
@@ -259,7 +259,7 @@ inline bool CCCV_Charge(double I_C, double U_max, double I_min, double tau_relax
 				if(Iapp < I_min) { t_relax_start = t; phase = RELAX; }
 				break;
 		case RELAX:	Iapp = 0;
-				if(t-t_relax_start > tau_relax) { phase = CC; return(true); }
+				if(t-t_relax_start > tau_relax) { phase = CC; return( first_call = true ); }
 	}
 	return(false);
 }
@@ -270,7 +270,7 @@ inline bool CC_Discharge(double I_D, double U_min, double & Iapp)
 	if(first_call) { first_call = false; Log("CC discharging: I_D = %lf A, U_min = %lf V.", I_D, U_min); }
 
 	Iapp = -I_D / current_collector_area;
-	return( Voltage()<U_min );
+	return( first_call = Voltage()<U_min );
 }
 
 inline bool InitCycle(double t, double & Iapp)
@@ -404,9 +404,15 @@ inline void AgingExperiment(double t)
 
 inline void SetCurrentIapp(double t)
 {
+	double dt = time_delta;
+	double Vlada_damping = Vlada_damping_default;
+	int DiffStepsToPotential = DiffStepsToPotential_default;
+
 	AgingExperiment(t);
-	if(fabs(Iapp)<100.0)	SetSolverParams(time_delta, Vlada_damping_default, DiffStepsToPotential_default);
-	else			SetSolverParams(1e-4, 5e-7, 10);
+
+	if(Iapp<0. && Voltage()<3.3) dt = 1e-4;
+	if(fabs(Iapp)>100.0) { dt = 1e-4; DiffStepsToPotential = 10; }
+	SetSolverParams(dt, Vlada_damping, DiffStepsToPotential);
 }
 
 #endif //__PARAMS_H__
