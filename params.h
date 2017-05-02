@@ -34,6 +34,7 @@ const double sigma1_eff = sigma1*(1.0-eps1-eps1f);	// effective conductivity
 const double delta1 = 5.182e-7;
 //const double K1=2.344e-11;
 const double csmax1=22806.0;
+const double K1 = delta1 / (csmax1 * 15.8 );		// 15.8 ~ sqrt(1000)/2 and 1000 is the approx. value of c_el
 const double csurf1_factor=0.4955;
 const double diff_solid1 = 5.9e-18;  //[m^2/s]	Diffusivity in solid
 
@@ -45,9 +46,9 @@ const double eps3f= 0.0326;
 const double brugg3 = 1.5;      	       		// [1]        Brugg coefficient
 const double a3 = 3.0/R3s*(1.0-eps3-eps3f);		//[m^-1]      specific pore area
 const double sigma3_eff = sigma3*(1.0-eps3-eps3f);	// effective conductivity
-//const double K3=5.0307e-11;
 const double delta3 = 7.773e-5;
 const double csmax3=30555.0;
+const double K3 = delta3 / (csmax3 * 15.8 );
 const double csurf3_factor=0.8551;
 const double diff_solid3 = 3e-15;  //[m^2/s]	Diffusivity in solid
 

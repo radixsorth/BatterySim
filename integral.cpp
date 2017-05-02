@@ -59,18 +59,18 @@ double gamma(SimParts ei)
 double delta(SimParts ei, int ii)
 {
 	const double reg = 1e-11;
-//	int i = IinEi(ei, ii);
+	int i = IinEi(ei, ii);
 	if (ei==1) {
-		// double csurfx = sol.csR1[ii];
-		// clamp(csurfx, 1e-10, csmax1);
-		// return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
-		return delta1;
+		double csurfx = sol.csR1[ii];
+		clamp(csurfx, 1e-10, csmax1);
+		return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
+		// return delta1;
 	}
 	if (ei==3) {
-		// double csurfx = sol.csR3[ii];
-		// clamp(csurfx, 1e-10, csmax3);
-		// return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
-		return delta3;
+		double csurfx = sol.csR3[ii];
+		clamp(csurfx, 1e-10, csmax3);
+		return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(c_el(i)) + reg;
+		// return delta3;
 	}
 	return reg;
 }
