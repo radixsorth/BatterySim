@@ -242,7 +242,7 @@ inline bool CC_Charge(double I_C, double U_max, double & Iapp)
 inline bool CCCV_Charge(double I_C, double U_max, double I_min, double tau_relax, double t, double & Iapp)
 {
 	static bool first_call = true;
-	if(first_call) { first_call = false; Log("CC charging: I_C = %lf A, U_max = %lf V, I_min = %lf A, tau_relax = %lf s.", I_C, U_max, I_min, tau_relax); }
+	if(first_call) { first_call = false; Log("CCCV charging: I_C = %lf A, U_max = %lf V, I_min = %lf A, tau_relax = %lf s.", I_C, U_max, I_min, tau_relax); }
 
 	enum CCCV_Phase { CC, CV, RELAX };
 	static CCCV_Phase phase = CC;
