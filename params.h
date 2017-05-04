@@ -3,6 +3,8 @@
 #include <math.h>
 #include <vector>
 
+//#define USE_NEW_INTEGRAL  // use integral2.cpp if set
+
 
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 SimParts SimPart(int i);
@@ -96,7 +98,12 @@ inline void SetCurrentIapp(double t)
 
 // numerical solver setup
 //const double eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
+#ifdef USE_NEW_INTEGRAL
+const double eps=1e-15;					// terminating coefficient for the iteration (difference between successive iterations)
+#else
+    #define Vlada_damping_adaptivity	// !!! nepouzivat adaptivitu pro new integral2.cpp
 const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
+#endif
 const double eps_temp = 1e-3;				// terminating residual size for temperature diffusion
 const int max_it= (int)1e6;					// maximum iterations
 const int max_it_temp = 30;				// max iterations for temperature diffusion
@@ -104,7 +111,6 @@ const int max_it_temp = 30;				// max iterations for temperature diffusion
 const int it_print=1000;				// print at this iteration mod if V >= 2
 const int V=0;							// verbosity 0: none 2: some 10: full
 
-#define Vlada_damping_adaptivity
 #ifdef  Vlada_damping_adaptivity
 //const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
 const double Vlada_damping = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
@@ -156,7 +162,7 @@ const double brugg2 = 4.0;      	       		// [1]        Brugg coefficient
 const double eps2 = 0.724; 	    			// [1]        separator porosity
 
 //temperature params
-const bool simulate_temperature = true; //Whether the temperature should be simulated
+const bool simulate_temperature = !true; //Whether the temperature should be simulated
 const bool use_comsol_for_kappa_and_diff = false;
 const double InitT   = 298.15;              		// [K]        battery temperature
 const double h_temp = 1.0;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
@@ -174,7 +180,7 @@ const double rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const double rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 //Aging params
-const bool simulate_aging = true;
+const bool simulate_aging = !true;
 const double fakeAgingMultiplier = 1;  // use this to make aging faster
 const double initPFilm = 1e-9; //[m] initial film size of the byproduct
 const double rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
