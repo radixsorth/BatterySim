@@ -51,13 +51,15 @@ double delta(SimParts ei, int ii)
 		double csurfx = sol.csR1[ii];
 		double cex = (c_el(i) > reg) ? c_el(i) : reg;
 		clamp(csurfx, reg, csmax1-reg); // RF modif
-		return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(cex);
+//		return 2.0 * K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(cex);
+		return K1 * sqrt(csmax1 - csurfx) * sqrt(csurfx) * sqrt(cex);		// dvojka odstranena kvuli opustneni sinh a nahrazeni exp - exp
 	}
 	if (ei==3) {
 		double csurfx = sol.csR3[ii];
 		double cex = (c_el(i) > reg) ? c_el(i) : reg;
 		clamp(csurfx, reg, csmax3-reg); // RF modif
-		return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(cex);
+//		return 2.0 * K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(cex);
+		return K3 * sqrt(csmax3 - csurfx) * sqrt(csurfx) * sqrt(cex);		// dvojka odstranena kvuli opustneni sinh a nahrazeni exp - exp
 	}
 	return reg;
 }
@@ -89,6 +91,13 @@ double xR(int ei)
 	return 0;
 }
 
+// solves Ia * Lambda^aa - Ic * Lambda*ac = E
+double solve_for_Lambda(double Ia, double Ic, double aa, double ac, double E)
+{
+	
+	return 1.0;
+}
+
 int equation(Vector *J, Vector *j, Vector*eta, SimParts ei, bool init_step)
 {
 	int N=J->N();
@@ -114,9 +123,9 @@ int equation(Vector *J, Vector *j, Vector*eta, SimParts ei, bool init_step)
 	double h = (xR(ei) - xL(ei))/((double)N-1.0);		// integration step
 	int it=0;
 	double diff=eps+1.0;
-	double A;							// int delta * exp ( Q )
-	double B;							// int delta * exp (- Q )
-	double expz, exp_gam_lam=1.0;							// integration constant
+	double Ia;							// int delta * exp ( Q )
+	double Ic;							// int delta * exp (- Q )
+	double expz_a, expz_c, Lambda_a, Lambda_c, Lambda; // Lambda_a = Lambda^(alpha_a), Lambda_c=Lambda^(-alpha_c)
 
 	// 2.2 cache integral
 	for (int ii=0;ii<N;ii++) arg->get(ii) = betaA(IinEi(ei,ii));
@@ -148,9 +157,10 @@ again:
 		// IB(x) = int_xL^x delta(xi) exp(I(xi))	<-- int_exp2
 		for (int ii=0;ii<N;ii++)
 		{
-			expz = exp( gamma()*(inner_int->get(ii) + cache_int->get(ii)) );
-			arg->get(ii) = delta(ei,ii)*expz;
-			arg2->get(ii) = delta(ei,ii)/expz;
+			expz_a = exp( alpha_a*gamma()*(inner_int->get(ii) + cache_int->get(ii)) );
+			expz_c = exp( -alpha_c*gamma()*(inner_int->get(ii) + cache_int->get(ii)) );
+			arg->get(ii) = delta(ei,ii)*expz_a;
+			arg2->get(ii) = delta(ei,ii)*expz_c;
 		}
 		int_exp1->get(0)=0;
 		int_exp2->get(0)=0;
@@ -159,15 +169,24 @@ again:
 			int_exp1->get(i) = int_exp1->get(i-1) +  h/2.0*( arg->get(i-1) + arg->get(i) );
 			int_exp2->get(i) = int_exp2->get(i-1) +  h/2.0*( arg2->get(i-1) + arg2->get(i) );
 		}
-		A=int_exp1->get(N-1); // <--- I1
-		B=int_exp2->get(N-1); // <--- I2
+		Ia=int_exp1->get(N-1); // <--- Ia
+		Ic=int_exp2->get(N-1); // <--- Ic
 
 		// 3.3 compute exp( gamma * lambda )
-		exp_gam_lam = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + A*B) ) / A;
+		if (alpha_a==alpha_c)
+		{
+			Lambda_a = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + Ia*Ic) ) / Ic;
+			Lambda_c = 1.0/Lambda_a;
+		} else
+		{
+			Lambda = solve_for_Lambda(Ia, Ic, alpha_a, alpha_c, epsilon(ei));
+			Lambda_a = pow(Lambda, alpha_a);
+			Lambda_c = pow(Lambda, -alpha_c);
+		}
 
 		// 3.4 compute next iteration
 		J->get(0)=0; // boundary condition at xL
-		for (int ii=1;ii<N;ii++) J->get(ii) = (1.0-m_Vlada_damping)*J0->get(ii) + m_Vlada_damping*( int_exp1->get(ii)*exp_gam_lam - int_exp2->get(ii)/exp_gam_lam )/2.0;
+		for (int ii=1;ii<N;ii++) J->get(ii) = (1.0-m_Vlada_damping)*J0->get(ii) + m_Vlada_damping*( int_exp1->get(ii)*Lambda_a - int_exp2->get(ii)*Lambda_c);
 		
 		// 3.6 compute diff
 		diff = J->diff(J0);
@@ -193,9 +212,10 @@ again:
 		it++;
 	}
 	// export j (based on pre-computed arg, arg2
-	for (int ii=0;ii<N;ii++) j->get(ii) = (arg->get(ii) * exp_gam_lam - arg2->get(ii) / exp_gam_lam)/2.0;
+	for (int ii=0;ii<N;ii++) j->get(ii) = arg->get(ii) * Lambda_a - arg2->get(ii) * Lambda_c;
+	double lambda = log( Lambda_a )/gamma()/alpha_a;
 	// export eta
-	for (int ii=0;ii<N;ii++) eta->get(ii) = log( exp_gam_lam ) / gamma() + inner_int->get(ii) + cache_int->get(ii);
+	for (int ii=0;ii<N;ii++) eta->get(ii) = lambda + inner_int->get(ii) + cache_int->get(ii);
 
 //	if (V>=1)
 //		printf("Complete. Iterations %d Diff:%e\n",it,diff);

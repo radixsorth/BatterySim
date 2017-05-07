@@ -3,7 +3,7 @@
 #include <math.h>
 #include <vector>
 
-//#define USE_NEW_INTEGRAL  // use integral2.cpp if set
+#define USE_NEW_INTEGRAL  // use integral2.cpp if set
 
 
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
@@ -178,6 +178,10 @@ const double T_env_temp = 293.15;		// [K] environmental temperature
 const double rho_pos_temp = 2328.5;		// [kg m^-3]		density
 const double rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const double rho_sep_temp = 1008.98;		// [kg m^-3]		density
+
+// Butler-Volmer general coefficients
+const double alpha_a =0.5;
+const double alpha_c =0.5;
 
 //Aging params
 const bool simulate_aging = !true;
