@@ -92,11 +92,35 @@ double xR(int ei)
 	return 0;
 }
 
+double solve_for_Lambda_f(double L, double Ia, double Ic, double aa, double ac, double E)
+{
+	return Ia * pow(L, aa) - Ic * pow(L, -ac) - E;
+}
+double solve_for_Lambda_df(double L, double Ia, double Ic, double aa, double ac)
+{
+	return Ia * aa * pow(L, aa-1.0) + Ic * ac * pow(L, -ac-1.0);
+}
+
 // solves Ia * Lambda^aa - Ic * Lambda*ac = E
 double solve_for_Lambda(double Ia, double Ic, double aa, double ac, double E)
 {
-	
-	return 1.0;
+	double l=1.0, f0=1e10;
+	const double mez=1e-20;
+	int it=0;
+	f0=solve_for_Lambda_f(l, Ia,Ic,aa,ac,E);
+//	printf("solve for Lambda starting: f0=%e Ia=%e Ic=%e aa=%e ac=%e E=%e\n",f0,Ia,Ic,aa,ac,E);
+	while (fabs(f0) > mez && it < 100)
+	{
+		l = l - f0/solve_for_Lambda_df(l, Ia,Ic,aa,ac);
+		f0 = solve_for_Lambda_f(l, Ia,Ic,aa,ac,E);
+//		printf("it %d l %e f0 %e\n",it, l, f0);
+		it++;
+	}
+	if (fabs(f0)>mez || it >= 100)
+	{
+		printf("solve_for_Lambda did not converge: f0=%e Ia=%e Ic=%e aa=%e ac=%e E=%e it=%d\n",f0,Ia,Ic,aa,ac,E,it);
+	}
+	return l;
 }
 
 int equation(Vector *J, Vector *j, Vector*eta, SimParts ei, bool init_step)

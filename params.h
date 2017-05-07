@@ -182,6 +182,8 @@ const double rho_sep_temp = 1008.98;		// [kg m^-3]		density
 // Butler-Volmer general coefficients
 const double alpha_a =0.5;
 const double alpha_c =0.5;
+//const double alpha_a =0.3;
+//const double alpha_c =0.5;
 
 //Aging params
 const bool simulate_aging = !true;
