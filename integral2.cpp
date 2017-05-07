@@ -40,7 +40,8 @@ double betaB_int(SimParts ei, int ii)
 
 double gamma()
 {
-	return F/2.0/R/sol.T;
+//	return F/2.0/R/sol.T;
+	return F/R/sol.T;
 }
 
 double delta(SimParts ei, int ii)
@@ -125,7 +126,7 @@ int equation(Vector *J, Vector *j, Vector*eta, SimParts ei, bool init_step)
 	double diff=eps+1.0;
 	double Ia;							// int delta * exp ( Q )
 	double Ic;							// int delta * exp (- Q )
-	double expz_a, expz_c, Lambda_a, Lambda_c, Lambda; // Lambda_a = Lambda^(alpha_a), Lambda_c=Lambda^(-alpha_c)
+	double expz_a, expz_c, Lambda_a=1.0, Lambda_c=1.0, Lambda=1.0; // Lambda_a = Lambda^(alpha_a), Lambda_c=Lambda^(-alpha_c)
 
 	// 2.2 cache integral
 	for (int ii=0;ii<N;ii++) arg->get(ii) = betaA(IinEi(ei,ii));
@@ -175,7 +176,7 @@ again:
 		// 3.3 compute exp( gamma * lambda )
 		if (alpha_a==alpha_c)
 		{
-			Lambda_a = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + Ia*Ic) ) / Ic;
+			Lambda_a = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + 4.0*Ia*Ic) ) / 2.0/ Ia;
 			Lambda_c = 1.0/Lambda_a;
 		} else
 		{
