@@ -280,9 +280,13 @@ struct PromptBox: NotifyBox, UIElemGroup, ButtonParent, InputParent
 		focus(_input);
 	}
 	virtual void onButtonFn(Button* bt){
-		if (_parent) _parent->onInputChange(bt->id == 0? _input : 0); _toDelete = true;
+		if (_parent) _parent->onInputChange(bt->id == 0? _input : 0);
+		_toDelete = true;
 	}
-	virtual void onInputChange(Input *in){if (_parent) _parent->onInputChange(in); _toDelete = true;}
+	virtual void onInputChange(Input *in){
+		if (_parent) _parent->onInputChange(in); 
+		_toDelete = true;
+	}
 	virtual bool toDelete(){return _toDelete;}
 	virtual void draw() {NotifyBox::draw(); UIElemGroup::draw();}
 	virtual bool handleEvents(float mouseX, float mouseY) const { return NotifyBox::handleEvents(mouseX, mouseY);}

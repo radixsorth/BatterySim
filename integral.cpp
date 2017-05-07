@@ -1,5 +1,6 @@
 #include "solution.h"
 
+#ifndef USE_NEW_INTEGRAL
 int iL(int ei){return ei==E2? iB : (ei==E3 || ei==S3)? iC : 0;}
 int iR(int ei){return (ei==E1 || ei==S1)? iB-1 : ei==E2? iC-1 : N-1;}
 int IinEi(SimParts ei, int ii)
@@ -530,3 +531,5 @@ void Solution::simPotential(bool init_step)
 	copyPhie();
 	copyJe();
 }
+
+#endif

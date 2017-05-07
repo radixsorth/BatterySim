@@ -3,6 +3,8 @@
 #include <math.h>
 #include <vector>
 
+#define USE_NEW_INTEGRAL  // use integral2.cpp if set
+
 
 enum SimParts{ None = 0, E1=1, E2=2, E3=3, S1=4, S3=5};
 SimParts SimPart(int i);
@@ -73,6 +75,12 @@ const double T_env_temp = 293.15;		// [K] environmental temperature
 const double rho_pos_temp = 2328.5;		// [kg m^-3]		density
 const double rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const double rho_sep_temp = 1008.98;		// [kg m^-3]		density
+
+// Butler-Volmer general coefficients
+const double alpha_a =0.5;
+const double alpha_c =0.5;
+//const double alpha_a =0.3;
+//const double alpha_c =0.5;
 
 //Aging params
 const bool simulate_aging = false;
@@ -165,8 +173,12 @@ const int ItersToRender = 150; //How many iterations before one render
 const int DefaultSaveAfter = 10000; //Do save after this much seconds (if not overriden from command line)
 
 // numerical solver setup
-//const double eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
+#ifdef USE_NEW_INTEGRAL
+const double eps=1e-15;					// terminating coefficient for the iteration (difference between successive iterations)
+#else
+//    #define Vlada_damping_adaptivity	// !!! nepouzivat adaptivitu pro new integral2.cpp
 const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
+#endif
 const double eps_temp = 1e-3;				// terminating residual size for temperature diffusion
 const int max_it= (int)1e6;					// maximum iterations
 const int max_it_temp = 30;				// max iterations for temperature diffusion
@@ -174,9 +186,7 @@ const int max_it_temp = 30;				// max iterations for temperature diffusion
 const int it_print=1000;				// print at this iteration mod if V >= 2
 const int V=0;							// verbosity 0: none 2: some 10: full
 
-//#define Vlada_damping_adaptivity
 #ifdef  Vlada_damping_adaptivity
-//const double Vlada_damping = 0.005;				// iteration damping 1 ... full iteration 0... no progress
 const double Vlada_damping_default = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
 #else
 const double Vlada_damping_default = 5e-7;			// iteration damping 1 ... full iteration 0... no progress
