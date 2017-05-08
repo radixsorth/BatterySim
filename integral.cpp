@@ -421,7 +421,8 @@ double cei(int i, SimParts ei)
 	{
 		case E1: return 0;
 		case E2: return -Iapp/kappa_eff(i, E2);
-		case E3: return -Iapp/kappa_eff(i, E3);
+		case E3:  printf("You are using integral.cpp - old version. There is probably a mistake in cei() for case E3: sol.int_js3 correction is missing there. Using of inegral2.cpp is recommended ...\n");
+		return -Iapp/kappa_eff(i, E3);
 
 		case S1: return -Iapp/sigma1_eff;
 		case S3: return a3*F/sigma3_eff*sol.int_js3[i - iC];

@@ -291,6 +291,12 @@ public:
 		for (int i=0;i<m_N;i++) norm += ( get(i) - V->get(i) )*( get(i) - V->get(i) )*dx;
 		return sqrt(norm);
 	}
+
+	double diff(Vector &V)
+	{
+		return diff(&V);
+	}
+
 	double vec_min() const {double res =  1e100; for (int i=0;i<m_N;i++) if (m_data[i] < res) res = m_data[i]; return res;}
 	double vec_max() const {double res = -1e100; for (int i=0;i<m_N;i++) if (m_data[i] > res) res = m_data[i]; return res;}
 	double vec_sum() const {double res = 0; for (int i=0;i<m_N;i++) res += m_data[i]; return res;}

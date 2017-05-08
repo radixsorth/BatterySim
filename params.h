@@ -104,7 +104,7 @@ const double eps=1e-15;					// terminating coefficient for the iteration (differ
     #define Vlada_damping_adaptivity	// !!! nepouzivat adaptivitu pro new integral2.cpp
 const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
 #endif
-const double eps_temp = 1e-3;				// terminating residual size for temperature diffusion
+const double eps_temp = 1e-2;				// terminating residual size for temperature diffusion
 const int max_it= (int)1e6;					// maximum iterations
 const int max_it_temp = 30;				// max iterations for temperature diffusion
 //const int N=1e4;						// vector dimensions
@@ -186,12 +186,12 @@ const double alpha_c =0.5;
 //const double alpha_c =0.5;
 
 //Aging params
-const bool simulate_aging = !true;
+const bool simulate_aging = true;
 const double fakeAgingMultiplier = 1;  // use this to make aging faster
 const double initPFilm = 1e-9; //[m] initial film size of the byproduct
 const double rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
 const double Mp = 7.3e4;     //[mol/kg]
-const double ios = 1.5e-6;   //[A/m^2]
+const double ios = 1.5e-6/F;   //[A/m^2]	// RF modif:: bacha na to, Ramadass ma tok vcetne F!!!
 const double RSei = 0.01;	 //[Ohm*m^2] initial resistance of the film
 const double Kp = 1;		 //[S/m] conductivity of the byproduct
 const double URefS = 0.4;    //[V] reference voltage for the byproduct reaction
@@ -282,7 +282,7 @@ const bool useSolidDiffusionContinuousMegaStepSpeedup = true; // perform DiffSte
 const bool useDiffusionLongStepSpeedup = true;			// use DiffStepsToPotential * time_delta as a single time step for the diffusion in electrolyte ---> speedup
 const bool useImplicitSolver = true;	// true = use implicit solver for diffusion ODEs, false = use explicit solver for diffusion ODEs
 
-const double time_delta = 1e-3; //dt in simulation
+const double time_delta = 1e-2; //dt in simulation
 const int DiffStepsToPotential = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
 
 
