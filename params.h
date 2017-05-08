@@ -120,7 +120,7 @@ inline double diff_el(int i) //Diffusivity in electrolyte
 
 // open-circuit pontential
 // i.... global cell index
-double U(int i);
+double U(int i, bool debug=false);
 
 // tortuosity factor (eps ^ brugg)
 // ei .... domain index

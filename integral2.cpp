@@ -40,7 +40,6 @@ double gamma()
 
 double delta(SimParts ei, int ii)
 {
-//	const double reg = 1e-8;
 	const double reg = 1e-8;
 	int i = IinEi(ei, ii);
 	if (ei==1) {
@@ -160,6 +159,8 @@ int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step, dou
 		J.fill(0);
 		j.fill(0);
 	}
+	bool restarted=false;
+restart:
 	it=0;
 	while ((it < max_it && diff > eps) || (it==0))
 	{
@@ -229,7 +230,28 @@ again:
 		}
 #else
 		if (isnan(diff)) {
-			printf("NAN iteration %05d diff %e \n",it,diff);
+			printf("NAN iteration %05d diff %e Ia %e Ib %e\n",it,diff, Ia, Ic);
+			int_exp1.print();
+			int_exp2.print();
+			inner_int.print();
+			cache_int.print();
+			for (int ii=0;ii<N;ii++)
+			{
+				int i = IinEi(ei, ii), iLe = iL(ei);
+				expz_a = (  alpha_a*gamma()*(inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0) );
+				expz_c = ( -alpha_c*gamma()*(inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0) );
+//				return -2.0*R*sol.T/F*(1.0-tp0) * log( c_el(i) / c_el(iLe) ) - U(i) + U(iLe);
+				printf(" ii %d expz_a_arg %e expz_c_arg %e expz_a %e expz_c %e betaB %e \n",ii, expz_a, expz_c, exp(expz_a), exp(expz_c), betaB_int(ei,ii));
+				printf(" betaB_int: %e %e %e\n",-2.0*R*sol.T/F*(1.0-tp0) * log( c_el(i) / c_el(iLe) ), -U(i, true), U(iLe));
+//				printf(" U: %e\n",sol.csR3[i-iC]/csmax3);
+			}
+			if (!restarted)
+			{
+				J.fill(0);
+				j.fill(0);
+				restarted=true;
+				goto restart;
+			}
 			throw "NaN encountered";
 		}
 #endif
