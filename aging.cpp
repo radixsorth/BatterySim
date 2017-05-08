@@ -29,19 +29,23 @@ void Solution::calcJs3()
 	if (Iapp > 0) for (int ii = 0; ii < js3.size(); ii++)
 	{
 //		double coeff = -0.5 * F / (R*te[iC + ii]); //0.5 is alphaC
+/*
 		double coeff = -alpha_c * F / (R*sol.T); //0.5 is alphaC
 		double etaS3ii = etaS3(ii);
 		if (fabs(etaS3ii) > 10)
 			etaS3ii = etaS3(ii);
 		double expo = exp(coeff*fabs(etaS3ii));
 		double res = -ios*sgn(Iapp)*expo;
+*/		
+		double res = -ios*exp(-alpha_c * F / (R*sol.T) * etaS3(ii));
 		js3[ii] = fakeAgingMultiplier*res;
 	}
 	else js3.fill(0);
 	// Calculate integral of j3s (parasitic current density)
+#ifndef USE_NEW_INTEGRAL
 	// deprecated for integrl2.cpp
 	int_js3.integrate(js3, js3.xStart, js3.xEnd);
-	
+#endif
 }
 
 void Solution::simAging(double dt)
