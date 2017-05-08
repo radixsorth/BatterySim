@@ -23,6 +23,7 @@ struct DataVector
 {
 	VectorX te, ce, J1, J2, J3, Je, Q1, Q3, j1, j3, phis1, phis3, phie1, phie2, phie3, phie, eta1, eta3, csR1, csR3,
 		PFilm3, js3, int_js3, Qs3; //Aging values filmThickness, side reaction current, total loss of capacity
+
 	std::vector<VectorX> cs1, cs3;
 	double t, T; //t-time, T-average temperature
 	bool _useIappCycle;

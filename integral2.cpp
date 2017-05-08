@@ -22,12 +22,6 @@ double betaA(int i)
 {
 	if (IsPositiveEl(i)) return -Iapp/sigma1_eff;
 	if (IsNegativeEl(i)) return Iapp/kappa_eff(i, E3);
-//	{
-//		int ii = i - iC;
-//		double originalPart = -Iapp/kappa_eff(i, E3);
-//		double parasiticPart = -alpha(i) * sol.int_js3[ii];
-//		return originalPart + parasiticPart;
-//	}
 	return 0;
 }
 
@@ -46,6 +40,7 @@ double gamma()
 
 double delta(SimParts ei, int ii)
 {
+//	const double reg = 1e-8;
 	const double reg = 1e-8;
 	int i = IinEi(ei, ii);
 	if (ei==1) {
@@ -68,7 +63,8 @@ double delta(SimParts ei, int ii)
 double epsilon(int ei)
 {
 	if (ei==1) return Iapp/a1/F;
-	if (ei==3) return -sol.int_js3[sol.js3.N() - 1] - Iapp/a3/F; // RF FIX ME TODO CHYBA?? AGING ONLY
+//	if (ei==3) return -sol.int_js3[sol.js3.N() - 1] - Iapp/a3/F; // RF FIX ME TODO CHYBA?? AGING ONLY
+	if (ei==3) return - Iapp/a3/F; // RF FIX ME TODO CHYBA?? AGING ONLY
 	return 0;
 }
 
@@ -123,27 +119,26 @@ double solve_for_Lambda(double Ia, double Ic, double aa, double ac, double E)
 	return l;
 }
 
-int equation(Vector *J, Vector *j, Vector*eta, SimParts ei, bool init_step, double Vlada_damping)
+int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step, double Vlada_damping)
 {
-	int N=J->N();
-	static Vector st_inner_int, st_arg, st_arg2, st_cache_int, st_Q0, st_int_exp1, st_int_exp2;
-	st_inner_int.resize_soft(N);
-	st_arg.resize_soft(N);
-	st_arg2.resize_soft(N);
-	st_cache_int.resize_soft(N);
-	st_Q0.resize_soft(N);
-	st_int_exp1.resize_soft(N);
-	st_int_exp2.resize_soft(N);
+	int N=J.N();
+	static Vector inner_int, arg1, arg2, cache_int, J0, int_exp1, int_exp2;
+	inner_int.resize_soft(N);
+	arg1.resize_soft(N);
+	arg2.resize_soft(N);
+	cache_int.resize_soft(N);
+	J0.resize_soft(N);
+	int_exp1.resize_soft(N);
+	int_exp2.resize_soft(N);
 
 	// 1. allocate
-	Vector *inner_int = &st_inner_int;	// inner_int integral: int alpha
-	Vector *arg = &st_arg;				// integrand
-	Vector *arg2 = &st_arg2;				// integrand
-//	Vector *Q = new Vector(N);			// function Q = int alpha J - beta (z-xa) - (gamma ln c(z)/c(x_A) + nu(z)-nu(x_A))
-	Vector *cache_int = &st_cache_int;	// cache in the main integral
-	Vector *J0 = &st_Q0;				// backup vector for Q
-	Vector *int_exp1 = &st_int_exp1;	// outer integral delta(x)exp(Q(x))
-	Vector *int_exp2 = &st_int_exp2;	// outer integral delta(x)exp(-Q(x))
+//	Vector *inner_int = &st_inner_int;	// inner_int integral: int alpha
+//	Vector *arg1 = &st_arg1;				// integrand
+//	Vector *arg2 = &st_arg2;				// integrand
+//	Vector *cache_int = &st_cache_int;	// cache in the main integral
+//	Vector *J0 = &st_J0;				// backup vector for J
+//	Vector *int_exp1 = &st_int_exp1;	// outer integral delta(x)exp(Q(x))
+//	Vector *int_exp2 = &st_int_exp2;	// outer integral delta(x)exp(-Q(x))
 
 	double h = (xR(ei) - xL(ei))/((double)N-1.0);		// integration step
 	int it=0;
@@ -153,49 +148,51 @@ int equation(Vector *J, Vector *j, Vector*eta, SimParts ei, bool init_step, doub
 	double expz_a, expz_c, Lambda_a=1.0, Lambda_c=1.0, Lambda=1.0; // Lambda_a = Lambda^(alpha_a), Lambda_c=Lambda^(-alpha_c)
 
 	// 2.2 cache integral
-	for (int ii=0;ii<N;ii++) arg->get(ii) = betaA(IinEi(ei,ii));
-	inner_int->get(0)=0;
-	for (int ii=1;ii<N;ii++) inner_int->get(ii) = inner_int->get(ii-1) + h/2.0*( arg->get(ii-1) + arg->get(ii) );
-	for (int ii=0;ii<N;ii++) cache_int->get(ii) = betaB_int(ei, ii) + inner_int->get(ii);
+	for (int ii=0;ii<N;ii++) arg1[ii]=betaA(IinEi(ei,ii));
+	inner_int[0]=0;
+	for (int ii=1;ii<N;ii++) inner_int[ii] = inner_int[ii-1] + h/2.0*( arg1[ii-1]+arg1[ii] );
+	for (int ii=0;ii<N;ii++) cache_int[ii] = betaB_int(ei, ii) + inner_int[ii];
 
 	double m_Vlada_damping = Vlada_damping;
 	if (init_step)
 	{
 		m_Vlada_damping = 1e-5;
-		J->fill(0);
+		J.fill(0);
+		j.fill(0);
 	}
 	it=0;
 	while ((it < max_it && diff > eps) || (it==0))
 	{
-		J0->copy(J);
+		J0.copy(J);
 #ifdef Vlada_damping_adaptivity
 again:
 #endif
 		// 3.1 compute I(x)
 		// I(x) =  int_xL^x alpha(xi) J(xi) dxi	<-- inner_int
-		for (int ii=0;ii<N;ii++) arg->get(ii) = alpha(IinEi(ei,ii))*J->get(ii);
-		inner_int->get(0)=0;
-		for (int ii=1;ii<N;ii++) inner_int->get(ii) = inner_int->get(ii-1) + h/2.0*( arg->get(ii-1) + arg->get(ii) );
+		for (int ii=0;ii<N;ii++) arg1[ii]=alpha(IinEi(ei,ii))*J[ii];
+		inner_int[0]=0;
+		for (int ii=1;ii<N;ii++) inner_int[ii] = inner_int[ii-1]  + h/2.0*(arg1[ii-1]+arg1[ii] );
 
 		// 3.2 compute IA, IB
 		// IA(x) = int_xL^x delta(xi) exp(I(xi))	<-- int_exp1
 		// IB(x) = int_xL^x delta(xi) exp(I(xi))	<-- int_exp2
 		for (int ii=0;ii<N;ii++)
 		{
-			expz_a = exp( alpha_a*gamma()*(inner_int->get(ii) + cache_int->get(ii)) );
-			expz_c = exp( -alpha_c*gamma()*(inner_int->get(ii) + cache_int->get(ii)) );
-			arg->get(ii) = delta(ei,ii)*expz_a;
-			arg2->get(ii) = delta(ei,ii)*expz_c;
+			int i = IinEi(ei, ii);
+			expz_a = exp(  alpha_a*gamma()*(inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0) );
+			expz_c = exp( -alpha_c*gamma()*(inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0) );
+			arg1[ii]=delta(ei,ii)*expz_a;
+			arg2[ii]=(delta(ei,ii) + ((ei==E3 && simulate_aging && Iapp>0) ? fakeAgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
 		}
-		int_exp1->get(0)=0;
-		int_exp2->get(0)=0;
+		int_exp1[0]=0;
+		int_exp2[0]=0;
 		for (int i=1;i<N;i++)
 		{
-			int_exp1->get(i) = int_exp1->get(i-1) +  h/2.0*( arg->get(i-1) + arg->get(i) );
-			int_exp2->get(i) = int_exp2->get(i-1) +  h/2.0*( arg2->get(i-1) + arg2->get(i) );
+			int_exp1[i] = int_exp1[i-1] +  h/2.0*( arg1[i-1]+arg1[i] );
+			int_exp2[i] = int_exp2[i-1] +  h/2.0*( arg2[i-1]+arg2[i] );
 		}
-		Ia=int_exp1->get(N-1); // <--- Ia
-		Ic=int_exp2->get(N-1); // <--- Ic
+		Ia=int_exp1[N-1]; // <--- Ia
+		Ic=int_exp2[N-1]; // <--- Ic
 
 		// 3.3 compute exp( gamma * lambda )
 		if (alpha_a==alpha_c)
@@ -210,11 +207,13 @@ again:
 		}
 
 		// 3.4 compute next iteration
-		J->get(0)=0; // boundary condition at xL
-		for (int ii=1;ii<N;ii++) J->get(ii) = (1.0-m_Vlada_damping)*J0->get(ii) + m_Vlada_damping*( int_exp1->get(ii)*Lambda_a - int_exp2->get(ii)*Lambda_c);
+		J[0]=0; // boundary condition at xL
+		for (int ii=1;ii<N;ii++) J[ii] = (1.0-m_Vlada_damping)*J0[ii] + m_Vlada_damping*( int_exp1[ii]*Lambda_a - int_exp2[ii]*Lambda_c);
+		// export j (based on pre-computed arg, arg2
+		for (int ii=0;ii<N;ii++) j[ii] = arg1[ii] * Lambda_a - arg2[ii] * Lambda_c;
 
 		// 3.6 compute diff
-		diff = J->diff(J0);
+		diff = J.diff(J0);
 
 #ifdef Vlada_damping_adaptivity
 		if (isnan(diff) || diff > 1e-5) {
@@ -222,7 +221,7 @@ again:
 			{
 //				printf("NAN detected diff %e Vlada_damping %e goto again\n",diff, m_Vlada_damping);
 				m_Vlada_damping /= 2.0;
-				J->copy(J0);
+				J.copy(J0);
 				goto again;
 			}
 			printf("NAN iteration %05d diff %e \n",it,diff);
@@ -236,14 +235,11 @@ again:
 #endif
 		it++;
 	}
-	// export j (based on pre-computed arg, arg2
-	for (int ii=0;ii<N;ii++) j->get(ii) = arg->get(ii) * Lambda_a - arg2->get(ii) * Lambda_c;
 	double lambda = log( Lambda_a )/gamma()/alpha_a;
 	// export eta
-	for (int ii=0;ii<N;ii++) eta->get(ii) = lambda + inner_int->get(ii) + cache_int->get(ii);
-
-//	if (V>=1)
-//		printf("Complete. Iterations %d Diff:%e\n",it,diff);
+	for (int ii=0;ii<N;ii++) eta[ii] = lambda + inner_int[ii] + cache_int[ii];
+	if (V>=1)
+		printf("Complete. Iterations %d Diff:%e\n",it,diff);
 
 	return 1;
 }
@@ -272,7 +268,8 @@ double bei(int i, SimParts ei)
 {
 	switch (ei)
 	{
-		case E1: case E2: case E3: return 2.0*R*t_el(i)*(1.0-tp0)/F;
+//		case E1: case E2: case E3: return 2.0*R*t_el(i)*(1.0-tp0)/F;
+		case E1: case E2: case E3: return 2.0*R*sol.T*(1.0-tp0)/F;
 		case S1: case S3:  return 0;
 		case None: throw "Error none encountered";
 	}
@@ -290,18 +287,18 @@ double cei(int i, SimParts ei)
 		case E3: return -Iapp/kappa_eff(i, E3);
 
 		case S1: return -Iapp/sigma1_eff;
-		case S3: return a3*F/sigma3_eff*sol.int_js3[i - iC];
+		case S3: return 0;
 		case None: throw "Error none encountered";
 	}
 	return 0;
 }
 
 // ei: equation identifier: E1 E2 E3 S1 S3
-void compute_phi(Vector*phi, Vector*J, SimParts ei)
+void compute_phi(Vector &phi, Vector &J, SimParts ei)
 {
 	// 1. allocate
 	double XL = xL(ei), XR = xR(ei);
-	int N = phi->N();
+	int N = phi.N();
 	double h = (XR - XL)/((double)N-1.0);		// integration step
 	double cXL = c_el(iL(ei));
 	static Vector st_arg;
@@ -311,47 +308,45 @@ void compute_phi(Vector*phi, Vector*J, SimParts ei)
 	for (int ii=0;ii<N;ii++)
 	{
 		int i = IinEi(ei,ii);
-		st_arg[ii] = aei(i,ei) * J->get(ii)  + cei(i,ei);
+		st_arg[ii] = aei(i,ei) * J[ii] + cei(i,ei);
 	}
 
 	// 3. integrate (assuming phi(XL)=0)
-	phi->get(0)=0;
-	for (int ii=1;ii<N;ii++)
-	{
-		phi->get(ii) = phi->get(ii-1) + h/2.0*(st_arg[ii-1] + st_arg[ii]);
-	}
+	phi[0]=0;
+	for (int ii=1;ii<N;ii++) phi[ii] = phi[ii-1] + h/2.0*(st_arg[ii-1] + st_arg[ii]);
 	for (int ii=1;ii<N;ii++)
 	{
 		int i = IinEi(ei,ii);
-		phi->get(ii) += bei(i, ei) * log ( c_el(i) / cXL );
+		phi[ii] += bei(i, ei) * log ( c_el(i) / cXL );
 	}
 }
 
 void Solution::simPotential(bool init_step)
 {
 	// computes j and J and eta
-	equation(&J1,&j1,&eta1,E1,init_step,Vlada_damping);
-	equation(&J3,&j3,&eta3,E3,init_step,Vlada_damping);
+	equation(J1,j1,eta1,E1,init_step,Vlada_damping);
+	equation(J3,j3,eta3,E3,init_step,Vlada_damping);
 
 	// 4. compute phi_s1, phi_s3
-	compute_phi(&phis1, &J1, S1);
-	compute_phi(&phis3, &J3, S3);
+	compute_phi(phis1, J1, S1);
+	compute_phi(phis3, J3, S3);
 
 	// 5. compute phi_e1, phi_e3
-	compute_phi(&phie1, &J1, E1);
-	compute_phi(&phie2, &J2, E2);	// J2 is unused, it's there just for compatibilty reasons of the algorithm
-	compute_phi(&phie3, &J3, E3);
+	compute_phi(phie1, J1, E1);
+	compute_phi(phie2, J2, E2);
+	compute_phi(phie3, J3, E3);
 
 	// 5. shift potentials
-	phis3.shift_data(- (phis3.get(phis3.N()-1)) );					// phi_s3(xD) = 0;
-	phie3.shift_data(- (phie3.get(0)) );						// phi_e3(xC) = 0;
-	phie3.shift_data(  (phis3.get(0)) - U(iL(E3)) - eta3.get(0) - parasiticPotential3(0) );	// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC) - (j3(xC) + js3(xC))*F*RFilm
-	phie2.shift_data(- (phie2.get(phie2.N()-1)) );					// phi_e2(xC) = 0;
-	phie2.shift_data(  (phie3.get(0)) );						// phi_e2(xC) = phi_e3(xC);
-	phie1.shift_data(- (phie1.get(phie1.N()-1)) );					// phi_e1(xB) = 0;
-	phie1.shift_data(  (phie2.get(0)) );						// phi_e1(xB) = phi_e2(xB);
-	phis1.shift_data(- (phis1.get(phis1.N()-1)) );					// phi_s1(xB) = 0;
-	phis1.shift_data(  (phie1.get(phie1.N()-1) + U(iR(E1)) + eta1.get(eta1.N()-1)) );		// phi_s1(xB) = phi_e1(xB) + U1(xB) + eta1(xB) ;
+	phis3.shift_data(- (phis3[phis3.N()-1]) );					// phi_s3(xD) = 0;
+	phie3.shift_data(- (phie3[0]) );						// phi_e3(xC) = 0;
+//	phie3.shift_data(  (phis3[0]) - U(iL(E3)) - eta3[0] - parasiticPotential3(0) );	// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC) - (j3(xC) + js3(xC))*F*RFilm
+	phie3.shift_data(  (phis3[0]) - U(iL(E3)) - eta3[0] - j3[0]*F*sol.RFilm3(0) );	// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC) - (j3(xC) + js3(xC))*F*RFilm
+	phie2.shift_data(- (phie2[phie2.N()-1]) );					// phi_e2(xC) = 0;
+	phie2.shift_data(  (phie3[0]) );						// phi_e2(xC) = phi_e3(xC);
+	phie1.shift_data(- (phie1[phie1.N()-1]) );					// phi_e1(xB) = 0;
+	phie1.shift_data(  (phie2[0]) );						// phi_e1(xB) = phi_e2(xB);
+	phis1.shift_data(- (phis1[phis1.N()-1]) );					// phi_s1(xB) = 0;
+	phis1.shift_data(  (phie1[phie1.N()-1] + U(iR(E1)) + eta1[eta1.N()-1]) );		// phi_s1(xB) = phi_e1(xB) + U1(xB) + eta1(xB) ;
 
 	copyPhie();
 	copyJe();
