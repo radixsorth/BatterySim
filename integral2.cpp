@@ -179,8 +179,8 @@ again:
 		for (int ii=0;ii<N;ii++)
 		{
 			int i = IinEi(ei, ii);
-			expz_a = exp(  alpha_a*gamma()*(inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0) );
-			expz_c = exp( -alpha_c*gamma()*(inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0) );
+			expz_a = exp(  alpha_a*gamma()*((inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0)) );
+			expz_c = exp( -alpha_c*gamma()*((inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0)) );
 			arg1[ii]=delta(ei,ii)*expz_a;
 			arg2[ii]=(delta(ei,ii) + ((ei==E3 && simulate_aging && Iapp>0) ? fakeAgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
 		}
