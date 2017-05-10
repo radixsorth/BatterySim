@@ -191,6 +191,13 @@ public:
 		printf("\n");
 	}
 
+	void print(const char*txt)
+	{
+		printf("Vector print: %s\n", txt);
+		for (int i=0;i<m_N;i++) printf("%1.2e ", get(i));
+		printf("\n");
+	}
+
 	void save(const char *path, double xStart, double xEnd){
 		FILE*out=fopen(path,"w");
 		if (!out) {printf("Unable to open file %s for writing\n", path); return;}
