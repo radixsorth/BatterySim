@@ -121,23 +121,15 @@ double solve_for_Lambda(double Ia, double Ic, double aa, double ac, double E)
 int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step, double Vlada_damping)
 {
 	int N=J.N();
-	static Vector inner_int, arg1, arg2, cache_int, J0, int_exp1, int_exp2;
+	static Vector inner_int, arg1, arg2, cache_int, J0, j0, int_exp1, int_exp2;
 	inner_int.resize_soft(N);
 	arg1.resize_soft(N);
 	arg2.resize_soft(N);
 	cache_int.resize_soft(N);
 	J0.resize_soft(N);
+	j0.resize_soft(N);
 	int_exp1.resize_soft(N);
 	int_exp2.resize_soft(N);
-
-	// 1. allocate
-//	Vector *inner_int = &st_inner_int;	// inner_int integral: int alpha
-//	Vector *arg1 = &st_arg1;				// integrand
-//	Vector *arg2 = &st_arg2;				// integrand
-//	Vector *cache_int = &st_cache_int;	// cache in the main integral
-//	Vector *J0 = &st_J0;				// backup vector for J
-//	Vector *int_exp1 = &st_int_exp1;	// outer integral delta(x)exp(Q(x))
-//	Vector *int_exp2 = &st_int_exp2;	// outer integral delta(x)exp(-Q(x))
 
 	double h = (xR(ei) - xL(ei))/((double)N-1.0);		// integration step
 	int it=0;
@@ -165,6 +157,7 @@ restart:
 	while ((it < max_it && diff > eps) || (it==0))
 	{
 		J0.copy(J);
+		j0.copy(j);
 #ifdef Vlada_damping_adaptivity
 again:
 #endif
@@ -177,14 +170,21 @@ again:
 		// 3.2 compute IA, IB
 		// IA(x) = int_xL^x delta(xi) exp(I(xi))	<-- int_exp1
 		// IB(x) = int_xL^x delta(xi) exp(I(xi))	<-- int_exp2
+		if (V>=2) printf("\nPRINTING IT %d\n",it);
 		for (int ii=0;ii<N;ii++)
 		{
 			int i = IinEi(ei, ii);
-			expz_a = exp(  alpha_a*gamma()*(inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0) );
-			expz_c = exp( -alpha_c*gamma()*(inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) : 0) );
+			double expzarg = ((inner_int[ii] + cache_int[ii]) - ((ei==E3 && simulate_aging) ? j[ii]*F*sol.RFilm3(ii) - j[0]*F*sol.RFilm3(0) : 0));
+			expz_a = exp(  alpha_a*gamma()*expzarg );
+			expz_c = exp( -alpha_c*gamma()*expzarg );
+			if (V>=2) if (ei==E3) printf("expzarg(%d)=%e parts: %e %e %e : %e %e : j %e\n",ii,expzarg, inner_int[ii], cache_int[ii], - (j[ii]*F*sol.RFilm3(ii) - j[0]*F*sol.RFilm3(0)), -j[ii]*F*sol.RFilm3(ii), j[0]*F*sol.RFilm3(0), j[ii]);
 			arg1[ii]=delta(ei,ii)*expz_a;
 			arg2[ii]=(delta(ei,ii) + ((ei==E3 && simulate_aging && Iapp>0) ? fakeAgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
 		}
+		if (V>=2) j.print("j");
+		if (V>=2) arg1.print("arg1: delta*expz_a");
+		if (V>=2) arg2.print("arg2: delta*expz_c");
+
 		int_exp1[0]=0;
 		int_exp2[0]=0;
 		for (int i=1;i<N;i++)
@@ -192,6 +192,8 @@ again:
 			int_exp1[i] = int_exp1[i-1] +  h/2.0*( arg1[i-1]+arg1[i] );
 			int_exp2[i] = int_exp2[i-1] +  h/2.0*( arg2[i-1]+arg2[i] );
 		}
+		if (V>=2) int_exp1.print("int_exp1");
+		if (V>=2) int_exp2.print("int_exp2");
 		Ia=int_exp1[N-1]; // <--- Ia
 		Ic=int_exp2[N-1]; // <--- Ic
 
@@ -206,12 +208,15 @@ again:
 			Lambda_a = pow(Lambda, alpha_a);
 			Lambda_c = pow(Lambda, -alpha_c);
 		}
+		if (V>=2) printf("Lambda_a %e Lambda_c %e Ia %e Ic %e\n",Lambda_a, Lambda_c, Ia, Ic);
 
 		// 3.4 compute next iteration
 		J[0]=0; // boundary condition at xL
 		for (int ii=1;ii<N;ii++) J[ii] = (1.0-m_Vlada_damping)*J0[ii] + m_Vlada_damping*( int_exp1[ii]*Lambda_a - int_exp2[ii]*Lambda_c);
+		if (V>=2) J.print("J newly computed");
 		// export j (based on pre-computed arg, arg2
-		for (int ii=0;ii<N;ii++) j[ii] = arg1[ii] * Lambda_a - arg2[ii] * Lambda_c;
+		for (int ii=0;ii<N;ii++) j[ii] = (1.0-m_Vlada_damping)*j0[ii] + m_Vlada_damping*(arg1[ii] * Lambda_a - arg2[ii] * Lambda_c);
+		if (V>=2) j.print("j newly computed");
 
 		// 3.6 compute diff
 		diff = J.diff(J0);
@@ -226,6 +231,10 @@ again:
 				goto again;
 			}
 			printf("NAN iteration %05d diff %e \n",it,diff);
+			int_exp1.print("int_exp1");
+			int_exp2.print("int_exp2");
+			inner_int.print("inner_int");
+			cache_int.print("cachce_int");
 			throw "NaN encountered";
 		}
 #else
