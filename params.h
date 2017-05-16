@@ -99,7 +99,7 @@ inline void SetCurrentIapp(double t)
 // numerical solver setup
 //const double eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
 #ifdef USE_NEW_INTEGRAL
-const double eps=1e-15;					// terminating coefficient for the iteration (difference between successive iterations)
+const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
 #else
     #define Vlada_damping_adaptivity	// !!! nepouzivat adaptivitu pro new integral2.cpp
 const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
@@ -115,7 +115,7 @@ const int V=0;							// verbosity 0: none 2: some 10: full
 //const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
 const double Vlada_damping = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
 #else
-const double Vlada_damping = 0.005;		// iteration damping 1 ... full iteration 0... no progress
+const double Vlada_damping = 0.001;		// iteration damping 1 ... full iteration 0... no progress
 #endif
 
 // global physical constants
