@@ -174,7 +174,7 @@ const int DefaultSaveAfter = 10000; //Do save after this much seconds (if not ov
 
 // numerical solver setup
 #ifdef USE_NEW_INTEGRAL
-const double eps=1e-15;					// terminating coefficient for the iteration (difference between successive iterations)
+const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
 #else
 //    #define Vlada_damping_adaptivity	// !!! nepouzivat adaptivitu pro new integral2.cpp
 const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
@@ -189,7 +189,7 @@ const int V=0;							// verbosity 0: none 2: some 10: full
 #ifdef  Vlada_damping_adaptivity
 const double Vlada_damping_default = 1.0;//0.005;		// iteration damping 1 ... full iteration 0... no progress
 #else
-const double Vlada_damping_default = 5e-7;			// iteration damping 1 ... full iteration 0... no progress
+const double Vlada_damping_default = 1e-2;			// iteration damping 1 ... full iteration 0... no progress
 #endif
 
 const double time_delta = 1e-3; //dt in simulation
