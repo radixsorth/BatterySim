@@ -99,7 +99,7 @@ inline void SetCurrentIapp(double t)
 // numerical solver setup
 //const double eps=1e-10;					// terminating coefficient for the iteration (difference between successive iterations)
 #ifdef USE_NEW_INTEGRAL
-const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
+const double eps=1e-14;					// terminating coefficient for the iteration (difference between successive iterations)
 #else
     #define Vlada_damping_adaptivity	// !!! nepouzivat adaptivitu pro new integral2.cpp
 const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)

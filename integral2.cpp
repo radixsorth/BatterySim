@@ -138,7 +138,6 @@ int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step)
 	double Ia;							// int delta * exp ( Q )
 	double Ic;							// int delta * exp (- Q )
 	double expz_a, expz_c, Lambda_a=1.0, Lambda_c=1.0, Lambda=1.0; // Lambda_a = Lambda^(alpha_a), Lambda_c=Lambda^(-alpha_c)
-	double lambda0=1.0,lambda=1e10;
 
 	// 2.2 cache integral
 	for (int ii=0;ii<N;ii++) arg1[ii]=betaA(IinEi(ei,ii));
@@ -160,7 +159,6 @@ int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step)
 	{
 		J0.copy(J);
 		j0.copy(j);
-		lambda0=lambda;
 		
 #ifdef Vlada_damping_adaptivity
 again:
@@ -212,7 +210,6 @@ again:
 			Lambda_a = pow(Lambda, alpha_a);
 			Lambda_c = pow(Lambda, -alpha_c);
 		}
-		lambda = log( Lambda_a )/gamma()/alpha_a;
 		
 		
 		// 3.4 compute next iteration
@@ -223,13 +220,13 @@ again:
 		for (int ii=0;ii<N;ii++) j[ii] = (1.0-m_Vlada_damping)*j0[ii] + m_Vlada_damping*(arg1[ii] * Lambda_a - arg2[ii] * Lambda_c);
 		if (V>=20) j.print("j newly computed");
 
-		
 		// 3.6 compute diff
-//		diff = J.diff(J0);
+		diff = J.diff(J0)/m_Vlada_damping;
 //		diff = fabs(lambda-lambda0);
-		diff = J.diff(J0) + fabs(lambda-lambda0); // kdyby lambda bylo nula, coz asi nemuze muze???
+//		diff = J.diff(J0) + fabs(lambda-lambda0); // kdyby lambda bylo nula, coz asi nemuze muze???
 
-		if (V>=2) printf("it %d Lambda_a %e Lambda_c %e Ia %e Ic %e lambda %e lambda_diff %e J.diff %e eps %e\n",it, Lambda_a, Lambda_c, Ia, Ic, lambda, diff, J.diff(J0),eps);
+//int V=2;
+		if (V>=2) printf("it %d Lambda_a %e Lambda_c %e Ia %e Ic %e diff %e eps %e\n",it, Lambda_a, Lambda_c, Ia, Ic, diff, eps);
 
 #ifdef Vlada_damping_adaptivity
 		if (isnan(diff) || diff > 1e-5) {
@@ -238,6 +235,7 @@ again:
 //				printf("NAN detected diff %e Vlada_damping %e goto again\n",diff, m_Vlada_damping);
 				m_Vlada_damping /= 2.0;
 				J.copy(J0);
+				j.copy(j0);
 				goto again;
 			}
 			printf("NAN iteration %05d diff %e \n",it,diff);
@@ -256,6 +254,7 @@ again:
 		it++;
 	}
 	// export eta
+	double lambda = log( Lambda_a )/gamma()/alpha_a;
 	for (int ii=0;ii<N;ii++) eta[ii] = lambda + inner_int[ii] + cache_int[ii];
 	if (V>=1)
 		printf("Complete. Iterations %d Diff:%e\n",it,diff);
