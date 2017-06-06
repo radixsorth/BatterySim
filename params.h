@@ -174,7 +174,7 @@ const int DefaultSaveAfter = 10000; //Do save after this much seconds (if not ov
 
 // numerical solver setup
 #ifdef USE_NEW_INTEGRAL
-const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
+const double eps=1e-14;					// terminating coefficient for the iteration (difference between successive iterations)
 #else
 //    #define Vlada_damping_adaptivity	// !!! nepouzivat adaptivitu pro new integral2.cpp
 const double eps=1e-7;					// terminating coefficient for the iteration (difference between successive iterations)
