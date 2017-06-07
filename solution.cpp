@@ -104,14 +104,45 @@ void SetSolverParams(double time_delta, double damping, int diff_steps_to_potent
 	sol.DiffStepsToPotential = diff_steps_to_potential;
 }
 
+double partLinearFunc(double* xs, double* ys, int n, double x)
+{
+	if (x <= xs[0])
+		return ys[0];
+
+	int i = 0;
+	while (i < n && x > xs[i]) i++;
+
+	if (i >= n)
+		return ys[n-1];
+
+	double dy = ys[i] - ys[i-1];
+	double dx = xs[i] - xs[i-1];
+	double l = (x - xs[i - 1]);
+	double res = ys[i - 1] + dy*l/dx;
+	//printf("%lf %lf\n", x, res);
+	return res;
+}
+
 double U(int i, bool debug)
 {
 	if (IsPositiveEl(i))
 	{
 		int ii = i; //Local S1 index is same as the global one
 		double theta=sol.csR1[ii]/csmax1;
-		double res = (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005);  	// Dao
-		return res;
+		bool useDao = false;
+		if (useDao)
+		{
+			double res = (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005);  	// Dao
+			return res;
+		}
+		else
+		{
+			double xs[] = {0.0, 0.05, 0.25, 0.3, 0.6, 0.9, 1};
+			double ys[] = {4.0, 3.45, 3.44, 3.4, 3.4, 3.3, 2.4};
+
+			int n = sizeof(xs)/sizeof(double);
+			return partLinearFunc(xs, ys, n, theta);
+		}
 	}
 	else if (IsNegativeEl(i))
 	{
