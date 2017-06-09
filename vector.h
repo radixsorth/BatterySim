@@ -398,7 +398,7 @@ public:
 	}
 };
 
-struct VectorX: Vector
+struct VectorX: public Vector
 {
 	double xStart, xEnd;
 	VectorX(){xStart = 0; xEnd = 1;}

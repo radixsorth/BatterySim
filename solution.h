@@ -92,6 +92,11 @@ struct Solution : DataVector
 	int saveAfter;
 	int nextSave() { return lastSave + saveAfter; }
 
+	int lastChargingDir;
+	int chargingCycle;
+	double lastChargingStart;
+	double lastDischargingStart;
+
 	DataVector backUp[3];
 	int actBackUP;
 
@@ -109,6 +114,7 @@ struct Solution : DataVector
 		Vlada_damping = Vlada_damping_default;
 		DiffStepsToPotential = DiffStepsToPotential_default;
 		lastSave = 0; saveAfter = DefaultSaveAfter; actBackUP = 0;
+		lastChargingDir = 1; chargingCycle = 0; lastChargingStart = 0; lastDischargingStart = 0;
 
 		simDiffusion_DnMatrix_allocated = false;
 		diffusion_DnMatrix_allocated = false;
@@ -173,13 +179,35 @@ struct Solution : DataVector
 		return phis1.get(0);// - phis3.get(-1);
 	}
 
+	double numLiIons1()
+	{
+		double sum = 0;
+		for (unsigned int i = 0; i < cs1.size(); i++)
+		{
+			VectorX& vec = cs1[i];
+			sum += vec.vec_sum();
+		}
+		return sum;
+	}
+
+	double numLiIons3()
+	{
+		double sum = 0;
+		for (unsigned int i = 0; i < cs3.size(); i++)
+		{
+			VectorX& vec = cs3[i];
+			sum += vec.vec_sum();
+		}
+		return sum;
+	}
+
 	double SOC()
 	{
 		double c = csR3.vec_sum()/csR3.size();
 		return c/csmax3;
 	}
 
-	void saveVoltage();
+	void saveScalars();
 
 	void init()
 	{
@@ -198,8 +226,9 @@ struct Solution : DataVector
 
 		SetCurrentIapp(0);
 
-		RewriteFile(AuxUHistoryFilePath);
-		saveVoltage();
+		void ClearFolder(const char* path);
+		ClearFolder(AuxDir);
+		saveScalars();
 	}
 
 	void simPotential(bool init_step);
@@ -224,9 +253,36 @@ struct Solution : DataVector
 
 	void onSecondChanged()
 	{
-		saveVoltage();
+		saveScalars();
 		for (unsigned int i = 0; i < _onTimeEH.size(); i++)
 			_onTimeEH[i]->onSecondChanged(t);
+	}
+
+	void onDischargingStart()
+	{
+		lastDischargingStart = t;
+		AddLine(AuxDir "/charging.txt", chargingCycle, t - lastChargingStart);
+	}
+	void onChargingStart()
+	{
+		if (lastChargingStart > 0)
+		{
+			chargingCycle++;
+			AddLine(AuxDir "/chargingCycle.txt", chargingCycle, t - lastChargingStart);
+		}
+
+		lastChargingStart = t;
+		AddLine(AuxDir "/discharging.txt", chargingCycle, t - lastDischargingStart);
+	}
+
+	void checkCharging()
+	{
+		if (lastChargingDir*Iapp < 0)
+		{
+			if (Iapp < 0) onDischargingStart();
+			else onChargingStart();
+			lastChargingDir = Iapp < 0 ? -1 : 1;
+		}
 	}
 
 	void step()
@@ -236,7 +292,11 @@ struct Solution : DataVector
 		counter++;
 		if (counter >= DiffStepsToPotential)
 		{
-			if (_useIappCycle) SetCurrentIapp(t);
+			if (_useIappCycle)
+			{
+				SetCurrentIapp(t);
+				checkCharging();
+			}
 			simPotential(false);
 			if ( useImplicitSolver )
 			{

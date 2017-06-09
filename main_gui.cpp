@@ -254,8 +254,8 @@ struct ConcentrationView: UI::UIElem
 		cePlot.setRect(0.1f, y_upper, 0.8f, h_upper)->set(_sol->ce, 0.0, 1300.0, "Celectrolyte")->addXLines((float)xB,(float)xC);
 		csPlot.setRect(0.1f, y_lower, 0.8f, h_lower);
 
-		csR1Plot.setRect(0.1f, y_lower, 0.35f, h_lower)->set(_sol->csR1, 0, std::max(csmax1,csmax3), "Csurf1");
-		csR3Plot.setRect(0.55f, y_lower, 0.35f, h_lower)->set(_sol->csR3, 0, std::max(csmax1,csmax3), "Csurf3");
+		csR1Plot.setRect(0.1f, y_lower, 0.35f, h_lower)->set(_sol->csR1, 0, 1.01, "Csurf1")->setYMult(1.0/csmax1);
+		csR3Plot.setRect(0.55f, y_lower, 0.35f, h_lower)->set(_sol->csR3, 0, 1.01, "Csurf3")->setYMult(1.0/csmax3);
 	}
 	virtual void draw()
 	{
@@ -269,7 +269,7 @@ struct ConcentrationView: UI::UIElem
 		if (selElem) //Show selected solid phase element
 		{
 			std::string str = to_str("Csolid in elem ") + to_str(selElemIndex);
-			csPlot.set(*selElem, std::max(csmax1,csmax3), str.c_str())->draw();
+			csPlot.set(*selElem, 1.01, str.c_str())->setYMult(selElemIndex < iB? 1.0/csmax1 : 1.0/csmax3)->draw();
 		}
 		else //Show csR1 and csR3
 		{

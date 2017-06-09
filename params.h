@@ -121,6 +121,7 @@ inline double diff_el(int i) //Diffusivity in electrolyte
 // open-circuit pontential
 // i.... global cell index
 double U(int i, bool debug=false);
+const bool usePiecewiseLinearU1 = true; //Whether the U1 should be calculate by piecewise linear approx (tru), or by Dao's formula (false)
 
 // tortuosity factor (eps ^ brugg)
 // ei .... domain index
@@ -412,6 +413,14 @@ inline void AgingExperiment(double t)
 }
 
 // -------------------------------
+
+inline double SimpleChargingCycle(double t)
+{
+	int dir = Iapp <= 0 ? -1 : 1;
+	if (dir < 0 && Voltage() < 2.5) {dir*=-1; Log("Completely discharged.");}
+	if (dir > 0 && Voltage() > 3.5) {dir*=-1; Log("Completely charged.");}
+	return dir*30;
+}
 
 inline void SetCurrentIapp(double t)
 {

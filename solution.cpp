@@ -8,6 +8,8 @@
 #include <ctime>
 #include <sstream>
 #include <stdarg.h>
+#include <dirent.h>
+#include <string.h>
 #include "solution.h"
 
 template <class T> std::string to_str(const T& x)
@@ -15,6 +17,22 @@ template <class T> std::string to_str(const T& x)
 	std::stringstream ss;
 	ss << x;
 	return ss.str();
+}
+
+void ClearFolder(const char* path)
+{
+	DIR *theFolder = opendir(path);
+	struct dirent *next_file;
+	char filepath[256];
+
+	while ( (next_file = readdir(theFolder)) != NULL )
+	{
+		if (0==strcmp(next_file->d_name, ".") || 0==strcmp(next_file->d_name, ".."))
+			continue;
+		sprintf(filepath, "%s/%s", path, next_file->d_name);
+		remove(filepath);
+	}
+	closedir(theFolder);
 }
 
 std::string GetTimeString()
@@ -67,26 +85,10 @@ void Log(const char* str, ...)
 	}
 	va_end(args);
 
-	std::string timeStr = GetTimeString();
 	std::ofstream file("res/log.txt", std::ofstream::out | std::ofstream::app);
 	if (file.is_open()) file << res.str() << std::endl;
 	file.close();
 	std::cout << res.str() << std::endl;
-}
-
-void OnChargedChange(bool discharged)
-{
-	double avgSumAnode = 0, avgSumCathode = 0;
-	for (unsigned int i = 0; i < sol.cs1.size(); i++)
-		avgSumCathode += sol.cs1[i].vec_avg();
-	avgSumCathode /= sol.cs1.size();
-	for (unsigned int i = 0; i < sol.cs3.size(); i++)
-		avgSumAnode += sol.cs3[i].vec_avg();
-	avgSumAnode /= sol.cs3.size();
-	printf("Li ons cathode: %lf		anode: %lf	both: %lf\n", avgSumCathode, avgSumAnode, avgSumCathode + avgSumAnode);
-
-	if (discharged) Log("Completely discharged.");
-	else Log("Completely charged.");
 }
 
 Solution sol(N);
@@ -129,8 +131,7 @@ double U(int i, bool debug)
 	{
 		int ii = i; //Local S1 index is same as the global one
 		double theta=sol.csR1[ii]/csmax1;
-		bool useDao = false;
-		if (useDao)
+		if (!usePiecewiseLinearU1)
 		{
 			double res = (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005);  	// Dao
 			return res;
@@ -254,11 +255,23 @@ void Solution::load(const char * path)
 	for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onLoad(t, path);
 }
 
-void Solution::saveVoltage()
+void Solution::saveScalars()
 {
 	int floorTime = (double) ((int) t);
 	if (system(MK_DIR_CMD AuxDir) !=0) printf("Some error in 'mkdir res' encountered\n");
+
+	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsE = ce.vec_sum(), liIons = liIons1 + liIons3 + liIonsE;
+
 	AddLine(AuxUHistoryFilePath, floorTime, voltage());
+	AddLine(AuxDir "/SOC.txt", floorTime, SOC());
+	AddLine(AuxDir "/liIons1.txt", floorTime, liIons1);
+	AddLine(AuxDir "/liIons3.txt", floorTime, liIons3);
+	AddLine(AuxDir "/liIonsE.txt", floorTime, liIonsE);
+	AddLine(AuxDir "/liIons.txt", floorTime, liIons);
+	AddLine(AuxDir "/PFilmSum.txt", floorTime, PFilm3.vec_sum());
+	AddLine(AuxDir "/PFilmAvg.txt", floorTime, PFilm3.vec_avg());
+	AddLine(AuxDir "/JR1.txt", floorTime, J1.get(-1));
+	AddLine(AuxDir "/JR3.txt", floorTime, J3.get(-1));
 }
 
 void Solution::dump()

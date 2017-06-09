@@ -205,8 +205,8 @@ void Plot::drawDataSet(const VectorX & data)
 	glBegin(GL_LINES);
 	for (int i = 1; i < data.N(); i++)
 	{
-		float x1 = x + (i-1)*cw, y1 = y + (float)(data[i-1]-minY)/diffY;
-		float x2 = x + i*cw, y2 = y + (float)(data[i]-minY)/diffY;
+		float x1 = x + (i-1)*cw, y1 = y + (float)(data[i-1]*ysMult-minY)/diffY;
+		float x2 = x + i*cw, y2 = y + (float)(data[i]*ysMult-minY)/diffY;
 
 		if (!isInside(x1,y1) || !isInside(x2,y2)) continue;
 		glVertex3f(x1, y1, 0);

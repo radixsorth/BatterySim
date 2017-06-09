@@ -295,12 +295,13 @@ struct PromptBox: NotifyBox, UIElemGroup, ButtonParent, InputParent
 struct Plot: RectangleArea
 {
 	const VectorX *ys;
+	double ysMult; //All ys values are multiplied by this number
 	double  minX, maxX, minY, maxY;
 	std::string desc;
 
 	std::vector<float> xLines;
 
-	Plot(float x, float y, float w, float h): RectangleArea(x,y,w,h),ys(NULL),minX(0),maxX(1),minY(0),maxY(1){}
+	Plot(float x, float y, float w, float h): RectangleArea(x,y,w,h),ys(NULL),ysMult(1),minX(0),maxX(1),minY(0),maxY(1){}
 	Plot* setRect(float x, float y, float w, float h){this->x=x; this->y=y; this->w=w; this->h=h; return this;}
 	Plot* set(const VectorX & ys, double minY, double maxY, const char* desc = "")
 	{
@@ -314,6 +315,7 @@ struct Plot: RectangleArea
 	}
 	Plot* set(const VectorX & ys, double maxY, const char * desc = ""){ return set(ys, 0, maxY, desc);}
 	Plot* set(const VectorX & ys, const char * desc = ""){ set(ys, 0, 1, desc); fitData(&ys); return this; }
+	Plot* setYMult(double mult) {ysMult = mult; return this;}
 	Plot* setMinMax(double minY, double maxY){this->minY = minY; this->maxY = maxY; return this;}
 	Plot* addXLines(float x){xLines.push_back(x); return this;}
 	Plot* addXLines(float x1, float x2){xLines.push_back(x1); xLines.push_back(x2); return this;}
