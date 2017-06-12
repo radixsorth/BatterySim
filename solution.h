@@ -221,7 +221,7 @@ struct Solution : DataVector
 		copyCStoCSR(); copyPhie(); copyJe();
 		Q1.zero();
 		Q3.zero();
-		simPotential(true);
+		simPotential(true,Iapp);
 		PFilm3.fill(initPFilm);
 
 		SetCurrentIapp(0);
@@ -231,7 +231,7 @@ struct Solution : DataVector
 		saveScalars();
 	}
 
-	void simPotential(bool init_step);
+	void simPotential(bool init_step, double iIapp);
 	void simDiffusion(double dt);
 	void simSolidDiffusion(double dt);
 	void simSolidDiffusion(double dt, int repeat);
@@ -284,6 +284,12 @@ struct Solution : DataVector
 			lastChargingDir = Iapp < 0 ? -1 : 1;
 		}
 	}
+	
+	double computeVoltage(double iIapp)
+	{
+		simPotential(false, iIapp);
+		return voltage();
+	}
 
 	void step()
 	{
@@ -297,7 +303,7 @@ struct Solution : DataVector
 				SetCurrentIapp(t);
 				checkCharging();
 			}
-			simPotential(false);
+			simPotential(false, Iapp);
 			if ( useImplicitSolver )
 			{
 				if ( useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt, DiffStepsToPotential);

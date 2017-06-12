@@ -18,10 +18,10 @@ double alpha(int i)
 	return 0;
 }
 
-double betaA(int i)
+double betaA(int i, double iIapp)
 {
-	if (IsPositiveEl(i)) return -Iapp/sigma1_eff;
-	if (IsNegativeEl(i)) return Iapp/kappa_eff(i, E3);
+	if (IsPositiveEl(i)) return -iIapp/sigma1_eff;
+	if (IsNegativeEl(i)) return iIapp/kappa_eff(i, E3);
 	return 0;
 }
 
@@ -59,11 +59,11 @@ double delta(SimParts ei, int ii)
 	return reg;
 }
 
-double epsilon(int ei)
+double epsilon(int ei, double iIapp)
 {
-	if (ei==1) return Iapp/a1/F;
+	if (ei==1) return iIapp/a1/F;
 //	if (ei==3) return -sol.int_js3[sol.js3.N() - 1] - Iapp/a3/F; // RF FIX ME TODO CHYBA?? AGING ONLY
-	if (ei==3) return - Iapp/a3/F; // RF FIX ME TODO CHYBA?? AGING ONLY
+	if (ei==3) return - iIapp/a3/F; // RF FIX ME TODO CHYBA?? AGING ONLY
 	return 0;
 }
 
@@ -118,7 +118,7 @@ double solve_for_Lambda(double Ia, double Ic, double aa, double ac, double E)
 	return l;
 }
 
-int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step, double Vlada_damping)
+int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step, double Vlada_damping, double iIapp)
 {
 	int N=J.N();
 	static Vector inner_int, arg1, arg2, cache_int, J0, j0, int_exp1, int_exp2;
@@ -139,7 +139,7 @@ int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step, dou
 	double expz_a, expz_c, Lambda_a=1.0, Lambda_c=1.0, Lambda=1.0; // Lambda_a = Lambda^(alpha_a), Lambda_c=Lambda^(-alpha_c)
 
 	// 2.2 cache integral
-	for (int ii=0;ii<N;ii++) arg1[ii]=betaA(IinEi(ei,ii));
+	for (int ii=0;ii<N;ii++) arg1[ii]=betaA(IinEi(ei,ii),iIapp);
 	inner_int[0]=0;
 	for (int ii=1;ii<N;ii++) inner_int[ii] = inner_int[ii-1] + h/2.0*( arg1[ii-1]+arg1[ii] );
 	for (int ii=0;ii<N;ii++) cache_int[ii] = betaB_int(ei, ii) + inner_int[ii];
@@ -180,7 +180,7 @@ again:
 			expz_c = exp( -alpha_c*gamma()*expzarg );
 			if (V>=20) if (ei==E3) printf("expzarg(%d)=%e parts: %e %e %e : %e %e : j %e\n",ii,expzarg, inner_int[ii], cache_int[ii], - (j[ii]*F*sol.RFilm3(ii) - j[0]*F*sol.RFilm3(0)), -j[ii]*F*sol.RFilm3(ii), j[0]*F*sol.RFilm3(0), j[ii]);
 			arg1[ii]=delta(ei,ii)*expz_a;
-			arg2[ii]=(delta(ei,ii) + ((ei==E3 && simulate_aging && Iapp>0) ? fakeAgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
+			arg2[ii]=(delta(ei,ii) + ((ei==E3 && simulate_aging && iIapp>0) ? fakeAgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
 		}
 		if (V>=20) j.print("j");
 		if (V>=20) arg1.print("arg1: delta*expz_a");
@@ -201,11 +201,11 @@ again:
 		// 3.3 compute exp( gamma * lambda )
 		if (alpha_a==alpha_c)
 		{
-			Lambda_a = (epsilon(ei) + sqrt(epsilon(ei)*epsilon(ei) + 4.0*Ia*Ic) ) / 2.0/ Ia;
+			Lambda_a = (epsilon(ei, iIapp) + sqrt(epsilon(ei, iIapp)*epsilon(ei, iIapp) + 4.0*Ia*Ic) ) / 2.0/ Ia;
 			Lambda_c = 1.0/Lambda_a;
 		} else
 		{
-			Lambda = solve_for_Lambda(Ia, Ic, alpha_a, alpha_c, epsilon(ei));
+			Lambda = solve_for_Lambda(Ia, Ic, alpha_a, alpha_c, epsilon(ei, iIapp));
 			Lambda_a = pow(Lambda, alpha_a);
 			Lambda_c = pow(Lambda, -alpha_c);
 		}
@@ -317,15 +317,15 @@ double bei(int i, SimParts ei)
 
 // coefficient in the compute_phi function: phi' = a J + b Gamma + c
 // ei: equation identifier: E1 E2 E3 S1 S3double a()
-double cei(int i, SimParts ei)
+double cei(int i, SimParts ei, double iIapp)
 {
 	switch (ei)
 	{
 		case E1: return 0;
-		case E2: return -Iapp/kappa_eff(i, E2);
-		case E3: return -Iapp/kappa_eff(i, E3);
+		case E2: return -iIapp/kappa_eff(i, E2);
+		case E3: return -iIapp/kappa_eff(i, E3);
 
-		case S1: return -Iapp/sigma1_eff;
+		case S1: return -iIapp/sigma1_eff;
 		case S3: return 0;
 		case None: throw "Error none encountered";
 	}
@@ -333,7 +333,7 @@ double cei(int i, SimParts ei)
 }
 
 // ei: equation identifier: E1 E2 E3 S1 S3
-void compute_phi(Vector &phi, Vector &J, SimParts ei)
+void compute_phi(Vector &phi, Vector &J, SimParts ei, double iIapp)
 {
 	// 1. allocate
 	double XL = xL(ei), XR = xR(ei);
@@ -347,7 +347,7 @@ void compute_phi(Vector &phi, Vector &J, SimParts ei)
 	for (int ii=0;ii<N;ii++)
 	{
 		int i = IinEi(ei,ii);
-		st_arg[ii] = aei(i,ei) * J[ii] + cei(i,ei);
+		st_arg[ii] = aei(i,ei) * J[ii] + cei(i,ei,iIapp);
 	}
 
 	// 3. integrate (assuming phi(XL)=0)
@@ -360,20 +360,20 @@ void compute_phi(Vector &phi, Vector &J, SimParts ei)
 	}
 }
 
-void Solution::simPotential(bool init_step)
+void Solution::simPotential(bool init_step, double iIapp)
 {
 	// computes j and J and eta
-	equation(J1,j1,eta1,E1,init_step,Vlada_damping);
-	equation(J3,j3,eta3,E3,init_step,Vlada_damping);
+	equation(J1,j1,eta1,E1,init_step,Vlada_damping, iIapp);
+	equation(J3,j3,eta3,E3,init_step,Vlada_damping, iIapp);
 
 	// 4. compute phi_s1, phi_s3
-	compute_phi(phis1, J1, S1);
-	compute_phi(phis3, J3, S3);
+	compute_phi(phis1, J1, S1, iIapp);
+	compute_phi(phis3, J3, S3, iIapp);
 
 	// 5. compute phi_e1, phi_e3
-	compute_phi(phie1, J1, E1);
-	compute_phi(phie2, J2, E2);
-	compute_phi(phie3, J3, E3);
+	compute_phi(phie1, J1, E1, iIapp);
+	compute_phi(phie2, J2, E2, iIapp);
+	compute_phi(phie3, J3, E3, iIapp);
 
 	// 5. shift potentials
 	phis3.shift_data(- (phis3[phis3.N()-1]) );					// phi_s3(xD) = 0;
