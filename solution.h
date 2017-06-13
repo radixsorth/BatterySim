@@ -228,6 +228,7 @@ struct Solution : DataVector
 
 		void ClearFolder(const char* path);
 		ClearFolder(AuxDir);
+		if (system(MK_DIR_CMD AuxDir) !=0) printf("Some error in 'mkdir res' encountered\n");
 		saveScalars();
 	}
 

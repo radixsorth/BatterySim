@@ -22,8 +22,10 @@ template <class T> std::string to_str(const T& x)
 void ClearFolder(const char* path)
 {
 	DIR *theFolder = opendir(path);
+	if (!theFolder) return;
+
 	struct dirent *next_file;
-	char filepath[256];
+	char filepath[512];
 
 	while ( (next_file = readdir(theFolder)) != NULL )
 	{
@@ -258,8 +260,6 @@ void Solution::load(const char * path)
 void Solution::saveScalars()
 {
 	int floorTime = (double) ((int) t);
-	if (system(MK_DIR_CMD AuxDir) !=0) printf("Some error in 'mkdir res' encountered\n");
-
 	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsE = ce.vec_sum(), liIons = liIons1 + liIons3 + liIonsE;
 
 	AddLine(AuxUHistoryFilePath, floorTime, voltage());
