@@ -6,12 +6,44 @@
 #include <GL/freeglut.h>
 #include "solution.h"
 #include "ui.h"
+#include "cycles.h"
 #include <dirent.h>
+
+
+const float y_menu = 0.92f;
+const float y_one = 0.1f;
+const float h_one = 0.8f;
+const float y_upper = 0.50f;
+const float h_upper = 0.41f;
+const float y_lower = 0.03f;
+const float h_lower = 0.41f;
+const float buttWidth = 0.15f, buttHeight = 0.04f, buttDist = 0.2f;
+
+bool guiCycleInUse = UseIappCycle;
+int currBattery = 0;
+
+Solution& ActSol()
+{
+	return *(bSystem._batteries[currBattery]);
+}
+
+void ChangeCurrBattery(int change)
+{
+	currBattery += change;
+	clamp(currBattery, 0, (int) bSystem._batteries.size());
+}
+
+void SwitchUseCycle()
+{
+	guiCycleInUse = !guiCycleInUse;
+	if (!guiCycleInUse)
+		bSystem.setIapp(DefaultIapp);
+}
 
 void ChangeIapp(int sign)
 {
-	if (sol._useIappCycle) return;
-	double absIapp = (Iapp > 0)? Iapp : -Iapp;
+	if (guiCycleInUse) return;
+	double absIapp = fabs(bSystem.sIapp);
 	double mult = 1;
 	if (absIapp >= 5000) mult = 500;
 	else if (absIapp >= 1000) mult = 100;
@@ -20,7 +52,7 @@ void ChangeIapp(int sign)
 	else if (absIapp >= 50) mult = 5;
 	else mult = 1;
 
-	Iapp += sign*mult;
+	bSystem.setIapp(bSystem.sIapp + sign*mult);
 }
 
 std::string RemoveLeftDir(const std::string & str){size_t pos = str.find('/'); return (pos!=std::string::npos)? str.substr(pos+1) : std::string();}
@@ -65,15 +97,6 @@ std::vector <std::string> ReadDirectory( const std::string& path = std::string()
 
 	return result;
 }
-
-const float y_menu = 0.92f;
-const float y_one = 0.1f;
-const float h_one = 0.8f;
-const float y_upper = 0.50f;
-const float h_upper = 0.41f;
-const float y_lower = 0.03f;
-const float h_lower = 0.41f;
-const float buttWidth = 0.15f, buttHeight = 0.04f, buttDist = 0.2f;
 
 struct HistoryView: UI::UIElemGroup, public UI::ButtonParent, public UI::InputParent
 {
@@ -197,20 +220,20 @@ struct AllHistoryView: UI::Tabs, OnSaveEventHandler
 		setNumOfTabs(sizeof(names)/sizeof(const char*));
 		for (int i = 0; i < numElems(); i++)
 			setTabText(i, names[i]);
-		sol->addOnSaveEH(this);
+		bSystem.addOnSaveEH(this);
 	}
 	~AllHistoryView(){
-		sol.removeOnSaveEH(this);
+		bSystem.removeOnSaveEH(this);
 		if (_hist) delete _hist;
 	}
 
 	void changeVariable(const std::string &varName)
 	{
 		VectorX* currVar = 0;
-		if (varName == "ce") currVar = &sol.ce;
-		else if (varName == "te") currVar = &sol.te;
-		else if (varName == "phie") currVar = &sol.phie;
-		else if (varName == "Je") currVar = &sol.Je;
+		if (varName == "ce") currVar = &_sol->ce;
+		else if (varName == "te") currVar = &_sol->te;
+		else if (varName == "phie") currVar = &_sol->phie;
+		else if (varName == "Je") currVar = &_sol->Je;
 		else return;
 
 		if (_hist) delete _hist;
@@ -240,6 +263,26 @@ struct AllHistoryView: UI::Tabs, OnSaveEventHandler
 		else UI::Tabs::onMouseDown(butt,x,y);
 	}
 	virtual void onMouseUp  (int butt, float x, float y){UI::Tabs::onMouseUp(butt,x,y); if (_hist) _hist->onMouseUp(butt,x,y);}
+};
+
+struct BatteryView: UI::UIElem
+{
+	BatteryView()
+	{
+
+	}
+	virtual void draw()
+	{
+		float ys = 0.88f, yd = 0.05f;
+		for (unsigned int i = 0; i < bSystem._batteries.size(); i++)
+		{
+			float y = ys - i*yd;
+			UI::Label(0.02f, y, to_str("B") + to_str(i) + to_str(":")).draw();
+			UI::Label( 0.1f, y, to_str("Iapp: ") + to_str(bSystem._batteries[i]->sIapp)).draw();
+			UI::Label( 0.3f, y, to_str("U: ") + to_str(bSystem._batteries[i]->voltage())).draw();
+			UI::Label( 0.5f, y, to_str("SOC: ") + to_str(bSystem._batteries[i]->SOC())).draw();
+		}
+	}
 };
 
 struct ConcentrationView: UI::UIElem
@@ -306,7 +349,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 
 	virtual void init (int win_w, int win_h, const char* title = "Solution window")
 	{
-		sol.addOnSaveEH(this);
+		bSystem.addOnSaveEH(this);
 		switchToConcentration();
 		Window::init(win_w, win_h, title); //This will never return it runs the window
 	}
@@ -314,7 +357,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 	virtual void idle()
 	{
 		for (int i = 0; i < ItersToRender && running; i++)
-				running = sol.tryStep();
+				running = bSystem.step();
 		//running = false;
 
 		if (switchFunc) {(this->*switchFunc)(); switchFunc = NULL;}
@@ -327,7 +370,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		else if (bt->id == Button_Load)
 		{
 			running = false;
-			sol.load(("saves/" + bt->text).c_str());
+			ActSol().load(("saves/" + bt->text).c_str());
 			switchFunc = &SolutionWindow::switchToConcentration; //Can't directly switch would kill the button
 		}
 		else if (bt->id == Button_PlayPause) running = !running;
@@ -345,7 +388,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		in->setText(vector_to_str(sol._iAppCycleVal));
 		sol.updateIApp();*/
 
-		if (!TryParseNum(in->text.c_str(), sol.saveAfter))
+		if (!TryParseNum(in->text.c_str(), bSystem.saveAfter))
 			addElem(new UI::NotifyBox("Invalid number format"));
 	}
 
@@ -375,15 +418,15 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		currViewName = "Voltage - U";
 		clearElems();
 
-		sol.addOnTimeEH(this);
+		bSystem.addOnTimeEH(this);
 
 		double rangeU = 6;
 		histU.load(AuxUHistoryFilePath);
 		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(histU, rangeU, "U history"));
 
 
-		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(sol.eta1, "Eta1"));
-		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.eta3, "Eta3"));
+		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(ActSol().eta1, "Eta1"));
+		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(ActSol().eta3, "Eta3"));
 	}
 
 	void switchToAging()
@@ -394,11 +437,18 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		const int Nn = N - iC;
 		parasiticData.setSizeAndX(Nn, xC, xD);
 		for (int ii = 0; ii < parasiticData.size(); ii++)
-			parasiticData[ii] = sol.parasiticPotential3(ii);
+			parasiticData[ii] = ActSol().parasiticPotential3(ii);
 		addElem((new UI::MousePlot(0.1f,  y_upper, 0.35f, h_lower))->set(parasiticData, 1e-4, "Parasitic resitance"));
-		addElem((new UI::MousePlot(0.55f, y_upper, 0.35f, h_lower))->set(sol.js3, -1e3, 0, "js3"));
-		addElem((new UI::MousePlot(0.1f,  y_lower, 0.35f, h_lower))->set(sol.PFilm3, 1e-4, "PFilm3"));
-		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.Qs3, -1e-1, 1e-1, "Qs3"));
+		addElem((new UI::MousePlot(0.55f, y_upper, 0.35f, h_lower))->set(ActSol().js3, -1e3, 0, "js3"));
+		addElem((new UI::MousePlot(0.1f,  y_lower, 0.35f, h_lower))->set(ActSol().PFilm3, 1e-4, "PFilm3"));
+		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(ActSol().Qs3, -1e-1, 1e-1, "Qs3"));
+	}
+
+	void switchToBatteries()
+	{
+		currViewName = "Batteries";
+		clearElems();
+		addElem(new BatteryView());
 	}
 
 	void switchToConcentration()
@@ -406,9 +456,9 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		currViewName = "Concentrations";
 		clearElems();
 
-		addElem(new ConcentrationView(&sol));
+		addElem(new ConcentrationView(&ActSol()));
 		addElem(new UI::Label(0.65f, 0.95f, "Save after:"));
-		addElem(new UI::InputBox(0.77f, 0.93f, 0.15f, to_str(sol.saveAfter), this));
+		addElem(new UI::InputBox(0.77f, 0.93f, 0.15f, to_str(bSystem.saveAfter), this));
 		//addElem(new UI::Button(0.8f,y_menu+0.01f,0.12f,0.04f, Button_PlayPause, "Start/Stop", this));
 	}
 
@@ -418,9 +468,9 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		clearElems();
 
 		double rangePhie = 5e-1, rangePhis1 = 10, rangePhis3 = 1e-3;
-		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(sol.phie, -rangePhie, rangePhie, "Phie")->addXLines((float)xB, (float)xC));
-		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(sol.phis1, -rangePhis1, rangePhis1, "Phis1"));
-		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(sol.phis3, -rangePhis3, rangePhis3, "Phis3"));
+		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(ActSol().phie, -rangePhie, rangePhie, "Phie")->addXLines((float)xB, (float)xC));
+		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(ActSol().phis1, -rangePhis1, rangePhis1, "Phis1"));
+		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(ActSol().phis3, -rangePhis3, rangePhis3, "Phis3"));
 	}
 
 	void switchToJs()
@@ -428,6 +478,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		currViewName = "J and j flows";
 		clearElems();
 
+		Solution& sol = ActSol();
 		double rangeJ = 5e-9;
 		addElem((new UI::MousePlot(0.1f, y_upper, 0.35f, h_upper ))->set(sol.J1, -rangeJ, rangeJ, "J1"));
 		addElem((new UI::MousePlot(0.55f, y_upper, 0.35f, h_upper))->set(sol.J3, -rangeJ, rangeJ, "J3"));
@@ -441,17 +492,19 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 	{
 		currViewName = "History";
 		clearElems();
-		addElem(new AllHistoryView(&sol))->selectTab(index);
+		addElem(new AllHistoryView(&ActSol()))->selectTab(index);
 	}
 
 	virtual void draw()
 	{
+		Solution& sol = ActSol();
 		glColor3f(0,0,0);
 		UI::Label(0.01f, 0.97f, currViewName).draw();
-		UI::Label(0.25f, 0.97f, to_str("Time: ") + to_str(sol.t)).draw();
+		UI::Label(0.01f, 0.95f, to_str("Battery: ") + to_str(currBattery)).draw();
+		UI::Label(0.25f, 0.97f, to_str("Time: ") + to_str(bSystem._t)).draw();
 		UI::Label(0.43f, 0.97f, to_str("SOC: ") + to_str(sol.SOC())).draw();
-		UI::Label(0.65f, 0.97f, to_str("Next save: ") + to_str(sol.nextSave()) ).draw();
-		UI::Label(0.25f, 0.95f, to_str("IApp: ") + to_str(Iapp) + to_str(sol._useIappCycle? " cycle" : "") ).draw();
+		UI::Label(0.65f, 0.97f, to_str("Next save: ") + to_str(bSystem.nextSave()) ).draw();
+		UI::Label(0.25f, 0.95f, to_str("IApp: ") + to_str(bSystem.sIapp) + to_str(guiCycleInUse? " cycle" : "") ).draw();
 		UI::Label(0.43f, 0.95f, to_str("U: ") + to_str(sol.voltage())).draw();
 		UI::Line(0, y_menu, 1.0f, 0.0f).draw();
 		UI::Window::draw();
@@ -459,29 +512,34 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 
 	virtual bool onKeyDown(int key)
 	{
+		//addElem( new UI::NotifyBox(to_str("Key ") + to_str(key)) ); //To see key codes when key is pressed
+
+		Solution& sol = ActSol();
 		if (UI::Window::onKeyDown(key)) return true;
 		if (key == 1101) ChangeIapp(1);
-		else if(key == 1103) ChangeIapp(-1);
+		else if (key == 1103) ChangeIapp(-1);
+		else if (key== 1100) ChangeCurrBattery(-1);
+		else if (key== 1102) ChangeCurrBattery(1);
 		else if (key == ' ') running = !running;
 		else if (key == 'a') switchToAging();
+		else if (key == 'b') switchToBatteries();
 		else if (key == 'c') switchToConcentration();
 		else if (key == 'd') sol.dump();
 		else if (key == 'h') switchToHistory(0);
-		else if (key == 'i') sol.switchUseCycle();
+		else if (key == 'i') SwitchUseCycle();
 		else if (key == 'j') switchToJs();
 		else if (key == 'l') switchToLoad();
 		else if (key == 'p') switchToPotentials();
-		else if (key == 's') sol.save();
+		else if (key == 's') bSystem.save();
 		else if (key == 'u') switchToVoltage();
 		else if (key == 't') switchToHistory(1);
 		else return false;
 		return true;
 	}
 
-	virtual void clearElems() {ElemGroup::clearElems(); sol.removeOnTimeEH(this);}
+	virtual void clearElems() {ElemGroup::clearElems(); bSystem.removeOnTimeEH(this);}
 	virtual void onSave(double time, const char * path) {addElem( new UI::NotifyBox(to_str("Made save in ") + to_str(time)) );}
 	virtual void onLoad(double time, const char * path) {addElem( new UI::NotifyBox(to_str("Loaded to time ") + to_str(time)) );}
-	virtual void onStep(double time) {}
 };
 
 SolutionWindow mainWindow;
@@ -492,7 +550,10 @@ int main(int argc, char **argv)
 	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);  // Enable all floating point exceptions but FE_INEXACT
 	// for systems with buggy graphics drivers (e.g. using i915 on Linux 4.4), use the following command instead
 	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT & ~FE_INVALID);
-	sol.parseParams(argc, argv);
+	bSystem.parseParams(argc, argv);
+	bSystem.init(NumOfBatteries, N, DefaultIapp);
+	SetCyclerActivity();
+
 	glutInit(&argc, argv);	//Inicializuje glut
 	mainWindow.init(800, 800, "Battery Simulator");
 	return 0;

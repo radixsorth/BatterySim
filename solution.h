@@ -1,3 +1,6 @@
+#ifndef __SOLUTION_H__
+#define __SOLUTION_H__
+
 #include <vector>
 #include "params.h"
 #include "vector.h"
@@ -25,14 +28,12 @@ struct DataVector
 		PFilm3, js3, int_js3, Qs3; //Aging values filmThickness, side reaction current, total loss of capacity
 
 	std::vector<VectorX> cs1, cs3;
-	double t, T; //t-time, T-average temperature
-	bool _useIappCycle;
+	double T; // T-average temperature
+	double sIapp;
 
 	void dataSaveLoad(const char * dirPath, bool save);
 	void clone(DataVector & src)
 	{
-		t = src.t;
-		_useIappCycle = src._useIappCycle;
 		te.clone(src.te); ce.clone(src.ce); phie.clone(src.phie); Je.clone(src.Je);
 		J1.clone(src.J1); J2.clone(src.J2); J3.clone(src.J3);
 		phie1.clone(src.phie1); phie2.clone(src.phie2); phie3.clone(src.phie3);
@@ -59,8 +60,9 @@ struct OnSaveEventHandler
 
 struct OnTimeEventHandler
 {
-	virtual void onStep(double time) = 0;
-	virtual void onSecondChanged(double time) = 0;
+	virtual void onStep(double time) {}
+	virtual void onSecondChanged(double time) {}
+	virtual void onPotentialRecalc(double time) {}
 	virtual ~OnTimeEventHandler(){}
 };
 
@@ -74,9 +76,7 @@ struct Solution : DataVector
 	double dx;
 	int N;
 
-	double dt;
-	double Vlada_damping;
-	int DiffStepsToPotential;
+	double _vlada_damping;
 
 	bool simDiffusion_DnMatrix_allocated;
         TriMatrix MsD1; // simDiffusion DnMatrix
@@ -88,39 +88,19 @@ struct Solution : DataVector
         TriMatrix MT;
         DnMatrix MTRHS;
 
-	int lastSave;
-	int saveAfter;
-	int nextSave() { return lastSave + saveAfter; }
-
-	int lastChargingDir;
-	int chargingCycle;
-	double lastChargingStart;
-	double lastDischargingStart;
-
 	DataVector backUp[3];
 	int actBackUP;
 
-	std::vector<OnSaveEventHandler *> _onSaveEH;
-	void addOnSaveEH(OnSaveEventHandler * eh) { _onSaveEH.push_back(eh); }
-	void removeOnSaveEH(OnSaveEventHandler * eh) { Remove(_onSaveEH, eh); }
-
-	std::vector<OnTimeEventHandler *> _onTimeEH;
-	void addOnTimeEH(OnTimeEventHandler * eh) { _onTimeEH.push_back(eh); }
-	void removeOnTimeEH(OnTimeEventHandler * eh) { Remove(_onTimeEH, eh); }
-
 	Solution(int numElems)
 	{
-		dt = time_delta;
-		Vlada_damping = Vlada_damping_default;
-		DiffStepsToPotential = DiffStepsToPotential_default;
-		lastSave = 0; saveAfter = DefaultSaveAfter; actBackUP = 0;
-		lastChargingDir = 1; chargingCycle = 0; lastChargingStart = 0; lastDischargingStart = 0;
+		_vlada_damping = Vlada_damping_default;
+		actBackUP = 0;
 
 		simDiffusion_DnMatrix_allocated = false;
 		diffusion_DnMatrix_allocated = false;
 
 		N = numElems;
-		t = 0; dx = L / (numElems - 1.0); //domain step
+		dx = L / (numElems - 1.0); //domain step
 		int Np = iB, Ns = iC - iB, Nn = N - iC;
 
 		te.setSizeAndX(N, xA, xD); ce.setSizeAndX(N, xA, xD); phie.setSizeAndX(N, xA, xD);
@@ -207,12 +187,11 @@ struct Solution : DataVector
 		return c/csmax3;
 	}
 
-	void saveScalars();
+	void saveScalars(const char* path, double t);
 
 	void init()
 	{
-		t = 0;
-		_useIappCycle = true;
+		sIapp = 0;
 
 		te.fill(InitT); te_aux.fill(InitT); T = InitT;
 		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L / (N - 1));
@@ -221,97 +200,73 @@ struct Solution : DataVector
 		copyCStoCSR(); copyPhie(); copyJe();
 		Q1.zero();
 		Q3.zero();
-		simPotential(true,Iapp);
+		simPotential(true,sIapp);
 		PFilm3.fill(initPFilm);
-
-		SetCurrentIapp(0);
 
 		void ClearFolder(const char* path);
 		ClearFolder(AuxDir);
 		if (system(MK_DIR_CMD AuxDir) !=0) printf("Some error in 'mkdir res' encountered\n");
-		saveScalars();
 	}
 
+	//Temperature and concentration in electrolyte via global cell index <0,N-1>
+	double t_el(int i) const {return T;} //Integral solver isn't able to comply with T(x) so pretend that it is constant
+	double c_el(int i) const {return std::max(1.0, ce.get(i));}
+
+	//Functions from original paramFunctions.cpp
+	double diff_el(int i) const; //Diffusivity in electrolyte
+	double kappa(int i) const; // returns kappa as function of concentration, i - global cell index
+	double kappa_eff(int i, SimParts ei) const; //i-global cell index, ei - domain index
+	double U(int i, bool debug = false) const;
+
+	//Functions for potential
+	double alpha(int i) const;
+	double betaA(int i, double iIapp) const;
+	double betaB_int(SimParts ei, int ii) const;
+	double gamma() const;
+	double delta(SimParts ei, int ii) const;
+	int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step, double Vlada_damping, double iIapp) const;
+	double aei(int i, SimParts ei) const;
+	double bei(int i, SimParts ei) const;
+	double cei(int i, SimParts ei, double iIapp) const;
+	void compute_phi(Vector &phi, Vector &J, SimParts ei, double iIapp) const;
 	void simPotential(bool init_step, double iIapp);
+
 	void simDiffusion(double dt);
 	void simSolidDiffusion(double dt);
 	void simSolidDiffusion(double dt, int repeat);
 	void simTemperature(double dt);
 	void simTempDiffusion(double dt);
 
-	double RFilm3(int ii); //Only valid for negative electrode, ii is local index in it
-	double parasiticPotential3(int ii); //Only valid for negative electrode, ii is local index in it
-	double etaS3(int ii);
+	double RFilm3(int ii) const; //Only valid for negative electrode, ii is local index in it
+	double parasiticPotential3(int ii) const; //Only valid for negative electrode, ii is local index in it
+	double etaS3(int ii) const;
 	void calcJs3();
 	void simAging(double dt);
 
-	void switchUseCycle()
+	void setIapp(double val)
 	{
-		_useIappCycle = !_useIappCycle;
-		SetCurrentIapp(t);
+		sIapp = val;
+		simPotential(false, sIapp);
 	}
 
-
-	void onSecondChanged()
-	{
-		saveScalars();
-		for (unsigned int i = 0; i < _onTimeEH.size(); i++)
-			_onTimeEH[i]->onSecondChanged(t);
-	}
-
-	void onDischargingStart()
-	{
-		lastDischargingStart = t;
-		AddLine(AuxDir "/charging.txt", chargingCycle, t - lastChargingStart);
-	}
-	void onChargingStart()
-	{
-		if (lastChargingStart > 0)
-		{
-			chargingCycle++;
-			AddLine(AuxDir "/chargingCycle.txt", chargingCycle, t - lastChargingStart);
-		}
-
-		lastChargingStart = t;
-		AddLine(AuxDir "/discharging.txt", chargingCycle, t - lastDischargingStart);
-	}
-
-	void checkCharging()
-	{
-		if (lastChargingDir*Iapp < 0)
-		{
-			if (Iapp < 0) onDischargingStart();
-			else onChargingStart();
-			lastChargingDir = Iapp < 0 ? -1 : 1;
-		}
-	}
-	
 	double computeVoltage(double iIapp)
 	{
 		simPotential(false, iIapp);
 		return voltage();
 	}
 
-	void step()
+	void recalcPotential(double dt, int diffStepsToPotential)
 	{
-		static int counter = DiffStepsToPotential;
-		static int counter_global = 0;
-		counter++;
-		if (counter >= DiffStepsToPotential)
+		simPotential(false, sIapp);
+		if ( useImplicitSolver )
 		{
-			if (_useIappCycle)
-			{
-				SetCurrentIapp(t);
-				checkCharging();
-			}
-			simPotential(false, Iapp);
-			if ( useImplicitSolver )
-			{
-				if ( useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt, DiffStepsToPotential);
-				if ( useDiffusionLongStepSpeedup ) simDiffusion(dt*DiffStepsToPotential);
-			}
-			counter = 0;
+			if ( useSolidDiffusionContinuousMegaStepSpeedup ) simSolidDiffusion(dt, diffStepsToPotential);
+			if ( useDiffusionLongStepSpeedup ) simDiffusion(dt*diffStepsToPotential);
 		}
+	}
+
+	void step(double dt)
+	{
 		if ( useImplicitSolver )
 		{
 			if ( !useDiffusionLongStepSpeedup ) simDiffusion(dt);
@@ -323,24 +278,13 @@ struct Solution : DataVector
 		}
 		if ( simulate_temperature ) simTemperature(dt);
 		if ( simulate_aging ) simAging(dt);
-
-		int timeBef = (int)t;
-		t += dt;
-		if (timeBef != (int)t) onSecondChanged();
-
-		if (saveAfter > 0 && nextSave() <= (int)t)
-		{
-			save();
-			lastSave = (int)t;
-		}
-		counter_global++;
 	}
 
-	bool tryStep()
+	bool tryStep(double dt)
 	{
 		try
 		{
-			step();
+			step(dt);
 			backUp[actBackUP].clone(*this);
 			actBackUP = actBackUP < 2 ? actBackUP + 1 : 0;
 			return true;
@@ -353,11 +297,155 @@ struct Solution : DataVector
 	}
 
 	void dataSaveLoad(const char * dirPath, bool save);
-	void save();
+	void save(const char* path) {dataSaveLoad(path, true);}
 	void load(const char *path);
 	void dump();
 
-	void parseParams(int argc, char **argv);
 };
 
-extern Solution sol;
+class BatterySystem
+{
+public:
+	std::vector<OnSaveEventHandler *> _onSaveEH;
+	void addOnSaveEH(OnSaveEventHandler * eh) { _onSaveEH.push_back(eh); }
+	void removeOnSaveEH(OnSaveEventHandler * eh) { Remove(_onSaveEH, eh); }
+
+	std::vector<OnTimeEventHandler *> _onTimeEH;
+	void addOnTimeEH(OnTimeEventHandler * eh) { _onTimeEH.push_back(eh); }
+	void removeOnTimeEH(OnTimeEventHandler * eh) { Remove(_onTimeEH, eh); }
+
+	double _t, _dt;
+	int _diffStepsToPotential;
+	double sIapp;
+	int lastSave;
+	int saveAfter;
+	int nextSave() { return lastSave + saveAfter; }
+
+	int lastChargingDir, chargingCycle;
+	double lastChargingStart, lastDischargingStart;
+
+
+	std::vector<Solution*> _batteries;
+
+	BatterySystem()
+	{
+		_t = 0; _dt = time_delta; sIapp = 0;
+		_diffStepsToPotential = DiffStepsToPotential_default;
+		lastSave = 0; saveAfter = DefaultSaveAfter;
+		lastChargingDir = 1; chargingCycle = 0; lastChargingStart = 0; lastDischargingStart = 0;
+	}
+	void parseParams(int argc, char **argv);
+	void clearOldData(int numOfBatteries);
+
+	void init(int numOfBatteries, int nPerBattery, double startIapp)
+	{
+		clearOldData(numOfBatteries);
+		for (int i = 0; i < numOfBatteries; i++)
+		{
+			Solution* battery = new Solution(nPerBattery);
+			_batteries.push_back(battery);
+		}
+		setIapp(startIapp);
+	}
+
+	Solution& mainBattery() { return *(_batteries[0]); }
+	double voltage() { return mainBattery().voltage(); }
+
+	bool step()
+	{
+		for (unsigned int i = 0; i < _batteries.size(); i++)
+			if (!_batteries[i]->tryStep(_dt))
+				return false;
+
+		static int counter = _diffStepsToPotential;
+		counter++;
+		if (counter >= _diffStepsToPotential)
+		{
+			for (unsigned int i = 0; i < _batteries.size(); i++)
+				_batteries[i]->recalcPotential(_dt, _diffStepsToPotential);
+
+			for (unsigned int i = 0; i < _onTimeEH.size(); i++)
+				_onTimeEH[i]->onPotentialRecalc(_t);
+			counter = 0;
+		}
+
+		int timeBef = (int)_t;
+		_t += _dt;
+
+		for (unsigned int i = 0; i < _onTimeEH.size(); i++)
+			_onTimeEH[i]->onStep(_t);
+
+		if (timeBef != (int)_t)
+			onSecondChanged();
+
+		if (saveAfter > 0 && nextSave() <= (int)_t)
+			save();
+
+		return true;
+	}
+
+	void onSecondChanged();
+
+	void onDischargingStart()
+	{
+		double t = _t;
+		lastDischargingStart = t;
+		AddLine(AuxDir "/charging.txt", chargingCycle, t - lastChargingStart);
+	}
+	void onChargingStart()
+	{
+		double t = _t;
+		if (lastChargingStart > 0)
+		{
+			chargingCycle++;
+			AddLine(AuxDir "/chargingCycle.txt", chargingCycle, t - lastChargingStart);
+		}
+
+		lastChargingStart = t;
+		AddLine(AuxDir "/discharging.txt", chargingCycle, t - lastDischargingStart);
+	}
+
+	void checkCharging()
+	{
+		if (lastChargingDir*sIapp < 0)
+		{
+			if (sIapp < 0) onDischargingStart();
+			else onChargingStart();
+			lastChargingDir = sIapp < 0 ? -1 : 1;
+		}
+	}
+
+	void setIapp(double val)
+	{
+		sIapp = val;
+		val /= _batteries.size();
+		for (unsigned int i = 0; i < _batteries.size(); i++)
+			_batteries[i]->setIapp((i+1)*val);
+		checkCharging();
+	}
+
+	void setSolverParams(double time_delta, double damping, int diff_steps_to_potential)
+	{
+		_dt = time_delta;
+		_diffStepsToPotential = diff_steps_to_potential;
+		for (unsigned int i = 0; i < _batteries.size(); i++)
+			_batteries[i]->_vlada_damping = damping;
+	}
+
+	void save()
+	{
+		/*std::string path = to_str(SaveDir) + SLASH "time_" + to_str(_t);
+		lastSave = (int) _t;
+		for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onSave(_t, path.c_str());*/
+	}
+
+	void load()
+	{
+		_t = 0;
+		const char* path = "";
+		for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onLoad(_t, path);
+	}
+};
+
+extern BatterySystem bSystem;
+#endif //__SOLUTION_H__

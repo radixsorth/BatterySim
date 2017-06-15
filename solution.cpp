@@ -11,6 +11,7 @@
 #include <dirent.h>
 #include <string.h>
 #include "solution.h"
+#include "paramFunctions.h"
 
 template <class T> std::string to_str(const T& x)
 {
@@ -46,7 +47,7 @@ std::string GetTimeString()
 		 << (now->tm_mon + 1) << '-'
 		 <<  now->tm_mday << " "
 		 << now->tm_hour << ":" << now->tm_min << ":" << now->tm_sec << " "
-		 << "(" << to_str(sol.t) << ")";
+		 << "(" << to_str(-1) << ")";
 	return res.str();
 }
 
@@ -93,69 +94,7 @@ void Log(const char* str, ...)
 	std::cout << res.str() << std::endl;
 }
 
-Solution sol(N);
-double Iapp = 0;
-int ChargingPhase = StartChargingPhase;
-
-double c_el(int i){return std::max(1.0, sol.ce.get(i));}
-double t_el(int i){return sol.T;} //Integral solver isn't able to comply with T(x) so pretend that it is constant
-double SOC(){return sol.SOC();}
-double Voltage(){return sol.voltage();}
-void SetSolverParams(double time_delta, double damping, int diff_steps_to_potential)
-{
-	sol.dt = time_delta;
-	sol.Vlada_damping = damping;
-	sol.DiffStepsToPotential = diff_steps_to_potential;
-}
-
-double partLinearFunc(double* xs, double* ys, int n, double x)
-{
-	if (x <= xs[0])
-		return ys[0];
-
-	int i = 0;
-	while (i < n && x > xs[i]) i++;
-
-	if (i >= n)
-		return ys[n-1];
-
-	double dy = ys[i] - ys[i-1];
-	double dx = xs[i] - xs[i-1];
-	double l = (x - xs[i - 1]);
-	double res = ys[i - 1] + dy*l/dx;
-	//printf("%lf %lf\n", x, res);
-	return res;
-}
-
-double U(int i, bool debug)
-{
-	if (IsPositiveEl(i))
-	{
-		int ii = i; //Local S1 index is same as the global one
-		double theta=sol.csR1[ii]/csmax1;
-		if (!usePiecewiseLinearU1)
-		{
-			double res = (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005);  	// Dao
-			return res;
-		}
-		else
-		{
-			double xs[] = {0.0, 0.05, 0.25, 0.3, 0.6, 0.9, 1};
-			double ys[] = {4.0, 3.45, 3.44, 3.4, 3.4, 3.3, 2.4};
-
-			int n = sizeof(xs)/sizeof(double);
-			return partLinearFunc(xs, ys, n, theta);
-		}
-	}
-	else if (IsNegativeEl(i))
-	{
-		int ii = i - iC;  //Must first calculate local S3 index!
-		double theta=sol.csR3[ii]/csmax3;
-		if (debug) printf("U(%d): theta %e cs %e csmax3 %e\n",i, theta, sol.csR3[ii], csmax3);
-		return 0.15 - 0.10*theta + 0.00778/theta;   // Dao
-	}
-	return 0;
-}
+BatterySystem bSystem;
 
 /*void Solution::loadIAppCycle(const char * filename)
 {
@@ -222,56 +161,48 @@ void Solution::dataSaveLoad(const char * dirPath, bool save)
 {
 	std::string path = dirPath;
 	if (save && system((std::string(MK_DIR_CMD) + path).c_str()) !=0) {printf("Some error in mkdir encountered\n"); return;}
-	static Vector params(5);
-	params[0] = t; params[1] = Iapp; params[3] = ChargingPhase; params[4] = _useIappCycle? 1 : 0;
+	static Vector params(1);
+	params[0] = sIapp;
 
 	SaveLoad(params, path+"/params.txt", save);
-
 	DataVector::dataSaveLoad(dirPath, save);
-	if (save) CopyFile(AuxUHistoryFilePath, (path + "/u_hist.txt").c_str());
-	else CopyFile((path + "/u_hist.txt").c_str(), AuxUHistoryFilePath);
 
 	N = ce.N();
-	t = params[0]; Iapp = params[1]; ChargingPhase = params[3]; _useIappCycle = params[4] > 0.5f? true : false;
-	lastSave = (int) t;
-	if (!save) SetCurrentIapp(t);
-}
-
-void Solution::save()
-{
-	std::string path = to_str(SaveDir) + SLASH "time_" + to_str(t);
-	dataSaveLoad(path.c_str(), true);
-	AddLine(ExportDir "/teInTime.txt", t, te[0], te.get(-1), te.vec_avg());
-
-	for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onSave(t, path.c_str());
+	sIapp = params[0];
 }
 
 void Solution::load(const char * path)
 {
 	dataSaveLoad(path, false);
-	lastSave = (int) t;
 	ce_aux.copy(ce);
 	te_aux.copy(te);
 	T = te.vec_avg();
 	copyCStoCSR();
-	for (unsigned int i = 0; i < _onSaveEH.size(); i++) _onSaveEH[i]->onLoad(t, path);
 }
 
-void Solution::saveScalars()
+static void AddLine(const std::string& str, double a, double b)
 {
+	AddLine(str.c_str(), a, b);
+}
+
+void Solution::saveScalars(const char* path, double t)
+{
+	std::string dirPath(path);
+	std::string createCmd = to_str(MK_DIR_CMD) + dirPath;
+	if (system(createCmd.c_str()) !=0) printf("Some error in 'mkdir' for '%s' encountered\n", dirPath.c_str());
 	int floorTime = (double) ((int) t);
 	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsE = ce.vec_sum(), liIons = liIons1 + liIons3 + liIonsE;
 
-	AddLine(AuxUHistoryFilePath, floorTime, voltage());
-	AddLine(AuxDir "/SOC.txt", floorTime, SOC());
-	AddLine(AuxDir "/liIons1.txt", floorTime, liIons1);
-	AddLine(AuxDir "/liIons3.txt", floorTime, liIons3);
-	AddLine(AuxDir "/liIonsE.txt", floorTime, liIonsE);
-	AddLine(AuxDir "/liIons.txt", floorTime, liIons);
-	AddLine(AuxDir "/PFilmSum.txt", floorTime, PFilm3.vec_sum());
-	AddLine(AuxDir "/PFilmAvg.txt", floorTime, PFilm3.vec_avg());
-	AddLine(AuxDir "/JR1.txt", floorTime, J1.get(-1));
-	AddLine(AuxDir "/JR3.txt", floorTime, J3.get(-1));
+	AddLine(dirPath + "/U.txt", floorTime, voltage());
+	AddLine(dirPath + "/SOC.txt", floorTime, SOC());
+	AddLine(dirPath + "/liIons1.txt", floorTime, liIons1);
+	AddLine(dirPath + "/liIons3.txt", floorTime, liIons3);
+	AddLine(dirPath + "/liIonsE.txt", floorTime, liIonsE);
+	AddLine(dirPath + "/liIons.txt", floorTime, liIons);
+	AddLine(dirPath + "/PFilmSum.txt", floorTime, PFilm3.vec_sum());
+	AddLine(dirPath + "/PFilmAvg.txt", floorTime, PFilm3.vec_avg());
+	AddLine(dirPath + "/JR1.txt", floorTime, J1.get(-1));
+	AddLine(dirPath + "/JR3.txt", floorTime, J3.get(-1));
 }
 
 void Solution::dump()
@@ -286,7 +217,7 @@ void Solution::dump()
 	this->clone(backUp[(actBackUP + 0) % 3]);
 }
 
-void Solution::parseParams(int argc, char **argv)
+void BatterySystem::parseParams(int argc, char **argv)
 {
 	for (int i = 1; i < argc; i++)
 	{
@@ -296,6 +227,29 @@ void Solution::parseParams(int argc, char **argv)
 			else {printf("Unknow parameter %s\n", argv[i]); continue;}
 			i++;
 		}
-		else load(argv[i]);
+		//else load(argv[i]);
 	}
+}
+
+void BatterySystem::clearOldData(int numOfBatteries)
+{
+	for (int i = 0; i < numOfBatteries; i++)
+	{
+		std::string dirPath = to_str(AuxDir) + "/b" + to_str(i);
+		ClearFolder(dirPath.c_str());
+	}
+	ClearFolder(AuxDir);
+}
+
+void BatterySystem::onSecondChanged()
+{
+	AddLine(AuxUHistoryFilePath, (int) _t, voltage());
+
+	for (unsigned int i = 0; i < _batteries.size(); i++)
+	{
+		std::string path = to_str(AuxDir) + "/b" + to_str(i);
+		_batteries[i]->saveScalars(path.c_str(), _t);
+	}
+	for (unsigned int i = 0; i < _onTimeEH.size(); i++)
+		_onTimeEH[i]->onSecondChanged(_t);
 }

@@ -1,15 +1,6 @@
 #include "solution.h"
 
 
-double fluxp(const Vector & ce, int i)
-{
-	return diff_el(i)*(ce[i+1] - ce[i]);
-}
-double fluxm(const Vector & ce, int i)
-{
-	return diff_el(i-1)*(ce[i] - ce[i-1]);
-}
-
 double jeNeg(const Vector & j3, const Vector & js3, int x)
 {
 	//if (simulate_aging) // Probably shouldn't be used
@@ -81,7 +72,9 @@ void Solution::simDiffusion(double dt)
 		ce_aux.fill(0);
 		for (int i = 1; i < ce_aux.N()-1; i++)
 		{
-			ce_aux[i] = coeff*(fluxp(ce, i)-fluxm(ce, i));
+			double fluxp = diff_el(i)  *(ce[i+1] - ce[i]);
+			double fluxm = diff_el(i-1)*(ce[i]   - ce[i-1]);
+			ce_aux[i] = coeff*(fluxp - fluxm);
 		}
 		for (int i =0; i < iB; i++) 	ce_aux[i] += dt*transf_pos*j1[i];
 		for (int i =iC; i < N; i++) 	ce_aux[i] += dt*transf_neg*jeNeg(j3, js3, i-iC);

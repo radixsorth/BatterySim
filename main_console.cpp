@@ -1,5 +1,6 @@
 #include "solution.h"
 #include "realtimediff.h"
+#include "cycles.h"
 
 struct ConsoleOnSaveEventHandler: OnSaveEventHandler
 {
@@ -10,15 +11,18 @@ struct ConsoleOnSaveEventHandler: OnSaveEventHandler
 int main(int argc, char **argv)
 {
 	ConsoleOnSaveEventHandler saveEH;
-	sol.parseParams(argc, argv);
-	sol.addOnSaveEH(&saveEH);
+	bSystem.parseParams(argc, argv);
+	bSystem.init(NumOfBatteries, N, DefaultIapp);
+	bSystem.addOnSaveEH(&saveEH);
+	SetCyclerActivity();
+
 	int steps = 0;
 	RealTimeDiff RTD;
 	
-	while(sol.tryStep())
+	while(bSystem.step())
 	{
 		steps++;
-		if (steps % 1000 == 0) printf("Simulation time: %lf, voltage: %lf\n", sol.t, sol.voltage());
+		if (steps % 1000 == 0) printf("Simulation time: %lf, voltage: %lf\n", bSystem._t, bSystem.voltage());
 //		if (sol.t > 10000) break;
 
 /*
@@ -37,5 +41,5 @@ int main(int argc, char **argv)
 	
 	
 	printf("\n\rcomputational time: %d secs\n", RTD.diff());
-	printf("Simulation ended in %lf\r", sol.t);
+	printf("Simulation ended in %lf\r", bSystem._t);
 }

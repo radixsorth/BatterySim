@@ -149,7 +149,7 @@ double Q_rev(const Vector & te, const Vector & csR1, const Vector & csR3, const 
       }
 }
 
-double Q_ohm(const Vector & te, const Vector & phie, const Vector & phis1, const Vector & phis3, const Vector & ce, 
+double Q_ohm(const Solution& sol, const Vector & te, const Vector & phie, const Vector & phis1, const Vector & phis3, const Vector & ce,
 	     int i, double dx)
 {
 	double kappa = 0, foo = 0;
@@ -165,17 +165,17 @@ double Q_ohm(const Vector & te, const Vector & phie, const Vector & phis1, const
 
 	if (IsPositiveEl(i))
 	{
-		kappa = kappa_eff(i, E1);
+		kappa = sol.kappa_eff(i, E1);
 		foo = sigma1_eff*pow(differentiate(phis1, dx, i), 2.0);
 	}
 	else if (IsNegativeEl(i))
 	{
-		kappa = kappa_eff(i, E3);
+		kappa = sol.kappa_eff(i, E3);
 		foo = sigma3_eff*pow(differentiate(phis3, dx, i-iC), 2.0);
 	}
 	else
 	{
-		kappa = kappa_eff(i, E2);
+		kappa = sol.kappa_eff(i, E2);
 	}
 	return foo + kappa*(bar+baz);
 }
@@ -248,7 +248,7 @@ void Solution::simTemperature(double dt)
 		double ocp0 = OCP(eta1, eta3, phie, phis1, phis3, i);
 		double a1 = Q_rxn(te_aux, phie, phis1, phis3, csR1, csR3, j1, j3, eta1, eta3, i);
 		double a2 = Q_rev(te_aux, csR1, csR3, j1, j3, i);
-		double a3 = Q_ohm(te_aux, phie, phis1, phis3, ce, i, dx);
+		double a3 = Q_ohm(*this, te_aux, phie, phis1, phis3, ce, i, dx);
 		double reaction = a1+a2+a3;
 
 		//zdrojove cleny - testovaci
@@ -268,10 +268,10 @@ void Solution::simTemperature(double dt)
 	setBoundaryTemperature(te, te_aux, dx);
 	T = te.vec_avg();
 		
-	int kk = (int) (t/dt);
+	/*int kk = (int) (t/dt);
 	if (kk % 10000 == 0) {//100000
 	  te.save("res/te.txt");
 	  Vector::Save("res/qParts", xA, xD, &ocpv, &q_rxn, &q_rev, &q_ohm, &q_tot);
 	  Vector::Save("res/diffPhi", xA, xD, &dphi1, &dphi2, &dce);
-	}
+	}*/
 }

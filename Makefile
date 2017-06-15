@@ -1,4 +1,4 @@
-SOURCES = solution.cpp integral.cpp integral2.cpp diff.cpp temp.cpp aging.cpp
+SOURCES = solution.cpp integral2.cpp diff.cpp temp.cpp aging.cpp
 CFLAGS = -Wall -O3 -fopenmp -lgomp
 #CFLAGS = -Wall -O3 
 LIBS = -lglut -lGL -lGLU
