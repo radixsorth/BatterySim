@@ -30,7 +30,7 @@ Solution& ActSol()
 void ChangeCurrBattery(int change)
 {
 	currBattery += change;
-	clamp(currBattery, 0, (int) bSystem._batteries.size());
+	clamp(currBattery, 0, (int) bSystem._batteries.size() - 1);
 }
 
 void SwitchUseCycle()

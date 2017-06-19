@@ -359,33 +359,33 @@ void Solution::compute_phi(Vector &phi, Vector &J, SimParts ei, double iIapp) co
 	}
 }
 
-void Solution::simPotential(bool init_step, double iIapp)
+void Solution::simPotential(DataVector& data, bool init_step, double iIapp) const
 {
 	// computes j and J and eta
-	equation(J1, j1, eta1, E1, init_step, _vlada_damping, iIapp);
-	equation(J3, j3, eta3, E3, init_step, _vlada_damping, iIapp);
+	equation(data.J1, data.j1, data.eta1, E1, init_step, _vlada_damping, iIapp);
+	equation(data.J3, data.j3, data.eta3, E3, init_step, _vlada_damping, iIapp);
 
 	// 4. compute phi_s1, phi_s3
-	compute_phi(phis1, J1, S1, iIapp);
-	compute_phi(phis3, J3, S3, iIapp);
+	compute_phi(data.phis1, data.J1, S1, iIapp);
+	compute_phi(data.phis3, data.J3, S3, iIapp);
 
 	// 5. compute phi_e1, phi_e3
-	compute_phi(phie1, J1, E1, iIapp);
-	compute_phi(phie2, J2, E2, iIapp);
-	compute_phi(phie3, J3, E3, iIapp);
+	compute_phi(data.phie1, data.J1, E1, iIapp);
+	compute_phi(data.phie2, data.J2, E2, iIapp);
+	compute_phi(data.phie3, data.J3, E3, iIapp);
 
 	// 5. shift potentials
-	phis3.shift_data(- (phis3[phis3.N()-1]) );					// phi_s3(xD) = 0;
-	phie3.shift_data(- (phie3[0]) );						// phi_e3(xC) = 0;
-//	phie3.shift_data(  (phis3[0]) - U(iL(E3)) - eta3[0] - parasiticPotential3(0) );	// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC) - (j3(xC) + js3(xC))*F*RFilm
-	phie3.shift_data(  (phis3[0]) - U(iL(E3)) - eta3[0] - j3[0]*F*RFilm3(0) );	// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC) - (j3(xC) + js3(xC))*F*RFilm
-	phie2.shift_data(- (phie2[phie2.N()-1]) );					// phi_e2(xC) = 0;
-	phie2.shift_data(  (phie3[0]) );						// phi_e2(xC) = phi_e3(xC);
-	phie1.shift_data(- (phie1[phie1.N()-1]) );					// phi_e1(xB) = 0;
-	phie1.shift_data(  (phie2[0]) );						// phi_e1(xB) = phi_e2(xB);
-	phis1.shift_data(- (phis1[phis1.N()-1]) );					// phi_s1(xB) = 0;
-	phis1.shift_data(  (phie1[phie1.N()-1] + U(iR(E1)) + eta1[eta1.N()-1]) );		// phi_s1(xB) = phi_e1(xB) + U1(xB) + eta1(xB) ;
+	data.phis3.shift_data(- (data.phis3[data.phis3.N()-1]) );					// phi_s3(xD) = 0;
+	data.phie3.shift_data(- (data.phie3[0]) );						// phi_e3(xC) = 0;
+	//	phie3.shift_data(  (data.phis3[0]) - U(iL(E3)) - data.eta3[0] - parasiticPotential3(0) );	// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC) - (j3(xC) + js3(xC))*F*RFilm
+	data.phie3.shift_data(  (data.phis3[0]) - U(iL(E3)) - data.eta3[0] - data.j3[0]*F*data.RFilm3(0) );	// phi_e3(xC) = phi_s3(xC) - U3(xC) - eta3(xC) - (j3(xC) + js3(xC))*F*RFilm
+	data.phie2.shift_data(- (data.phie2[data.phie2.N()-1]) );					// phi_e2(xC) = 0;
+	data.phie2.shift_data(  (data.phie3[0]) );						// phi_e2(xC) = phi_e3(xC);
+	data.phie1.shift_data(- (data.phie1[data.phie1.N()-1]) );					// phi_e1(xB) = 0;
+	data.phie1.shift_data(  (data.phie2[0]) );						// phi_e1(xB) = phi_e2(xB);
+	data.phis1.shift_data(- (data.phis1[data.phis1.N()-1]) );					// phi_s1(xB) = 0;
+	data.phis1.shift_data(  (data.phie1[data.phie1.N()-1] + U(iR(E1)) + data.eta1[data.eta1.N()-1]) );		// phi_s1(xB) = phi_e1(xB) + U1(xB) + eta1(xB) ;
 
-	copyPhie();
-	copyJe();
+	data.copyPhie();
+	data.copyJe();
 }

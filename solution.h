@@ -49,6 +49,36 @@ struct DataVector
 		for (unsigned int i = 0; i < cs1.size(); i++) cs1[i].clone(src.cs1[i]);
 		for (unsigned int i = 0; i < cs3.size(); i++) cs3[i].clone(src.cs3[i]);
 	}
+
+	double RFilm3(int ii) const { return RSei + PFilm3[ii]/Kp; } //Only valid for negative electrode, ii is local index in it
+	double voltage() const { return phis1.get(0); /* - phis3.get(-1);*/ }
+
+	double SOC()
+	{
+		double c = csR3.vec_sum()/csR3.size();
+		return c/csmax3;
+	}
+
+	void copyPhie()
+	{
+		for (int i = 0; i < phie1.N(); i++) phie[i] = phie1[i];
+		for (int i = 0; i < phie2.N(); i++) phie[i + iB] = phie2[i];
+		for (int i = 0; i < phie3.N(); i++) phie[i + iC] = phie3[i];
+	}
+	void copyJe()
+	{
+		for (int i = 0; i < J1.N(); i++) Je[i] = J1[i];
+		for (int i = 0; i < J2.N(); i++) Je[i + iB] = J2[i];
+		for (int i = 0; i < J3.N(); i++) Je[i + iC] = J3[i];
+	}
+
+	void copyCStoCSR()
+	{
+		for (unsigned int i = 0; i < cs1.size(); i++) csR1[i] = (cs1[i])[cs1[i].N() - 2];
+		for (unsigned int i = 0; i < cs3.size(); i++) csR3[i] = (cs3[i])[cs3[i].N() - 2];
+		csR1.vec_clamp(5, csmax1 - 5);
+		csR3.vec_clamp(5, csmax3 - 5);
+	}
 };
 
 struct OnSaveEventHandler
@@ -133,32 +163,6 @@ struct Solution : DataVector
 		init();
 	}
 
-	void copyPhie()
-	{
-		for (int i = 0; i < phie1.N(); i++) phie[i] = phie1[i];
-		for (int i = 0; i < phie2.N(); i++) phie[i + iB] = phie2[i];
-		for (int i = 0; i < phie3.N(); i++) phie[i + iC] = phie3[i];
-	}
-	void copyJe()
-	{
-		for (int i = 0; i < J1.N(); i++) Je[i] = J1[i];
-		for (int i = 0; i < J2.N(); i++) Je[i + iB] = J2[i];
-		for (int i = 0; i < J3.N(); i++) Je[i + iC] = J3[i];
-	}
-
-	void copyCStoCSR()
-	{
-		for (unsigned int i = 0; i < cs1.size(); i++) csR1[i] = (cs1[i])[cs1[i].N() - 2];
-		for (unsigned int i = 0; i < cs3.size(); i++) csR3[i] = (cs3[i])[cs3[i].N() - 2];
-		csR1.vec_clamp(5, csmax1 - 5);
-		csR3.vec_clamp(5, csmax3 - 5);
-	}
-
-	double voltage()
-	{
-		return phis1.get(0);// - phis3.get(-1);
-	}
-
 	double numLiIons1()
 	{
 		double sum = 0;
@@ -179,12 +183,6 @@ struct Solution : DataVector
 			sum += vec.vec_sum();
 		}
 		return sum;
-	}
-
-	double SOC()
-	{
-		double c = csR3.vec_sum()/csR3.size();
-		return c/csmax3;
 	}
 
 	void saveScalars(const char* path, double t);
@@ -229,7 +227,8 @@ struct Solution : DataVector
 	double bei(int i, SimParts ei) const;
 	double cei(int i, SimParts ei, double iIapp) const;
 	void compute_phi(Vector &phi, Vector &J, SimParts ei, double iIapp) const;
-	void simPotential(bool init_step, double iIapp);
+	void simPotential(DataVector& data, bool init_step, double iIapp) const;
+	void simPotential(bool init_step, double iIapp){simPotential(*this, init_step, iIapp);}
 
 	void simDiffusion(double dt);
 	void simSolidDiffusion(double dt);
@@ -237,7 +236,6 @@ struct Solution : DataVector
 	void simTemperature(double dt);
 	void simTempDiffusion(double dt);
 
-	double RFilm3(int ii) const; //Only valid for negative electrode, ii is local index in it
 	double parasiticPotential3(int ii) const; //Only valid for negative electrode, ii is local index in it
 	double etaS3(int ii) const;
 	void calcJs3();
@@ -251,8 +249,10 @@ struct Solution : DataVector
 
 	double computeVoltage(double iIapp)
 	{
-		simPotential(false, iIapp);
-		return voltage();
+		static DataVector data;
+		data.clone(*this);
+		simPotential(data, false, iIapp);
+		return data.voltage();
 	}
 
 	void recalcPotential(double dt, int diffStepsToPotential)
