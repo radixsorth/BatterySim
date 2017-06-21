@@ -105,6 +105,13 @@ struct Solution : DataVector
 	VectorX te_aux, ce_aux, cs_aux;
 	double dx;
 	int N;
+	
+	double _lin_R, _lin_E; // characteristic linear approximation of the voltage dependency on Iapp: Voltage = _lin_R * Iapp + _lin_E
+	double _lin_V; // auxiliary voltage for error estimation
+	void setLinearVoltageModel(double iR, double iE) { _lin_R=iR; _lin_E=iE; }
+	double &linR() { return _lin_R; }
+	double &linE() { return _lin_E; }
+	double &linV() { return _lin_V; }
 
 	double _vlada_damping;
 
@@ -190,6 +197,8 @@ struct Solution : DataVector
 	void init()
 	{
 		sIapp = 0;
+		_lin_R=0;
+		_lin_E=0;
 
 		te.fill(InitT); te_aux.fill(InitT); T = InitT;
 		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L / (N - 1));
@@ -315,7 +324,7 @@ public:
 	void removeOnTimeEH(OnTimeEventHandler * eh) { Remove(_onTimeEH, eh); }
 
 	double _t, _dt;
-	int _diffStepsToPotential;
+	int _diffStepsToPotential, _diffStepsToUpdateIappSplitting;
 	double sIapp;
 	int lastSave;
 	int saveAfter;
@@ -331,6 +340,7 @@ public:
 	{
 		_t = 0; _dt = time_delta; sIapp = 0;
 		_diffStepsToPotential = DiffStepsToPotential_default;
+		_diffStepsToUpdateIappSplitting = DiffStepsToUpdateIappSplitting_default;
 		lastSave = 0; saveAfter = DefaultSaveAfter;
 		lastChargingDir = 1; chargingCycle = 0; lastChargingStart = 0; lastDischargingStart = 0;
 	}
@@ -358,7 +368,15 @@ public:
 				return false;
 
 		static int counter = _diffStepsToPotential;
+		static int counterIapp = _diffStepsToUpdateIappSplitting;
 		counter++;
+		counterIapp++;
+		if (counterIapp >= _diffStepsToUpdateIappSplitting)
+		{
+			// important: recalculate iapp splitting
+			setIapp(sIapp);
+			counterIapp=0;
+		}
 		if (counter >= _diffStepsToPotential)
 		{
 			for (unsigned int i = 0; i < _batteries.size(); i++)
@@ -415,12 +433,51 @@ public:
 		}
 	}
 
+	// val = external Iapp = sum of all Iapps from batteries
 	void setIapp(double val)
 	{
+		bool estimateError=true;		// set to false to speed-up the computation
+		// WARNING: we assume identical effective area for each battery out of _batteries
 		sIapp = val;
-		val /= _batteries.size();
+		double Iapp_div = val / (double)_batteries.size();
+		if (fabs(Iapp_div)<10) Iapp_div = 10;			// Important to prevend div by zero
+		// 1. determine _lin_E and _lin_R for each battery based on Voltage(val) (divided by _batteries) and Voltage(0)
+		double invRsum=0;
+		double EinvRsum=0;
 		for (unsigned int i = 0; i < _batteries.size(); i++)
-			_batteries[i]->setIapp((i+1)*val);
+		{
+			double V0 = _batteries[i]->computeVoltage(0);
+			double V1 = _batteries[i]->computeVoltage(Iapp_div);
+			_batteries[i]->setLinearVoltageModel( (V1-V0)/Iapp_div, V0);
+//if (i==2) _batteries[i]->linR()*=2.0;
+			invRsum += 1.0/ _batteries[i]->linR();
+			EinvRsum += _batteries[i]->linE() / _batteries[i]->linR();
+		}
+		// 2. compute Iapp splitting
+		for (unsigned int i = 0; i < _batteries.size(); i++)
+		{
+			_batteries[i]->setIapp( (( val + EinvRsum)/invRsum  - _batteries[i]->linE() )/_batteries[i]->linR() );
+		}
+		// 3. estimate error based on average Voltage of the cell and individual voltages
+		if (estimateError)
+		{
+			double Vavg=0;
+			for (unsigned int i = 0; i < _batteries.size(); i++) 
+			{
+				_batteries[i]->linV() = _batteries[i]->computeVoltage(_batteries[i]->sIapp);
+				Vavg += _batteries[i]->linV() / (double)_batteries.size();
+			}
+			double error=0;
+			printf("setIapp: ");
+			for (unsigned int i = 0; i < _batteries.size(); i++) 
+			{
+				printf("[%d]: I=%1.2f V=%1.2f ", i, _batteries[i]->sIapp, _batteries[i]->linV());
+				error += (Vavg - _batteries[i]->linV())*(Vavg - _batteries[i]->linV());
+			}
+			printf("Global: I=%1.2f Vavg=%1.2f error=%e\n",val, Vavg, error);
+		}
+
+	
 		checkCharging();
 	}
 

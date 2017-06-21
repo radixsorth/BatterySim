@@ -148,6 +148,7 @@ const double Vlada_damping_default = 1e-2;			// iteration damping 1 ... full ite
 
 const double time_delta = 1e-3; //dt in simulation
 const int DiffStepsToPotential_default = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
+const int DiffStepsToUpdateIappSplitting_default = 1000;//(int)1e3; //How many diffusion steps should be done for one potential one
 
 
 //#define useOPENMP
