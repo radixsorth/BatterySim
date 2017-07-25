@@ -10,9 +10,10 @@ struct ConsoleOnSaveEventHandler: OnSaveEventHandler
 
 int main(int argc, char **argv)
 {
+	std::vector<double> bStates(BatteryInitialStates, BatteryInitialStates + sizeof(BatteryInitialStates) / sizeof(double) );
 	ConsoleOnSaveEventHandler saveEH;
 	bSystem.parseParams(argc, argv);
-	bSystem.init(NumOfBatteries, N, DefaultIapp);
+	bSystem.init(NumOfBatteries, bStates, N, DefaultIapp);
 	bSystem.addOnSaveEH(&saveEH);
 	SetCyclerActivity();
 

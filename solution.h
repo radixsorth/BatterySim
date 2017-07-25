@@ -2,6 +2,7 @@
 #define __SOLUTION_H__
 
 #include <vector>
+#include <string>
 #include "params.h"
 #include "vector.h"
 #include "trimatrix.h"
@@ -113,6 +114,8 @@ struct Solution : DataVector
 	double &linE() { return _lin_E; }
 	double &linV() { return _lin_V; }
 
+    double leftTemp, rightTemp;
+
 	double _vlada_damping;
 
 	bool simDiffusion_DnMatrix_allocated;
@@ -128,7 +131,7 @@ struct Solution : DataVector
 	DataVector backUp[3];
 	int actBackUP;
 
-	Solution(int numElems)
+	Solution(int numElems, double initialState)
 	{
 		_vlada_damping = Vlada_damping_default;
 		actBackUP = 0;
@@ -167,7 +170,7 @@ struct Solution : DataVector
 		dphi2.resize(N);
 		dce.resize(N);
 
-		init();
+		init(initialState);
 	}
 
 	double numLiIons1()
@@ -176,9 +179,10 @@ struct Solution : DataVector
 		for (unsigned int i = 0; i < cs1.size(); i++)
 		{
 			VectorX& vec = cs1[i];
-			sum += vec.vec_sum();
+			sum += vec.vec_avg();
 		}
-		return sum;
+		double volume = (1.0 - eps1 - eps1f) * (xB - xA);
+		return sum/cs1.size() * volume;
 	}
 
 	double numLiIons3()
@@ -187,14 +191,17 @@ struct Solution : DataVector
 		for (unsigned int i = 0; i < cs3.size(); i++)
 		{
 			VectorX& vec = cs3[i];
-			sum += vec.vec_sum();
+			sum += vec.vec_avg();
 		}
-		return sum;
+		double volume = (1.0 - eps3 - eps3f) * (xD - xC);
+		return sum/cs3.size() * volume;
 	}
+
+	void getAnodeInnerAndOuterCharges(double& inner, double& outer);
 
 	void saveScalars(const char* path, double t);
 
-	void init()
+	void init(double agingState)
 	{
 		sIapp = 0;
 		_lin_R=0;
@@ -202,8 +209,8 @@ struct Solution : DataVector
 
 		te.fill(InitT); te_aux.fill(InitT); T = InitT;
 		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L / (N - 1));
-		for (unsigned int i = 0; i < cs1.size(); i++) { cs1[i].fill(csurf1_factor*csmax1); }
-		for (unsigned int i = 0; i < cs3.size(); i++) { cs3[i].fill(csurf3_factor*csmax3); }
+		for (unsigned int i = 0; i < cs1.size(); i++) { cs1[i].fill(csurf1_factor*csmax1*agingState); }
+		for (unsigned int i = 0; i < cs3.size(); i++) { cs3[i].fill(csurf3_factor*csmax3*agingState); }
 		copyCStoCSR(); copyPhie(); copyJe();
 		Q1.zero();
 		Q3.zero();
@@ -289,7 +296,7 @@ struct Solution : DataVector
 		if ( simulate_aging ) simAging(dt);
 	}
 
-	bool tryStep(double dt)
+    bool tryStep(double dt)
 	{
 		try
 		{
@@ -346,13 +353,15 @@ public:
 	}
 	void parseParams(int argc, char **argv);
 	void clearOldData(int numOfBatteries);
+	std::string dataPath(int batteryIndex) const;
 
-	void init(int numOfBatteries, int nPerBattery, double startIapp)
+	void init(unsigned int numOfBatteries, std::vector<double> states, int nPerBattery, double startIapp)
 	{
 		clearOldData(numOfBatteries);
-		for (int i = 0; i < numOfBatteries; i++)
+		for (unsigned int i = 0; i < numOfBatteries; i++)
 		{
-			Solution* battery = new Solution(nPerBattery);
+			double state = states[i < states.size() ? i : states.size() - 1];
+			Solution* battery = new Solution(nPerBattery, state);
 			_batteries.push_back(battery);
 		}
 		setIapp(startIapp);

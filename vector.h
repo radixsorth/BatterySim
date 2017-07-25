@@ -419,6 +419,10 @@ struct VectorX: public Vector
 	double dx() const {return size()>1? (xEnd-xStart)/(size()-1) : 1;}
 	double dxInv() const {return size()>1? (size()-1)/(xEnd-xStart) : 1;}
 	double x(int i) const {return xStart + i*dx(); }
+	double vec_integrate()
+	{
+		return vec_avg()*(xEnd - xStart);
+	}
 };
 
 #endif //__VECTOR_H__

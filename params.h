@@ -121,6 +121,7 @@ inline double tau(SimParts ei)		// [-]        dimensionless tortuosity factor
 // ----------------------- algorithm parameters -----------------------
 
 const int NumOfBatteries = 5; //Number of batteries to simulate
+const double BatteryInitialStates[] = {0.8, 1};
 const int N=100; 		//Number of elements to divide area in
 const int N_solid = 50; //Number of elements for each N element (for simulation of solid diffusion)
 const int iB = (int)(xB/L * (N-1.0) + 1.0); //Index of element where separator starts (position xB)
@@ -172,7 +173,6 @@ inline SimParts SimPart(int i){
 #define ExportDir "export"
 #define SaveDir "saves"
 #define AuxDir "res"
-#define AuxUHistoryFilePath "res/u_hist.txt"
 
 // ----------------------- cycling methodology -----------------------
 

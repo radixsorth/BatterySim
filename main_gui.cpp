@@ -407,10 +407,15 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		scrollArea->resetScroll();
 	}
 
+	std::string getUFilepath()
+	{
+		return bSystem.dataPath(currBattery) + "/U.txt";
+	}
+
 	VectorX histU;
 	virtual void onSecondChanged(double time)
 	{
-		histU.load(AuxUHistoryFilePath);
+		histU.load(getUFilepath().c_str());
 	}
 
 	void switchToVoltage()
@@ -421,7 +426,7 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		bSystem.addOnTimeEH(this);
 
 		double rangeU = 6;
-		histU.load(AuxUHistoryFilePath);
+		histU.load(getUFilepath().c_str());
 		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(histU, rangeU, "U history"));
 
 
@@ -495,6 +500,17 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		addElem(new AllHistoryView(&ActSol()))->selectTab(index);
 	}
 
+	void refresh()
+	{
+		if (currViewName == "History") switchToHistory(0);
+		else if (currViewName == "Aging") switchToAging();
+		else if (currViewName == "Batteries") switchToBatteries();
+		else if (currViewName == "Concentrations") switchToConcentration();
+		else if (currViewName == "J and j flows") switchToJs();
+		else if (currViewName == "Potencial") switchToPotentials();
+		else if (currViewName == "Voltage - U") switchToVoltage();
+	}
+
 	virtual void draw()
 	{
 		Solution& sol = ActSol();
@@ -518,8 +534,8 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		if (UI::Window::onKeyDown(key)) return true;
 		if (key == 1101) ChangeIapp(1);
 		else if (key == 1103) ChangeIapp(-1);
-		else if (key== 1100) ChangeCurrBattery(-1);
-		else if (key== 1102) ChangeCurrBattery(1);
+		else if (key== 1100) { ChangeCurrBattery(-1); refresh(); }
+		else if (key== 1102) { ChangeCurrBattery( 1); refresh(); }
 		else if (key == ' ') running = !running;
 		else if (key == 'a') switchToAging();
 		else if (key == 'b') switchToBatteries();
@@ -551,7 +567,8 @@ int main(int argc, char **argv)
 	// for systems with buggy graphics drivers (e.g. using i915 on Linux 4.4), use the following command instead
 	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT & ~FE_INVALID);
 	bSystem.parseParams(argc, argv);
-	bSystem.init(NumOfBatteries, N, DefaultIapp);
+	std::vector<double> bStates(BatteryInitialStates, BatteryInitialStates + sizeof(BatteryInitialStates) / sizeof(double) );
+	bSystem.init(NumOfBatteries, bStates, N, DefaultIapp);
 	SetCyclerActivity();
 
 	glutInit(&argc, argv);	//Inicializuje glut

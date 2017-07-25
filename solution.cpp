@@ -185,24 +185,58 @@ static void AddLine(const std::string& str, double a, double b)
 	AddLine(str.c_str(), a, b);
 }
 
+double AvgPartVec(const VectorX& vec, float beg, float end)
+{
+	clamp(beg, 0.0f, 1.0f);
+	clamp(end, 0.0f, 1.0f);
+	int start = beg*vec.size(), stop = end*vec.size();
+	clamp(stop, 0, vec.size());
+
+	double res = 0;
+	for (int i = start; i < stop; i++)
+		res += vec[i];
+	return res/(stop - start);
+}
+
+void Solution::getAnodeInnerAndOuterCharges(double& inner, double& outer)
+{
+	const double halfVolumeRadius = 0.79370052598; // 1 / (2^(1/3)) - radius to divide sphere volume to two equal halfs
+	inner = outer = 0;
+	for (unsigned int i = 0; i < cs3.size(); i++)
+	{
+		VectorX& vec = cs3[i];
+		inner += AvgPartVec(vec, 0, halfVolumeRadius);
+		outer += AvgPartVec(vec, halfVolumeRadius, 1);
+	}
+	double halfVolume = 0.5 * (1.0 - eps3 - eps3f) * (xD - xC);
+	inner *=  halfVolume/cs3.size();
+	outer *=  halfVolume/cs3.size();
+}
+
 void Solution::saveScalars(const char* path, double t)
 {
 	std::string dirPath(path);
 	std::string createCmd = to_str(MK_DIR_CMD) + dirPath;
 	if (system(createCmd.c_str()) !=0) printf("Some error in 'mkdir' for '%s' encountered\n", dirPath.c_str());
 	int floorTime = (double) ((int) t);
-	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsE = ce.vec_sum(), liIons = liIons1 + liIons3 + liIonsE;
+	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsE = ce.vec_integrate(), liIons = liIons1 + liIons3 + liIonsE;
+	double innerCharge, outerCharge;
+	getAnodeInnerAndOuterCharges(innerCharge, outerCharge);
 
 	AddLine(dirPath + "/U.txt", floorTime, voltage());
+	AddLine(dirPath + "/I.txt", floorTime, sIapp);
 	AddLine(dirPath + "/SOC.txt", floorTime, SOC());
 	AddLine(dirPath + "/liIons1.txt", floorTime, liIons1);
 	AddLine(dirPath + "/liIons3.txt", floorTime, liIons3);
 	AddLine(dirPath + "/liIonsE.txt", floorTime, liIonsE);
+	AddLine(dirPath + "/innerCharge.txt", floorTime, innerCharge);
+	AddLine(dirPath + "/outerCharge.txt", floorTime, outerCharge);
 	AddLine(dirPath + "/liIons.txt", floorTime, liIons);
 	AddLine(dirPath + "/PFilmSum.txt", floorTime, PFilm3.vec_sum());
 	AddLine(dirPath + "/PFilmAvg.txt", floorTime, PFilm3.vec_avg());
 	AddLine(dirPath + "/JR1.txt", floorTime, J1.get(-1));
 	AddLine(dirPath + "/JR3.txt", floorTime, J3.get(-1));
+    AddLine(dirPath + "/Temp.txt", floorTime, T);
 }
 
 void Solution::dump()
@@ -241,15 +275,18 @@ void BatterySystem::clearOldData(int numOfBatteries)
 	ClearFolder(AuxDir);
 }
 
+std::string BatterySystem::dataPath(int batteryIndex) const
+{
+	return to_str(AuxDir) + "/b" + to_str(batteryIndex);
+}
+
 void BatterySystem::onSecondChanged()
 {
-	AddLine(AuxUHistoryFilePath, (int) _t, voltage());
+	AddLine(AuxDir "/U_hist.txt", (int) _t, voltage());
+	AddLine(AuxDir "/I_hist.txt", (int) _t, sIapp);
 
 	for (unsigned int i = 0; i < _batteries.size(); i++)
-	{
-		std::string path = to_str(AuxDir) + "/b" + to_str(i);
-		_batteries[i]->saveScalars(path.c_str(), _t);
-	}
+		_batteries[i]->saveScalars(dataPath(i).c_str(), _t);
 	for (unsigned int i = 0; i < _onTimeEH.size(); i++)
 		_onTimeEH[i]->onSecondChanged(_t);
 }

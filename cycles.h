@@ -215,6 +215,27 @@ public:
 	}
 };
 
+class FileCycler: public OnTimeEventHandler
+{
+public:
+	VectorX _iappData;
+
+	void init(const char* path)
+	{
+		_iappData.load(path);
+	}
+
+	virtual void onSecondChanged(double t)
+	{
+		double cycleTime = _iappData.xEnd;
+		int cycleNum = t / cycleTime;
+		t -= cycleNum*cycleTime;
+
+		double iapp = _iappData.getLinearValueX(t);
+		bSystem.setIapp(iapp);
+	}
+};
+
 inline void SetCyclerActivity(bool value = UseIappCycle)
 {
 	static PavelsCycler pCyc;
