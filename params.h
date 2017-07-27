@@ -120,8 +120,6 @@ inline double tau(SimParts ei)		// [-]        dimensionless tortuosity factor
 
 // ----------------------- algorithm parameters -----------------------
 
-const int NumOfBatteries = 5; //Number of batteries to simulate
-const double BatteryInitialStates[] = {0.8, 1};
 const int N=100; 		//Number of elements to divide area in
 const int N_solid = 50; //Number of elements for each N element (for simulation of solid diffusion)
 const int iB = (int)(xB/L * (N-1.0) + 1.0); //Index of element where separator starts (position xB)
@@ -173,20 +171,20 @@ inline SimParts SimPart(int i){
 #define ExportDir "export"
 #define SaveDir "saves"
 #define AuxDir "res"
+#define DefaultCycleFile "cycle.txt"
 
 // ----------------------- cycling methodology -----------------------
 
-void Log(const char* str, ...);
-void OnChargedChange(bool discharged);
-double RemoveMult(const double& val, const double& mult);
-int FindTInCycle(const double* times, int numTimes, double& t);
-
-const bool UseIappCycle = false; //Whether Iapp cycle should be used by default
+const int CycleType = 1; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
 const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
 //double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
 // 1C current
 const double C = 2.5;
 const double current_collector_area = 0.18;
+
+// ----------------------- parallel cells --------------------
+const int NumOfBatteries = 5; //Number of batteries to simulate
+const double BatteryInitialStates[] = {0.8, 1};
 
 #endif //__PARAMS_H__

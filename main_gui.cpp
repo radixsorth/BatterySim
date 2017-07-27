@@ -19,7 +19,7 @@ const float y_lower = 0.03f;
 const float h_lower = 0.41f;
 const float buttWidth = 0.15f, buttHeight = 0.04f, buttDist = 0.2f;
 
-bool guiCycleInUse = UseIappCycle;
+bool guiCycleInUse = CycleType > 0;
 int currBattery = 0;
 
 Solution& ActSol()
@@ -36,8 +36,7 @@ void ChangeCurrBattery(int change)
 void SwitchUseCycle()
 {
 	guiCycleInUse = !guiCycleInUse;
-	if (!guiCycleInUse)
-		bSystem.setIapp(DefaultIapp);
+	SetCyclerActivity(guiCycleInUse ? CycleType : 0);
 }
 
 void ChangeIapp(int sign)

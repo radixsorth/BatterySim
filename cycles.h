@@ -3,6 +3,28 @@
 
 #include "solution.h"
 
+void Log(const char* str, ...);
+
+template <class T> T RemoveMult(const T& val, const T& mult)
+{
+	int wholePart = val/mult;
+	return val - wholePart*mult;
+}
+
+inline int FindTInCycle(const double* times, int numTimes, double& t)
+{
+	double cycleTime = 0;
+	for (int i = 0; i < numTimes; ++i) cycleTime += times[i];
+	t = RemoveMult(t, cycleTime);
+	for (int i = 0; i < numTimes; i++)
+	{
+		t -= times[i];
+		if (t < 0) return i;
+	}
+	printf("Chyba pri hledani casu.\n");
+	return 0;
+}
+
 class PavelsCycler: public OnTimeEventHandler
 {
 	double _Iapp;				 // [A/m^2]
@@ -225,28 +247,48 @@ public:
 		_iappData.load(path);
 	}
 
+	bool initialized() const { return _iappData.size() > 0; }
 	virtual void onSecondChanged(double t)
 	{
 		double cycleTime = _iappData.xEnd;
-		int cycleNum = t / cycleTime;
-		t -= cycleNum*cycleTime;
+		t = RemoveMult(t, cycleTime);
 
-		double iapp = _iappData.getLinearValueX(t);
+		double iapp = _iappData.getFloorValueX(t);
 		bSystem.setIapp(iapp);
 	}
 };
 
-inline void SetCyclerActivity(bool value = UseIappCycle)
+inline void SetCyclerActivity(int cycleType = CycleType)
 {
-	static PavelsCycler pCyc;
 	static SimpleCycler sCyc;
+	static FileCycler fCyc;
+	static PavelsCycler pCyc;
 
-	OnTimeEventHandler* mainCycler = &sCyc;
+	static OnTimeEventHandler* mainCycler = 0;
 
-	if (value)
-		bSystem.addOnTimeEH(mainCycler);
-	else
+	if (!fCyc.initialized())
+		fCyc.init(DefaultCycleFile);
+
+	if (mainCycler)
 		bSystem.removeOnTimeEH(mainCycler);
+
+	switch (cycleType) {
+		case 0: mainCycler = 0; break;
+		case 1: mainCycler = &sCyc; break;
+		case 2: mainCycler = fCyc.initialized()? &fCyc : 0; break;
+		case 3: mainCycler = &pCyc; break;
+		default: break;
+	}
+
+	if (mainCycler)
+	{
+		bSystem.addOnTimeEH(mainCycler);
+		mainCycler->onPotentialRecalc(0);
+		mainCycler->onSecondChanged(0);
+		mainCycler->onStep(0);
+	}
+	else
+		bSystem.setIapp(DefaultIapp);
 }
 
 #endif// __CYCLES_H__

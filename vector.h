@@ -8,26 +8,6 @@
 
 template <class T> void clamp(T & x, T min, T max){if (x < min) x = min; if (x > max) x = max;}
 template <class T> int sgn(T val) { return val > 0? 1 : val < 0? -1 : 1; }
-template <class T> T removeMult(const T& val, const T& mult)
-{
-	int wholePart = val/mult;
-	return val - wholePart*mult;
-}
-
-inline double RemoveMult(const double& val, const double& mult){ return removeMult(val, mult); }
-inline int FindTInCycle(const double* times, int numTimes, double& t)
-{
-	double cycleTime = 0;
-	for (int i = 0; i < numTimes; ++i) cycleTime += times[i];
-	t = removeMult(t, cycleTime);
-	for (int i = 0; i < numTimes; i++)
-	{
-		t -= times[i];
-		if (t < 0) return i;
-	}
-	printf("Chyba pri hledani casu.\n");
-	return 0;
-}
 
 inline bool IsNum(char c){return c >= '0' && c <= '9';}
 inline void SkipWhite(const char* &str){while (*str==' ' || *str =='	' || *str==10 || *str==13) str++;}
@@ -391,6 +371,12 @@ public:
 		x /= dx; //x is now normalize to dx
 		return x*(*this)[pos] + (1-x)*(*this)[pos+1]; //Return linear combination of the two nearest
 	}
+	double getFloorValue(double x) //x should be normalized to <0 to 1>
+	{
+		if (x < 0.0 || x > 1.0) return 0;
+		int pos = (int)(x*(size() - 1));
+		return (*this)[pos];
+	}
 
 	~Vector()
 	{
@@ -415,6 +401,10 @@ struct VectorX: public Vector
 	double getLinearValueX(double x) //x should be between xStart and xEnd
 	{
 		return getLinearValue( (x-xStart)/(xEnd-xStart) );
+	}
+	double getFloorValueX(double x) //x should be between xStart and xEnd
+	{
+		return getFloorValue( (x-xStart)/(xEnd-xStart) );
 	}
 	double dx() const {return size()>1? (xEnd-xStart)/(size()-1) : 1;}
 	double dxInv() const {return size()>1? (size()-1)/(xEnd-xStart) : 1;}
