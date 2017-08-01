@@ -253,7 +253,7 @@ public:
 		double cycleTime = _iappData.xEnd;
 		t = RemoveMult(t, cycleTime);
 
-		double iapp = _iappData.getFloorValueX(t);
+		double iapp = FileCycleCoef * _iappData.getFloorValueX(t);
 		bSystem.setIapp(iapp);
 	}
 };
