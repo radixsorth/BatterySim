@@ -232,7 +232,6 @@ void Solution::saveScalars(const char* path, double t)
 	AddLine(dirPath + "/innerCharge.txt", floorTime, innerCharge);
 	AddLine(dirPath + "/outerCharge.txt", floorTime, outerCharge);
 	AddLine(dirPath + "/liIons.txt", floorTime, liIons);
-	AddLine(dirPath + "/PFilmSum.txt", floorTime, PFilm3.vec_sum());
 	AddLine(dirPath + "/PFilmAvg.txt", floorTime, PFilm3.vec_avg());
 	AddLine(dirPath + "/JR1.txt", floorTime, J1.get(-1));
 	AddLine(dirPath + "/JR3.txt", floorTime, J3.get(-1));
