@@ -27,10 +27,10 @@ Dale pak veliciny pro jednotlive clanky ty jsou v podadresarich "b<CisloClanku>"
 	res/b0/outerCharge - Prubeh povrchoveho naboje na anode (jde o prumer hodnot koncentrace lithia z vrchni poloviny naseho modelu Li kulicky) 
 	res/b0/innerCharge - Prubeh vnitrniho naboje na anode (jde o prumer hodnot koncentrace lithia ze spodni poloviny naseho modelu Li kulicky) 
 	res/b0/PFilmAvg - Prubeh tlousky parazitickeho filmu (SEI vrstvy) na anode
-	res/b0/liIons1 - Prubeh mnozstvi Li iontu na katode [mol/m^3]
-	res/b0/liIons3 - Prubeh mnozstvi Li iontu na anode [mol/m^3]
-	res/b0/liIons1 - Prubeh mnozstvi Li iontu v elektrolytu [mol/m^3]
-	res/b0/liIons1 - Prubeh celkoveho mnozstvi Li iontu [mol/m^3]
+	res/b0/liIons1 - Prubeh mnozstvi Li iontu na katode [mol]
+	res/b0/liIons3 - Prubeh mnozstvi Li iontu na anode [mol]
+	res/b0/liIons1 - Prubeh mnozstvi Li iontu v elektrolytu [mol]
+	res/b0/liIons1 - Prubeh celkoveho mnozstvi Li iontu [mol]
 	
 ==OCV Krivka==
 Je dana funkci Solution::U (paramFunctions.h) pocita se na zaklade hodnoty theta = AktualniMnozstviLiNaPovrchu/MaximalniMnozstvniLiNaPovrchu.
