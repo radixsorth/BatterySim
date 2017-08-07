@@ -185,6 +185,14 @@ static void AddLine(const std::string& str, double a, double b)
 	AddLine(str.c_str(), a, b);
 }
 
+double AvgPartVecI(const Vector& vec, int start, int stop)
+{
+	double res = 0;
+	for (int i = start; i < stop; i++)
+		res += vec[i];
+	return res/(stop - start);
+}
+
 double AvgPartVec(const VectorX& vec, float beg, float end)
 {
 	clamp(beg, 0.0f, 1.0f);
@@ -192,10 +200,7 @@ double AvgPartVec(const VectorX& vec, float beg, float end)
 	int start = beg*vec.size(), stop = end*vec.size();
 	clamp(stop, 0, vec.size());
 
-	double res = 0;
-	for (int i = start; i < stop; i++)
-		res += vec[i];
-	return res/(stop - start);
+	return AvgPartVecI(vec, start, stop);
 }
 
 void Solution::getAnodeInnerAndOuterCharges(double& inner, double& outer)
@@ -219,7 +224,11 @@ void Solution::saveScalars(const char* path, double t)
 	std::string createCmd = to_str(MK_DIR_CMD) + dirPath;
 	if (system(createCmd.c_str()) !=0) printf("Some error in 'mkdir' for '%s' encountered\n", dirPath.c_str());
 	int floorTime = (double) ((int) t);
-	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsE = ce.vec_integrate(), liIons = liIons1 + liIons3 + liIonsE;
+	double liIonsE = 0;
+	liIonsE += eps1*AvgPartVecI(ce, 0, iB) * (xB - xA);
+	liIonsE += AvgPartVecI(ce, iB, iC) * (xC - xB);
+	liIonsE += eps3*AvgPartVecI(ce, iC, ce.size()) * (xD - xC);
+	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsS = liIons1 + liIons3, liIons = liIons1 + liIons3 + liIonsE;
 	double innerCharge, outerCharge;
 	getAnodeInnerAndOuterCharges(innerCharge, outerCharge);
 
@@ -229,6 +238,7 @@ void Solution::saveScalars(const char* path, double t)
 	AddLine(dirPath + "/liIons1.txt", floorTime, liIons1);
 	AddLine(dirPath + "/liIons3.txt", floorTime, liIons3);
 	AddLine(dirPath + "/liIonsE.txt", floorTime, liIonsE);
+	AddLine(dirPath + "/liIonsS.txt", floorTime, liIonsS);
 	AddLine(dirPath + "/innerCharge.txt", floorTime, innerCharge);
 	AddLine(dirPath + "/outerCharge.txt", floorTime, outerCharge);
 	AddLine(dirPath + "/liIons.txt", floorTime, liIons);

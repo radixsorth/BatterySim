@@ -176,24 +176,42 @@ struct Solution : DataVector
 	double numLiIons1()
 	{
 		double sum = 0;
+		double dr = R1s/N_solid;
+		double sphereVolume = 4.0/3.0*M_PI*pow(R1s, 3);
 		for (unsigned int i = 0; i < cs1.size(); i++)
 		{
 			VectorX& vec = cs1[i];
-			sum += vec.vec_avg();
+			for (int j = 0; j < vec.size(); j++)
+			{
+				double val = vec[j];
+				double actR = j*dr;
+				double rDiff = pow(actR+dr, 3) - pow(actR, 3);
+				double volume2 = 4.0/3.0*M_PI*rDiff;
+				sum += val*volume2;
+			}
 		}
-		double volume = (1.0 - eps1 - eps1f) * (xB - xA);
+		double volume = (1.0 - eps1 - eps1f) * (xB - xA) / sphereVolume;
 		return sum/cs1.size() * volume;
 	}
 
 	double numLiIons3()
 	{
 		double sum = 0;
+		double dr = R3s/N_solid;
+		double sphereVolume = 4.0/3.0*M_PI*pow(R3s, 3);
 		for (unsigned int i = 0; i < cs3.size(); i++)
 		{
 			VectorX& vec = cs3[i];
-			sum += vec.vec_avg();
+			for (int j = 0; j < vec.size(); j++)
+			{
+				double val = vec[j];
+				double actR = j*dr;
+				double rDiff = pow(actR+dr, 3) - pow(actR, 3);
+				double volume2 = 4.0/3.0*M_PI*rDiff;
+				sum += val*volume2;
+			}
 		}
-		double volume = (1.0 - eps3 - eps3f) * (xD - xC);
+		double volume = (1.0 - eps3 - eps3f) * (xD - xC) / sphereVolume;
 		return sum/cs3.size() * volume;
 	}
 
