@@ -224,7 +224,6 @@ public:
 };
 
 // -------------------------------
-
 class SimpleCycler: public OnTimeEventHandler
 {
 public:
@@ -233,7 +232,7 @@ public:
 		int dir = bSystem.sIapp <= 0 ? -1 : 1;
 		if (dir < 0 && bSystem.voltage() < 2.5) {dir*=-1; Log("Completely discharged.");}
 		if (dir > 0 && bSystem.voltage() > 3.5) {dir*=-1; Log("Completely charged.");}
-		bSystem.setIapp(dir*30);
+		bSystem.setIapp(30*dir*NumOfBatteries);
 	}
 };
 

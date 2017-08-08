@@ -15,6 +15,14 @@ Typ cyklu se nastavuje pomoci nasledujicich hodnot v params.h
 	CycleType - moznosti jsou 0 - zadny, 1 - nabijeni/vybijeni 2.5 - 3.5V, 2 - pouzije se soubr cycle.txt
 	FileCycleCoef - funguje pouze pro CycleType = 2 (ze souboru) vynasobi vstupni data touto konstantou
 	DefaultIapp - funguje pouze pro CycleType = 0 (zadny), misto cyklovani se pouzije tato hodnota Iapp
+	
+Momentalne by v aplikaci melo byt nastavan CycleType na 2 takze se cykluje podle souboru "cycle.txt", ktery jsme dostali z Honeywellu, byla to nich nicmene pridana nabijeci faze.
+Puvodni cyklus (bez nabijeni) je k dispozici v souboru "cycleNoCharging.txt".
+	
+==Nastaveni poctu a stavu clanku==
+Se provadi pomoci nasledujicich hodnot v params.h
+	NumOfBatteries - Pocet clanku, ktery se pouzit
+	BatteryInitialStates[] - Pole obsahujici hodnoty SOH pro jednotlive clanky (napr {0.8, 1} pro 2 clanky, kde prvni ma 80% SOH), pokud je kratsi nez pocet clanku, zbyle clanky budou nastaveny na 100% SOH
 
 ==Vysledky==
 Vysledky jsou umisteny v podadresari "res", tento adresar se pri novem spusteni vzdy vymaze. Je zde predevsim
@@ -29,8 +37,9 @@ Dale pak veliciny pro jednotlive clanky ty jsou v podadresarich "b<CisloClanku>"
 	res/b0/PFilmAvg - Prubeh tlousky parazitickeho filmu (SEI vrstvy) na anode
 	res/b0/liIons1 - Prubeh mnozstvi Li iontu na katode [mol]
 	res/b0/liIons3 - Prubeh mnozstvi Li iontu na anode [mol]
-	res/b0/liIons1 - Prubeh mnozstvi Li iontu v elektrolytu [mol]
-	res/b0/liIons1 - Prubeh celkoveho mnozstvi Li iontu [mol]
+	res/b0/liIonsE - Prubeh mnozstvi Li iontu v elektrolytu [mol]
+	res/b0/liIonsS - Prubeh mnozstvi Li v katode a anode dohromady [mol]
+	res/b0/liIons - Prubeh celkoveho mnozstvi Li iontu [mol]
 	
 ==OCV Krivka==
 Je dana funkci Solution::U (paramFunctions.h) pocita se na zaklade hodnoty theta = AktualniMnozstviLiNaPovrchu/MaximalniMnozstvniLiNaPovrchu.
@@ -47,8 +56,6 @@ Program reaguje na nasledujici klavesy
 	t - Prepne program na zobrazeni teploty T
 	u - Prepne na historii napet
 	mezernik - pauzne/pusti vypocet
-	s - ulozi aktualni stav do adresare saves
-	l - zobrazi seznam ulozenych stavu. Nacteni se provede kliknutim na dany save
 	d - udela dump dat z poslednich tri casovych hladin posledni ulozi do /dump1 ostatni dve do /dump2 a /dump3
 	i - vypne/zapne cyklovani Iapp (pokud je v params.h zadan opravdu cyklus)
 	Sipka nahoru - Zvysi hodnotu Iapp (pokud neni zapnuto cyklovani)

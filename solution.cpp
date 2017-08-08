@@ -47,7 +47,7 @@ std::string GetTimeString()
 		 << (now->tm_mon + 1) << '-'
 		 <<  now->tm_mday << " "
 		 << now->tm_hour << ":" << now->tm_min << ":" << now->tm_sec << " "
-		 << "(" << to_str(-1) << ")";
+		 << "(" << to_str(bSystem._t) << ")";
 	return res.str();
 }
 
@@ -185,7 +185,7 @@ static void AddLine(const std::string& str, double a, double b)
 	AddLine(str.c_str(), a, b);
 }
 
-double AvgPartVecI(const Vector& vec, int start, int stop)
+double AvgPartVec(const Vector& vec, int start, int stop)
 {
 	double res = 0;
 	for (int i = start; i < stop; i++)
@@ -193,29 +193,36 @@ double AvgPartVecI(const Vector& vec, int start, int stop)
 	return res/(stop - start);
 }
 
-double AvgPartVec(const VectorX& vec, float beg, float end)
-{
-	clamp(beg, 0.0f, 1.0f);
-	clamp(end, 0.0f, 1.0f);
-	int start = beg*vec.size(), stop = end*vec.size();
-	clamp(stop, 0, vec.size());
-
-	return AvgPartVecI(vec, start, stop);
-}
-
 void Solution::getAnodeInnerAndOuterCharges(double& inner, double& outer)
 {
+	const double dr = R3s/N_solid;
 	const double halfVolumeRadius = 0.79370052598; // 1 / (2^(1/3)) - radius to divide sphere volume to two equal halfs
+	const int halfVolumeIndex = halfVolumeRadius * N_solid;
 	inner = outer = 0;
 	for (unsigned int i = 0; i < cs3.size(); i++)
 	{
 		VectorX& vec = cs3[i];
-		inner += AvgPartVec(vec, 0, halfVolumeRadius);
-		outer += AvgPartVec(vec, halfVolumeRadius, 1);
+		for (int j = 0; j < halfVolumeIndex; j++)
+		{
+			double actR = j*dr;
+			double rDiff = pow(actR + dr, 3) - pow(actR, 3);
+			double volume2 = 4.0/3.0*M_PI*rDiff;
+			inner += vec[j]*volume2;
+		}
+
+		for (int j = halfVolumeIndex; j < vec.size(); j++)
+		{
+			double actR = j*dr;
+			double rDiff = pow(actR + dr, 3) - pow(actR, 3);
+			double volume2 = 4.0/3.0*M_PI*rDiff;
+			outer += vec[j]*volume2;
+		}
 	}
-	double halfVolume = 0.5 * (1.0 - eps3 - eps3f) * (xD - xC);
-	inner *=  halfVolume/cs3.size();
-	outer *=  halfVolume/cs3.size();
+
+	double sphereVolume = 4.0/3.0*M_PI*pow(R3s, 3);
+	double volume = (1.0 - eps3 - eps3f) * (xD - xC) / sphereVolume;
+	inner *=  volume/cs3.size();
+	outer *=  volume/cs3.size();
 }
 
 void Solution::saveScalars(const char* path, double t)
@@ -225,9 +232,9 @@ void Solution::saveScalars(const char* path, double t)
 	if (system(createCmd.c_str()) !=0) printf("Some error in 'mkdir' for '%s' encountered\n", dirPath.c_str());
 	int floorTime = (double) ((int) t);
 	double liIonsE = 0;
-	liIonsE += eps1*AvgPartVecI(ce, 0, iB) * (xB - xA);
-	liIonsE += AvgPartVecI(ce, iB, iC) * (xC - xB);
-	liIonsE += eps3*AvgPartVecI(ce, iC, ce.size()) * (xD - xC);
+	liIonsE += eps1*AvgPartVec(ce, 0, iB) * (xB - xA);
+	liIonsE += AvgPartVec(ce, iB, iC) * (xC - xB);
+	liIonsE += eps3*AvgPartVec(ce, iC, ce.size()) * (xD - xC);
 	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsS = liIons1 + liIons3, liIons = liIons1 + liIons3 + liIonsE;
 	double innerCharge, outerCharge;
 	getAnodeInnerAndOuterCharges(innerCharge, outerCharge);

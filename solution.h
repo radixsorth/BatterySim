@@ -219,21 +219,22 @@ struct Solution : DataVector
 
 	void saveScalars(const char* path, double t);
 
-	void init(double agingState)
+	void init(double SOH)
 	{
 		sIapp = 0;
 		_lin_R=0;
 		_lin_E=0;
 
 		te.fill(InitT); te_aux.fill(InitT); T = InitT;
+		double lithiumDecrease = (1 - SOH)*lithiumDecreaseCoef;
 		for (int i = 0; i < ce.N(); i++) ce[i] = c_init(i*L / (N - 1));
-		for (unsigned int i = 0; i < cs1.size(); i++) { cs1[i].fill(csurf1_factor*csmax1*agingState); }
-		for (unsigned int i = 0; i < cs3.size(); i++) { cs3[i].fill(csurf3_factor*csmax3*agingState); }
+		for (unsigned int i = 0; i < cs1.size(); i++) { cs1[i].fill(csurf1_factor*csmax1*(1-lithiumDecrease)); }
+		for (unsigned int i = 0; i < cs3.size(); i++) { cs3[i].fill(csurf3_factor*csmax3*(1-lithiumDecrease)); }
 		copyCStoCSR(); copyPhie(); copyJe();
 		Q1.zero();
 		Q3.zero();
 		simPotential(true,sIapp);
-		PFilm3.fill(initPFilm);
+		PFilm3.fill(initPFilm + (1 - SOH)*PFilMax);
 
 		void ClearFolder(const char* path);
 		ClearFolder(AuxDir);
@@ -463,6 +464,13 @@ public:
 	// val = external Iapp = sum of all Iapps from batteries
 	void setIapp(double val)
 	{
+		if (_batteries.size() == 1)
+		{
+			sIapp = val;
+			_batteries[0]->setIapp(val);
+			return;
+		}
+
 		bool estimateError=true;		// set to false to speed-up the computation
 		// WARNING: we assume identical effective area for each battery out of _batteries
 		sIapp = val;
@@ -494,14 +502,17 @@ public:
 				_batteries[i]->linV() = _batteries[i]->computeVoltage(_batteries[i]->sIapp);
 				Vavg += _batteries[i]->linV() / (double)_batteries.size();
 			}
-			double error=0;
-			printf("setIapp: ");
-			for (unsigned int i = 0; i < _batteries.size(); i++) 
+			if (verboseLevel > 2)
 			{
-				printf("[%d]: I=%1.2f V=%1.2f ", i, _batteries[i]->sIapp, _batteries[i]->linV());
-				error += (Vavg - _batteries[i]->linV())*(Vavg - _batteries[i]->linV());
+				double error=0;
+				printf("setIapp: ");
+				for (unsigned int i = 0; i < _batteries.size(); i++)
+				{
+					printf("[%d]: I=%1.2f V=%1.2f ", i, _batteries[i]->sIapp, _batteries[i]->linV());
+					error += (Vavg - _batteries[i]->linV())*(Vavg - _batteries[i]->linV());
+				}
+				printf("Global: I=%1.2f Vavg=%1.2f error=%e\n",val, Vavg, error);
 			}
-			printf("Global: I=%1.2f Vavg=%1.2f error=%e\n",val, Vavg, error);
 		}
 
 	

@@ -56,7 +56,7 @@ const double brugg2 = 1.5;      	       		// [1]        Brugg coefficient
 const double eps2 = 0.45; 	    			// [1]        separator porosity
 
 //temperature params
-const bool simulate_temperature = false; //Whether the temperature should be simulated
+const bool simulate_temperature = true; //Whether the temperature should be simulated
 const bool use_comsol_for_kappa_and_diff = false;
 const double InitT   = 298.15;              		// [K]        battery temperature
 const double h_temp = 1.0;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
@@ -80,9 +80,11 @@ const double alpha_c =0.5;
 //const double alpha_c =0.5;
 
 //Aging params
-const bool simulate_aging = false;
+const bool simulate_aging = true;
 const double fakeAgingMultiplier = 1;  // use this to make aging faster
 const double initPFilm = 1e-9; //[m] initial film size of the byproduct
+const double PFilMax = 17.2e-2; // [m] maximum initial film size for totally aged battery
+const double lithiumDecreaseCoef = 0.04; //Initial lithium = normalInitial * (1- (lithiumDecreaseSpeed * (1-SOH))
 const double rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
 const double Mp = 7.3e4;     //[mol/kg]
 const double ios = 1.5e-6/F;   //[A/m^2]	// RF modif:: bacha na to, Ramadass ma tok vcetne F!!!
@@ -148,6 +150,7 @@ const double Vlada_damping_default = 1e-2;			// iteration damping 1 ... full ite
 const double time_delta = 1e-3; //dt in simulation
 const int DiffStepsToPotential_default = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
 const int DiffStepsToUpdateIappSplitting_default = 1000;//(int)1e3; //How many diffusion steps should be done for one potential one
+const int verboseLevel = 0;
 
 
 //#define useOPENMP
@@ -174,12 +177,12 @@ inline SimParts SimPart(int i){
 #define DefaultCycleFile "cycle.txt"
 
 // ----------------------- parallel cells --------------------
-const int NumOfBatteries = 1; //Number of batteries to simulate
-const double BatteryInitialStates[] = {1};
+const int NumOfBatteries = 2; //Number of batteries to simulate
+const double BatteryInitialStates[] = {0.8, 1};
 
 // ----------------------- cycling methodology -----------------------
 
-const int CycleType = 1; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
+const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
 const float FileCycleCoef = -2 * NumOfBatteries;
 const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
 //double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
