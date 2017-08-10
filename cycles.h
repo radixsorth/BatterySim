@@ -236,31 +236,106 @@ public:
 	}
 };
 
-class FileCycler: public OnTimeEventHandler
+class SubCycle
+{
+public:
+	virtual double iapp(double t, double voltage){return 0;}
+	virtual bool finished(double t, double voltage) {return true;}
+};
+
+class FileCycler: public SubCycle, public OnTimeEventHandler
 {
 public:
 	VectorX _iappData;
+	double _startTime;
 
 	void init(const char* path)
 	{
 		_iappData.load(path);
+		_startTime = 0;
 	}
-
+	void restart(double startingTime)
+	{
+		_startTime = startingTime;
+	}
+	bool finished(double t, double voltage) {return (t - _startTime) >= _iappData.xEnd;}
 	bool initialized() const { return _iappData.size() > 0; }
-	virtual void onSecondChanged(double t)
+	virtual double iapp(double t, double voltage)
 	{
 		double cycleTime = _iappData.xEnd;
-		t = RemoveMult(t, cycleTime);
+		t = RemoveMult(t - _startTime, cycleTime);
+		return FileCycleCoef * _iappData.getFloorValueX(t);
+	}
+	virtual void onSecondChanged(double t)
+	{
+		bSystem.setIapp(iapp(t, bSystem.voltage()));
+	}
+};
 
-		double iapp = FileCycleCoef * _iappData.getFloorValueX(t);
-		bSystem.setIapp(iapp);
+class ConstantCurrentCharging: public SubCycle, public OnTimeEventHandler
+{
+public:
+	double _iapp, _maxVoltage;
+	ConstantCurrentCharging(double iapp, double maxVoltage): _iapp(iapp), _maxVoltage(maxVoltage){}
+	virtual double iapp(double t, double voltage){return _iapp;}
+	virtual bool finished(double t, double voltage) {return voltage >= _maxVoltage;}
+	virtual void onSecondChanged(double t)
+	{
+		bSystem.setIapp(iapp(t, bSystem.voltage()));
+	}
+};
+
+class ConstantVoltageCharging: public SubCycle, public OnTimeEventHandler
+{
+public:
+	double _iapp, _desiredVoltage;
+	ConstantVoltageCharging():_iapp(0),_desiredVoltage(0){}
+	ConstantVoltageCharging(double iapp, double desiredVoltage): _iapp(iapp), _desiredVoltage(desiredVoltage){}
+	void set(double iapp, double desiredVoltage){ _iapp = iapp; desiredVoltage = desiredVoltage; }
+	virtual double iapp(double t, double voltage)
+	{
+		double diff = fmax(0.05, fabs(0.02 * _iapp));
+		_iapp += (voltage < _desiredVoltage)? diff : -diff;
+		return _iapp;
+	}
+	virtual bool finished(double t, double voltage)
+	{
+		const double limit = 0.1*NumOfBatteries*C/current_collector_area;
+		return fabs(_iapp) < limit;
+	}
+	virtual void onSecondChanged(double t)
+	{
+		bSystem.setIapp(iapp(t, bSystem.voltage()));
+	}
+};
+
+class FileCyclerWithCharging: public OnTimeEventHandler
+{
+	FileCycler _fc;
+	ConstantCurrentCharging _cc;
+	ConstantVoltageCharging _cv;
+	SubCycle* _act;
+public:
+	FileCyclerWithCharging(double chargingCurrent, double chargingVoltage):_cc(chargingCurrent, chargingVoltage){_act = &_cc;}
+	void init(const char* path){_fc.init(path);}
+	bool initialized() const { return _fc.initialized(); }
+	virtual void onSecondChanged(double t)
+	{
+		double voltage = bSystem.voltage();
+		if (_act->finished(t, voltage))
+		{
+			if (_act == &_fc) _act = &_cc;
+			else if (_act == &_cc) {_act = &_cv; _cv.set(bSystem.sIapp, _cc._maxVoltage);}
+			else {_act = &_fc; _fc.restart(t);}
+		}
+		bSystem.setIapp(_act->iapp(t, voltage));
 	}
 };
 
 inline void SetCyclerActivity(int cycleType = CycleType)
 {
 	static SimpleCycler sCyc;
-	static FileCycler fCyc;
+	static FileCyclerWithCharging fCyc(ChargingCurrent, ChargingVoltage);
 	static PavelsCycler pCyc;
 
 	static OnTimeEventHandler* mainCycler = 0;

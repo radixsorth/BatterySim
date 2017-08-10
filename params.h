@@ -182,13 +182,17 @@ const double BatteryInitialStates[] = {0.8, 1};
 
 // ----------------------- cycling methodology -----------------------
 
-const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
-const float FileCycleCoef = -2 * NumOfBatteries;
-const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
-//double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
-
 // 1C current
 const double C = 2.5;
 const double current_collector_area = 0.18;
+
+const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
+const float FileCycleCoef = -3*NumOfBatteries;
+const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
+const double ChargingVoltage = 3.8; // [V] limit voltage to end CC charging, or at which do CV charging
+const double ChargingCurrent = 2*C/current_collector_area * NumOfBatteries; // [A/m^2] Charging current during CC charging
+//double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
+
+
 
 #endif //__PARAMS_H__
