@@ -291,7 +291,7 @@ public:
 	double _iapp, _desiredVoltage;
 	ConstantVoltageCharging():_iapp(0),_desiredVoltage(0){}
 	ConstantVoltageCharging(double iapp, double desiredVoltage): _iapp(iapp), _desiredVoltage(desiredVoltage){}
-	void set(double iapp, double desiredVoltage){ _iapp = iapp; desiredVoltage = desiredVoltage; }
+	void set(double iapp, double desiredVoltage){ _iapp = iapp; _desiredVoltage = desiredVoltage; }
 	virtual double iapp(double t, double voltage)
 	{
 		double diff = fmax(0.05, fabs(0.02 * _iapp));
