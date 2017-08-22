@@ -210,7 +210,7 @@ void Solution::getAnodeInnerAndOuterCharges(double& inner, double& outer)
 			inner += vec[j]*volume2;
 		}
 
-		for (int j = halfVolumeIndex; j < vec.size(); j++)
+		for (int j = halfVolumeIndex; j < vec.size() - 1; j++)
 		{
 			double actR = j*dr;
 			double rDiff = pow(actR + dr, 3) - pow(actR, 3);
@@ -220,9 +220,9 @@ void Solution::getAnodeInnerAndOuterCharges(double& inner, double& outer)
 	}
 
 	double sphereVolume = 4.0/3.0*M_PI*pow(R3s, 3);
-	double volume = (1.0 - eps3 - eps3f) * (xD - xC) / sphereVolume;
-	inner *=  volume/cs3.size();
-	outer *=  volume/cs3.size();
+	double volume = (1.0 - eps3 - eps3f) * (xD - xC) * current_collector_area / sphereVolume;
+	inner *=  AhPerMol*volume/cs3.size();
+	outer *=  AhPerMol*volume/cs3.size();
 }
 
 void Solution::saveScalars(const char* path, double t)
@@ -235,12 +235,14 @@ void Solution::saveScalars(const char* path, double t)
 	liIonsE += eps1*AvgPartVec(ce, 0, iB) * (xB - xA);
 	liIonsE += AvgPartVec(ce, iB, iC) * (xC - xB);
 	liIonsE += eps3*AvgPartVec(ce, iC, ce.size()) * (xD - xC);
+	liIonsE *= current_collector_area;
 	double liIons1 = numLiIons1(), liIons3 = numLiIons3(), liIonsS = liIons1 + liIons3, liIons = liIons1 + liIons3 + liIonsE;
 	double innerCharge, outerCharge;
 	getAnodeInnerAndOuterCharges(innerCharge, outerCharge);
 
 	AddLine(dirPath + "/U.txt", floorTime, voltage());
-	AddLine(dirPath + "/I.txt", floorTime, sIapp);
+	AddLine(dirPath + "/I.txt", floorTime, sIapp*current_collector_area);
+	AddLine(dirPath + "/iapp.txt", floorTime, sIapp);
 	AddLine(dirPath + "/SOC.txt", floorTime, SOC());
 	AddLine(dirPath + "/liIons1.txt", floorTime, liIons1);
 	AddLine(dirPath + "/liIons3.txt", floorTime, liIons3);
@@ -299,7 +301,7 @@ std::string BatterySystem::dataPath(int batteryIndex) const
 void BatterySystem::onSecondChanged()
 {
 	AddLine(AuxDir "/U_hist.txt", (int) _t, voltage());
-	AddLine(AuxDir "/I_hist.txt", (int) _t, sIapp);
+	AddLine(AuxDir "/I_hist.txt", (int) _t, sIapp*current_collector_area);
 
 	for (unsigned int i = 0; i < _batteries.size(); i++)
 		_batteries[i]->saveScalars(dataPath(i).c_str(), _t);

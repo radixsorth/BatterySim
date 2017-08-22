@@ -185,6 +185,7 @@ const double BatteryInitialStates[] = {0.8, 1};
 // 1C current
 const double C = 2.5;
 const double current_collector_area = 0.18;
+const double AhPerMol = 26.8; //[Ah/mol]
 
 const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
 const float FileCycleCoef = -3*NumOfBatteries;

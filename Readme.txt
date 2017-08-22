@@ -26,20 +26,21 @@ Se provadi pomoci nasledujicich hodnot v params.h
 
 ==Vysledky==
 Vysledky jsou umisteny v podadresari "res", tento adresar se pri novem spusteni vzdy vymaze. Je zde predevsim
-	res/U_hist.txt - Prubeh napeti na baterii v case
-	res/I_hist.txt - Prubeh proudu skrz celou baterii v case
+	res/U_hist.txt - [V] Prubeh napeti na baterii v case
+	res/I_hist.txt - [A] Prubeh proudu skrz celou baterii v case
 Dale pak veliciny pro jednotlive clanky ty jsou v podadresarich "b<CisloClanku>", napriklad "b0", jde o:
-	res/b0/U.txt - Prubeh napeti (mel by byt pro vsechny clanky stejny)
-	res/b0/I.txt - Prubeh proudu
-	res/b0/Temp.txt - Prubeh teploty (jde o prumernou teplotu daneho clanku)
-	res/b0/outerCharge - Prubeh povrchoveho naboje na anode (jde o prumer hodnot koncentrace lithia z vrchni poloviny naseho modelu Li kulicky) 
-	res/b0/innerCharge - Prubeh vnitrniho naboje na anode (jde o prumer hodnot koncentrace lithia ze spodni poloviny naseho modelu Li kulicky) 
-	res/b0/PFilmAvg - Prubeh tlousky parazitickeho filmu (SEI vrstvy) na anode
-	res/b0/liIons1 - Prubeh mnozstvi Li iontu na katode [mol]
-	res/b0/liIons3 - Prubeh mnozstvi Li iontu na anode [mol]
-	res/b0/liIonsE - Prubeh mnozstvi Li iontu v elektrolytu [mol]
-	res/b0/liIonsS - Prubeh mnozstvi Li v katode a anode dohromady [mol]
-	res/b0/liIons - Prubeh celkoveho mnozstvi Li iontu [mol]
+	res/b0/U.txt - [V] Prubeh napeti (mel by byt pro vsechny clanky stejny)
+	res/b0/I.txt - [A] Prubeh proudu
+	res/b0/iapp.txt - [A/m^2] Prubeh iapp (proud na plochu)
+	res/b0/Temp.txt - [K] Prubeh teploty (jde o prumernou teplotu daneho clanku)
+	res/b0/outerCharge - [Ah] Prubeh povrchoveho naboje na anode (jde o prumer hodnot koncentrace lithia z vrchni poloviny naseho modelu Li kulicky prevedenou na Ah) 
+	res/b0/innerCharge - [Ah] Prubeh vnitrniho naboje na anode (jde o prumer hodnot koncentrace lithia ze spodni poloviny naseho modelu Li kulicky prevedenou na Ah) 
+	res/b0/PFilmAvg - [mol] Prubeh tlousky parazitickeho filmu (SEI vrstvy) na anode
+	res/b0/liIons1 - [mol] Prubeh mnozstvi Li iontu na katode
+	res/b0/liIons3 - [mol] Prubeh mnozstvi Li iontu na anode
+	res/b0/liIonsE - [mol] Prubeh mnozstvi Li iontu v elektrolytu
+	res/b0/liIonsS - [mol] Prubeh mnozstvi Li v katode a anode dohromady
+	res/b0/liIons - [mol] Prubeh celkoveho mnozstvi Li iontu
 	
 ==OCV Krivka==
 Je dana funkci Solution::U (paramFunctions.h) pocita se na zaklade hodnoty theta = AktualniMnozstviLiNaPovrchu/MaximalniMnozstvniLiNaPovrchu.

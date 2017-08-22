@@ -181,7 +181,7 @@ struct Solution : DataVector
 		for (unsigned int i = 0; i < cs1.size(); i++)
 		{
 			VectorX& vec = cs1[i];
-			for (int j = 0; j < vec.size(); j++)
+			for (int j = 0; j < vec.size() - 1; j++) // -1 because last element is fake, used for boundary conditions
 			{
 				double val = vec[j];
 				double actR = j*dr;
@@ -190,7 +190,7 @@ struct Solution : DataVector
 				sum += val*volume2;
 			}
 		}
-		double volume = (1.0 - eps1 - eps1f) * (xB - xA) / sphereVolume;
+		double volume = (1.0 - eps1 - eps1f) * (xB - xA) * current_collector_area/ sphereVolume;
 		return sum/cs1.size() * volume;
 	}
 
@@ -202,7 +202,7 @@ struct Solution : DataVector
 		for (unsigned int i = 0; i < cs3.size(); i++)
 		{
 			VectorX& vec = cs3[i];
-			for (int j = 0; j < vec.size(); j++)
+			for (int j = 0; j < vec.size() - 1; j++)
 			{
 				double val = vec[j];
 				double actR = j*dr;
@@ -211,7 +211,7 @@ struct Solution : DataVector
 				sum += val*volume2;
 			}
 		}
-		double volume = (1.0 - eps3 - eps3f) * (xD - xC) / sphereVolume;
+		double volume = (1.0 - eps3 - eps3f) * (xD - xC) * current_collector_area/ sphereVolume;
 		return sum/cs3.size() * volume;
 	}
 
