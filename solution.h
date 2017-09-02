@@ -60,6 +60,13 @@ struct DataVector
 		return c/csmax3;
 	}
 
+	double FullSOC()
+	{
+		double c = 0;
+		for (unsigned int i = 0; i < cs3.size(); i++) c += cs3[i].vec_avg();
+		return c/cs3.size()/csmax3;
+	}
+
 	void copyPhie()
 	{
 		for (int i = 0; i < phie1.N(); i++) phie[i] = phie1[i];

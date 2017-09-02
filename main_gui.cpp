@@ -410,11 +410,16 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 	{
 		return bSystem.dataPath(currBattery) + "/U.txt";
 	}
+	std::string getIFilepath()
+	{
+		return bSystem.dataPath(currBattery) + "/I.txt";
+	}
 
-	VectorX histU;
+	VectorX histU, histI;
 	virtual void onSecondChanged(double time)
 	{
 		histU.load(getUFilepath().c_str());
+		histI.load(getIFilepath().c_str());
 	}
 
 	void switchToVoltage()
@@ -424,13 +429,12 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 
 		bSystem.addOnTimeEH(this);
 
-		double rangeU = 6;
 		histU.load(getUFilepath().c_str());
-		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(histU, rangeU, "U history"));
+		addElem((new UI::MousePlot(0.1f, y_upper, 0.8f, h_upper))->set(histU, 2, 4, "U history"));
+		addElem((new UI::MousePlot(0.1f, y_lower, 0.8f, h_upper))->set(histI, -20, 20, "I history"));
 
-
-		addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(ActSol().eta1, "Eta1"));
-		addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(ActSol().eta3, "Eta3"));
+		//addElem((new UI::MousePlot(0.1f, y_lower, 0.35f, h_lower))->set(ActSol().eta1, "Eta1"));
+		//addElem((new UI::MousePlot(0.55f, y_lower, 0.35f, h_lower))->set(ActSol().eta3, "Eta3"));
 	}
 
 	void switchToAging()
@@ -517,10 +521,10 @@ struct SolutionWindow: UI::Window, OnSaveEventHandler, OnTimeEventHandler, UI::I
 		UI::Label(0.01f, 0.97f, currViewName).draw();
 		UI::Label(0.01f, 0.95f, to_str("Battery: ") + to_str(currBattery)).draw();
 		UI::Label(0.25f, 0.97f, to_str("Time: ") + to_str(bSystem._t)).draw();
-		UI::Label(0.43f, 0.97f, to_str("SOC: ") + to_str(sol.SOC())).draw();
-		UI::Label(0.65f, 0.97f, to_str("Next save: ") + to_str(bSystem.nextSave()) ).draw();
+		UI::Label(0.45f, 0.97f, to_str("SOC: ") + to_str(sol.SOC()) + "(" + to_str(sol.FullSOC()) + ")").draw();
+		//UI::Label(0.65f, 0.97f, to_str("Next save: ") + to_str(bSystem.nextSave()) ).draw();
 		UI::Label(0.25f, 0.95f, to_str("IApp: ") + to_str(bSystem.sIapp) + to_str(guiCycleInUse? " cycle" : "") ).draw();
-		UI::Label(0.43f, 0.95f, to_str("U: ") + to_str(sol.voltage())).draw();
+		UI::Label(0.45f, 0.95f, to_str("U: ") + to_str(sol.voltage())).draw();
 		UI::Line(0, y_menu, 1.0f, 0.0f).draw();
 		UI::Window::draw();
 	}

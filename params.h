@@ -148,7 +148,7 @@ const double Vlada_damping_default = 1e-2;			// iteration damping 1 ... full ite
 #endif
 
 const double time_delta = 1e-3; //dt in simulation
-const int DiffStepsToPotential_default = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
+const int DiffStepsToPotential_default = 10;//(int)1e3; //How many diffusion steps should be done for one potential one
 const int DiffStepsToUpdateIappSplitting_default = 1000;//(int)1e3; //How many diffusion steps should be done for one potential one
 const int verboseLevel = 0;
 
@@ -188,7 +188,8 @@ const double current_collector_area = 0.18;
 const double AhPerMol = 26.8; //[Ah/mol]
 
 const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
-const float FileCycleCoef = -3*NumOfBatteries;
+const double FileCycleCurrentMultiplier = -1.0/current_collector_area;
+const double FileCycleLengthMultiplier = 1.75;
 const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
 const double ChargingVoltage = 3.8; // [V] limit voltage to end CC charging, or at which do CV charging
 const double ChargingCurrent = 2*C/current_collector_area * NumOfBatteries; // [A/m^2] Charging current during CC charging

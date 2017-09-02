@@ -209,17 +209,15 @@ public:
 
 	virtual void onPotentialRecalc(double t)
 	{
-		double dt = time_delta;
+		AgingExperiment(t);
+		bSystem.setIapp(_Iapp);
+
+		/*double dt = time_delta;
 		double Vlada_damping = Vlada_damping_default;
 		int DiffStepsToPotential = DiffStepsToPotential_default;
-
-		AgingExperiment(t);
-
 		if(_Iapp<0. && Voltage()<3.3) dt = 1e-4;
 		if(fabs(_Iapp)>100.0) { dt = 1e-4; DiffStepsToPotential = 10; }
-
-		bSystem.setSolverParams(dt, Vlada_damping, DiffStepsToPotential);
-		bSystem.setIapp(_Iapp);
+		bSystem.setSolverParams(dt, Vlada_damping, DiffStepsToPotential);*/
 	}
 };
 
@@ -258,13 +256,14 @@ public:
 	{
 		_startTime = startingTime;
 	}
-	bool finished(double t, double voltage) {return (t - _startTime) >= _iappData.xEnd;}
+	bool finished(double t, double voltage) {return (t - _startTime) >= _iappData.xEnd * FileCycleLengthMultiplier;}
 	bool initialized() const { return _iappData.size() > 0; }
 	virtual double iapp(double t, double voltage)
 	{
-		double cycleTime = _iappData.xEnd;
+		double cycleTime = _iappData.xEnd*FileCycleLengthMultiplier;
 		t = RemoveMult(t - _startTime, cycleTime);
-		return FileCycleCoef * _iappData.getFloorValueX(t);
+		t /= FileCycleLengthMultiplier;
+		return FileCycleCurrentMultiplier * _iappData.getFloorValueX(t);
 	}
 	virtual void onSecondChanged(double t)
 	{
