@@ -367,10 +367,11 @@ public:
 		double dx = 1.0/(size() - 1);
 		int pos = (int)(x/dx);
 		if (pos == size()-1) return (*this)[pos];
-		x -= pos*dx; //x is now from found index
-		x /= dx; //x is now normalize to dx
-		return x*(*this)[pos] + (1-x)*(*this)[pos+1]; //Return linear combination of the two nearest
+		x -= pos*dx; //x is now only rest after found index
+		x /= dx; //x is now normalized to <0,1> of dx
+		return (1-x)*(*this)[pos] + x*(*this)[pos+1]; //Return linear combination of the two nearest
 	}
+
 	double getFloorValue(double x) //x should be normalized to <0 to 1>
 	{
 		if (x < 0.0 || x > 1.0) return 0;

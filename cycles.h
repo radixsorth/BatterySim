@@ -263,7 +263,7 @@ public:
 		double cycleTime = _iappData.xEnd*FileCycleLengthMultiplier;
 		t = RemoveMult(t - _startTime, cycleTime);
 		t /= FileCycleLengthMultiplier;
-		return FileCycleCurrentMultiplier * _iappData.getFloorValueX(t);
+		return FileCycleCurrentMultiplier * _iappData.getLinearValueX(t);
 	}
 	virtual void onSecondChanged(double t)
 	{
@@ -314,18 +314,25 @@ class FileCyclerWithCharging: public OnTimeEventHandler
 	ConstantCurrentCharging _cc;
 	ConstantVoltageCharging _cv;
 	SubCycle* _act;
+	int _cycNum;
 public:
-	FileCyclerWithCharging(double chargingCurrent, double chargingVoltage):_cc(chargingCurrent, chargingVoltage){_act = &_cc;}
+	FileCyclerWithCharging(double chargingCurrent, double chargingVoltage):_cc(chargingCurrent, chargingVoltage),_cycNum(0){_act = &_cc;}
 	void init(const char* path){_fc.init(path);}
 	bool initialized() const { return _fc.initialized(); }
-	virtual void onSecondChanged(double t)
+	virtual void onPotentialRecalc(double t)
 	{
 		double voltage = bSystem.voltage();
 		if (_act->finished(t, voltage))
 		{
 			if (_act == &_fc) _act = &_cc;
 			else if (_act == &_cc) {_act = &_cv; _cv.set(bSystem.sIapp, _cc._maxVoltage);}
-			else {_act = &_fc; _fc.restart(t);}
+			else
+			{
+				AddLine(AuxDir "/cycles.txt", (int) t, _cycNum);
+				_cycNum++;
+				_act = &_fc;
+				_fc.restart(t);
+			}
 		}
 		bSystem.setIapp(_act->iapp(t, voltage));
 	}

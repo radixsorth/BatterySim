@@ -68,9 +68,14 @@ double Solution::U(int i, bool debug) const
 	{
 		int ii = i; //Local S1 index is same as the global one
 		double theta = csR1[ii]/csmax1;
-		if (!usePiecewiseLinearU1)
+		if (U1FormulaType == 0)
 		{
 			double res = (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005);  	// Dao
+			return res;
+		}
+		else if (U1FormulaType == 1)
+		{
+			double res = (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005) - 0.7;  	// Dao
 			return res;
 		}
 		else

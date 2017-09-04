@@ -298,13 +298,11 @@ std::string BatterySystem::dataPath(int batteryIndex) const
 	return to_str(AuxDir) + "/b" + to_str(batteryIndex);
 }
 
-void BatterySystem::onSecondChanged()
+void BatterySystem::saveScalars()
 {
 	AddLine(AuxDir "/U_hist.txt", (int) _t, voltage());
 	AddLine(AuxDir "/I_hist.txt", (int) _t, sIapp*current_collector_area);
 
 	for (unsigned int i = 0; i < _batteries.size(); i++)
 		_batteries[i]->saveScalars(dataPath(i).c_str(), _t);
-	for (unsigned int i = 0; i < _onTimeEH.size(); i++)
-		_onTimeEH[i]->onSecondChanged(_t);
 }

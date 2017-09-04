@@ -429,7 +429,12 @@ public:
 			_onTimeEH[i]->onStep(_t);
 
 		if (timeBef != (int)_t)
-			onSecondChanged();
+		{
+			saveScalars();
+
+			for (unsigned int i = 0; i < _onTimeEH.size(); i++)
+				_onTimeEH[i]->onSecondChanged(_t);
+		}
 
 		if (saveAfter > 0 && nextSave() <= (int)_t)
 			save();
@@ -437,7 +442,7 @@ public:
 		return true;
 	}
 
-	void onSecondChanged();
+	void saveScalars();
 
 	void onDischargingStart()
 	{

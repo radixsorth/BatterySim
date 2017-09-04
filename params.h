@@ -48,7 +48,7 @@ const double sigma3_eff = sigma3*(1.0-eps3-eps3f);	// effective conductivity
 const double delta3 = 7.5 / F;
 const double csmax3=30555.0;
 const double K3 = delta3 / (csmax3 * 15.8 );
-const double csurf3_factor=0.8551;
+const double csurf3_factor= 0.8551;
 const double diff_solid3 = 3e-15;  //[m^2/s]	Diffusivity in solid
 
 // Separator (2)
@@ -102,7 +102,7 @@ inline double c_init(double x){
 // open-circuit pontential
 // i.... global cell index
 double U(int i, bool debug=false);
-const bool usePiecewiseLinearU1 = true; //Whether the U1 should be calculate by piecewise linear approx (tru), or by Dao's formula (false)
+const int U1FormulaType = 1; // 0- Dao, 1-modified Dao, 2- partially linear
 
 // tortuosity factor (eps ^ brugg)
 // ei .... domain index
@@ -191,7 +191,7 @@ const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.
 const double FileCycleCurrentMultiplier = -1.0/current_collector_area;
 const double FileCycleLengthMultiplier = 1.75;
 const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
-const double ChargingVoltage = 3.8; // [V] limit voltage to end CC charging, or at which do CV charging
+const double ChargingVoltage = 3.6; // [V] limit voltage to end CC charging, or at which do CV charging
 const double ChargingCurrent = 2*C/current_collector_area * NumOfBatteries; // [A/m^2] Charging current during CC charging
 //double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
