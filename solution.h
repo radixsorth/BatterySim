@@ -67,6 +67,12 @@ struct DataVector
 		return c/cs3.size()/csmax3;
 	}
 
+	double CathodeSOC()
+	{
+		double c = csR1.vec_sum()/csR1.size();
+		return c/csmax1;
+	}
+
 	void copyPhie()
 	{
 		for (int i = 0; i < phie1.N(); i++) phie[i] = phie1[i];

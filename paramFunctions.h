@@ -75,13 +75,16 @@ double Solution::U(int i, bool debug) const
 		}
 		else if (U1FormulaType == 1)
 		{
-			double res = (-4.875 + 5.839*theta - 1.507*theta*theta*theta + 0.531 * theta*theta*theta*theta*theta)/(theta - 1.005) - 0.7;  	// Dao
-			return res;
+			double xs[] = {0.0, 0.05, 0.25, 0.3, 0.6, 0.9, 1};
+			double ys[] = {4.0, 3.45, 3.44, 3.4, 3.4, 3.3, 2.4};
+
+			int n = sizeof(xs)/sizeof(double);
+			return partLinearFunc(xs, ys, n, theta);
 		}
 		else
 		{
-			double xs[] = {0.0, 0.05, 0.25, 0.3, 0.6, 0.9, 1};
-			double ys[] = {4.0, 3.45, 3.44, 3.4, 3.4, 3.3, 2.4};
+			double xs[] = {0.0, 0.48, 0.49, 0.50, 0.68, 0.70, 0.80, 0.95, 1.0};
+			double ys[] = {4.0, 3.60, 3.50, 3.45, 3.43, 3.40, 3.40, 3.35, 3.35};
 
 			int n = sizeof(xs)/sizeof(double);
 			return partLinearFunc(xs, ys, n, theta);

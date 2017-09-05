@@ -315,12 +315,17 @@ class FileCyclerWithCharging: public OnTimeEventHandler
 	ConstantVoltageCharging _cv;
 	SubCycle* _act;
 	int _cycNum;
+	double _lastTime;
 public:
-	FileCyclerWithCharging(double chargingCurrent, double chargingVoltage):_cc(chargingCurrent, chargingVoltage),_cycNum(0){_act = &_cc;}
+	FileCyclerWithCharging(double chargingCurrent, double chargingVoltage):_cc(chargingCurrent, chargingVoltage),_cycNum(0),_lastTime(-1.0){_act = &_cc;}
 	void init(const char* path){_fc.init(path);}
 	bool initialized() const { return _fc.initialized(); }
-	virtual void onPotentialRecalc(double t)
+	virtual void onStep(double t)
 	{
+		if (fabs(t - _lastTime) < 0.2) // It is costly to set new Iapp don't call it too often
+			return;
+
+		_lastTime = t;
 		double voltage = bSystem.voltage();
 		if (_act->finished(t, voltage))
 		{
