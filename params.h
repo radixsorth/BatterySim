@@ -34,7 +34,7 @@ const double delta1 = 5.0e-2 / F;
 //const double K1=2.344e-11;
 const double csmax1=22806.0;
 const double K1 = delta1 / (csmax1 * 15.8 );		// 15.8 ~ sqrt(1000)/2 and 1000 is the approx. value of c_el
-const double csurf1_factor = 0.4955;
+const double csurf1_factor = 0.1; //0.4955;
 const double diff_solid1 = 5.9e-18;  //[m^2/s]	Diffusivity in solid
 
 // Nagative electrode (3)
@@ -48,7 +48,7 @@ const double sigma3_eff = sigma3*(1.0-eps3-eps3f);	// effective conductivity
 const double delta3 = 7.5 / F;
 const double csmax3=30555.0;
 const double K3 = delta3 / (csmax3 * 15.8 );
-const double csurf3_factor= 0.8551;
+const double csurf3_factor= 0.95; //0.8551;
 const double diff_solid3 = 3e-15;  //[m^2/s]	Diffusivity in solid
 
 // Separator (2)
@@ -189,7 +189,7 @@ const double AhPerMol = 26.8; //[Ah/mol]
 
 const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
 const double FileCycleCurrentMultiplier = -0.5*NumOfBatteries/current_collector_area; // The cycle was measured for 2 cells -> multiplier is 0.5*NumOfBatteries (=1 for 2 cells)
-const double FileCycleLengthMultiplier = 1.0; //1.75;
+const double FileCycleLengthMultiplier = 1.25; //1.75;
 const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
 const double ChargingVoltage = 3.6; // [V] limit voltage to end CC charging, or at which do CV charging
 const double ChargingCurrent = 2*C/current_collector_area * NumOfBatteries; // [A/m^2] Charging current during CC charging
