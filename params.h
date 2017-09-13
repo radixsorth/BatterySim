@@ -56,7 +56,7 @@ const double brugg2 = 1.5;      	       		// [1]        Brugg coefficient
 const double eps2 = 0.45; 	    			// [1]        separator porosity
 
 //temperature params
-const bool simulate_temperature = true; //Whether the temperature should be simulated
+const bool simulate_temperature = false;	 //Whether the temperature should be simulated
 const bool use_comsol_for_kappa_and_diff = false;
 const double InitT   = 298.15;              		// [K]        battery temperature
 const double h_temp = 1.0;				// [W m^-2 K^-1]	effective heat transfer coefficient 1, 10, 19
