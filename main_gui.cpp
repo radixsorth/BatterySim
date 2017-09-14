@@ -571,7 +571,8 @@ int main(int argc, char **argv)
 	//feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT & ~FE_INVALID);
 	bSystem.parseParams(argc, argv);
 	std::vector<double> bStates(BatteryInitialStates, BatteryInitialStates + sizeof(BatteryInitialStates) / sizeof(double) );
-	bSystem.init(NumOfBatteries, bStates, N, DefaultIapp);
+	std::vector<double> bAgingMults(BatteryAgingMultipliers, BatteryAgingMultipliers + sizeof(BatteryAgingMultipliers) / sizeof(double) );
+	bSystem.init(NumOfBatteries, bStates, bAgingMults, N, DefaultIapp);
 	SetCyclerActivity();
 
 	glutInit(&argc, argv);	//Inicializuje glut

@@ -119,7 +119,7 @@ struct Solution : DataVector
 	VectorX te_aux, ce_aux, cs_aux;
 	double dx;
 	int N;
-	
+
 	double _lin_R, _lin_E; // characteristic linear approximation of the voltage dependency on Iapp: Voltage = _lin_R * Iapp + _lin_E
 	double _lin_V; // auxiliary voltage for error estimation
 	void setLinearVoltageModel(double iR, double iE) { _lin_R=iR; _lin_E=iE; }
@@ -127,9 +127,10 @@ struct Solution : DataVector
 	double &linE() { return _lin_E; }
 	double &linV() { return _lin_V; }
 
-    double leftTemp, rightTemp;
+    	double leftTemp, rightTemp;
 
 	double _vlada_damping;
+	double AgingMultiplier;
 
 	bool simDiffusion_DnMatrix_allocated;
         TriMatrix MsD1; // simDiffusion DnMatrix
@@ -144,7 +145,7 @@ struct Solution : DataVector
 	DataVector backUp[3];
 	int actBackUP;
 
-	Solution(int numElems, double initialState)
+	Solution(int numElems, double initialState, double agingMult)
 	{
 		_vlada_damping = Vlada_damping_default;
 		actBackUP = 0;
@@ -153,6 +154,8 @@ struct Solution : DataVector
 		diffusion_DnMatrix_allocated = false;
 
 		N = numElems;
+		AgingMultiplier = agingMult;
+
 		dx = L / (numElems - 1.0); //domain step
 		int Np = iB, Ns = iC - iB, Nn = N - iC;
 
@@ -387,13 +390,14 @@ public:
 	void clearOldData(int numOfBatteries);
 	std::string dataPath(int batteryIndex) const;
 
-	void init(unsigned int numOfBatteries, std::vector<double> states, int nPerBattery, double startIapp)
+	void init(unsigned int numOfBatteries, std::vector<double> states, std::vector<double> aging_mults, int nPerBattery, double startIapp)
 	{
 		clearOldData(numOfBatteries);
 		for (unsigned int i = 0; i < numOfBatteries; i++)
 		{
 			double state = states[i < states.size() ? i : states.size() - 1];
-			Solution* battery = new Solution(nPerBattery, state);
+			double aging_mult = aging_mults[i < aging_mults.size() ? i : aging_mults.size() - 1];
+			Solution* battery = new Solution(nPerBattery, state, aging_mult);
 			_batteries.push_back(battery);
 		}
 		setIapp(startIapp);
@@ -515,7 +519,7 @@ public:
 		if (estimateError)
 		{
 			double Vavg=0;
-			for (unsigned int i = 0; i < _batteries.size(); i++) 
+			for (unsigned int i = 0; i < _batteries.size(); i++)
 			{
 				_batteries[i]->linV() = _batteries[i]->computeVoltage(_batteries[i]->sIapp);
 				Vavg += _batteries[i]->linV() / (double)_batteries.size();
@@ -533,7 +537,7 @@ public:
 			}
 		}
 
-	
+
 		checkCharging();
 	}
 

@@ -81,7 +81,6 @@ const double alpha_c =0.5;
 
 //Aging params
 const bool simulate_aging = true;
-const double fakeAgingMultiplier = 1;  // use this to make aging faster
 const double initPFilm = 1e-9; //[m] initial film size of the byproduct
 const double PFilMax = 17.2e-2; // [m] maximum initial film size for totally aged battery
 const double lithiumDecreaseCoef = 0.04; //Initial lithium = normalInitial * (1- (lithiumDecreaseSpeed * (1-SOH))
@@ -178,7 +177,8 @@ inline SimParts SimPart(int i){
 
 // ----------------------- parallel cells --------------------
 const int NumOfBatteries = 2; //Number of batteries to simulate
-const double BatteryInitialStates[] = {0.8, 1};
+const double BatteryInitialStates[] = {0.8, 1.0};
+const double BatteryAgingMultipliers[] = {1.0, 1.0};
 
 // ----------------------- cycling methodology -----------------------
 
@@ -189,7 +189,7 @@ const double AhPerMol = 26.8; //[Ah/mol]
 
 const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
 const double FileCycleCurrentMultiplier = -0.5*NumOfBatteries/current_collector_area; // The cycle was measured for 2 cells -> multiplier is 0.5*NumOfBatteries (=1 for 2 cells)
-const double FileCycleLengthMultiplier = 1.25; //1.75;
+const double FileCycleLengthMultiplier = 1.0; //1.75;
 const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
 const double ChargingVoltage = 3.6; // [V] limit voltage to end CC charging, or at which do CV charging
 const double ChargingCurrent = 2*C/current_collector_area * NumOfBatteries; // [A/m^2] Charging current during CC charging

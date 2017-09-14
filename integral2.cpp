@@ -179,7 +179,7 @@ again:
 			expz_c = exp( -alpha_c*gamma()*expzarg );
 			if (V>=20) if (ei==E3) printf("expzarg(%d)=%e parts: %e %e %e : %e %e : j %e\n",ii,expzarg, inner_int[ii], cache_int[ii], - (j[ii]*F*RFilm3(ii) - j[0]*F*RFilm3(0)), -j[ii]*F*RFilm3(ii), j[0]*F*RFilm3(0), j[ii]);
 			arg1[ii]=delta(ei,ii)*expz_a;
-			arg2[ii]=(delta(ei,ii) + ((ei==E3 && simulate_aging && iIapp>0) ? fakeAgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
+			arg2[ii]=(delta(ei,ii) + ((ei==E3 && simulate_aging && iIapp>0) ? AgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
 		}
 		if (V>=20) j.print("j");
 		if (V>=20) arg1.print("arg1: delta*expz_a");

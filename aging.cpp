@@ -28,9 +28,9 @@ void Solution::calcJs3()
 			etaS3ii = etaS3(ii);
 		double expo = exp(coeff*fabs(etaS3ii));
 		double res = -ios*sgn(Iapp)*expo;
-*/		
+*/
 		double res = -ios*exp(-alpha_c * F / (R*T) * etaS3(ii));
-		js3[ii] = fakeAgingMultiplier*res;
+		js3[ii] = AgingMultiplier*res;
 	}
 	else js3.fill(0);
 }

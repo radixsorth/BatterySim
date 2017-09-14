@@ -11,15 +11,16 @@ struct ConsoleOnSaveEventHandler: OnSaveEventHandler
 int main(int argc, char **argv)
 {
 	std::vector<double> bStates(BatteryInitialStates, BatteryInitialStates + sizeof(BatteryInitialStates) / sizeof(double) );
+	std::vector<double> bAgingMults(BatteryAgingMultipliers, BatteryAgingMultipliers + sizeof(BatteryAgingMultipliers) / sizeof(double) );
 	ConsoleOnSaveEventHandler saveEH;
 	bSystem.parseParams(argc, argv);
-	bSystem.init(NumOfBatteries, bStates, N, DefaultIapp);
+	bSystem.init(NumOfBatteries, bStates, bAgingMults, N, DefaultIapp);
 	bSystem.addOnSaveEH(&saveEH);
 	SetCyclerActivity();
 
 	int steps = 0;
 	RealTimeDiff RTD;
-	
+
 	while(bSystem.step())
 	{
 		steps++;
@@ -37,10 +38,10 @@ int main(int argc, char **argv)
 			fclose(fout);
 			sol.computeVoltage(Iapp);
 		}
-*/		
+*/
 	}
-	
-	
+
+
 	printf("\n\rcomputational time: %d secs\n", RTD.diff());
 	printf("Simulation ended in %lf\r", bSystem._t);
 }
