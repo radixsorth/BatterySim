@@ -84,7 +84,7 @@ double Solution::U(int i, bool debug) const
 		else
 		{
 			double xs[] = {0.0, 0.09, 0.11, 0.32, 0.35, 0.58, 0.80, 0.95, 1.0};
-			double ys[] = {5.0, 3.75, 3.45, 3.45, 3.41, 3.41, 3.40, 3.40, 3.35};
+			double ys[] = {5.0, 3.75, 3.45-0.041, 3.45-0.046, 3.41-0.027, 3.41-0.027, 3.40-0.027, 3.40-0.027, 3.35};
 
 			int n = sizeof(xs)/sizeof(double);
 			return partLinearFunc(xs, ys, n, theta);

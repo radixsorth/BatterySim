@@ -49,7 +49,7 @@ const double delta3 = 7.5 / F;
 const double csmax3=30555.0;
 const double K3 = delta3 / (csmax3 * 15.8 );
 const double csurf3_factor= 0.95*2.62/2.78; //0.8551;
-const double diff_solid3 = 3e-15; //[m^2/s]	Diffusivity in solid
+const double diff_solid3 = 6e-15; //[m^2/s]	Diffusivity in solid
 
 // Separator (2)
 const double brugg2 = 1.5;      	       		// [1]        Brugg coefficient
@@ -177,7 +177,7 @@ inline SimParts SimPart(int i){
 
 // ----------------------- parallel cells --------------------
 const int NumOfBatteries = 2; //Number of batteries to simulate
-const double BatteryInitialStates[] = {0.8, 1.0};
+const double BatteryInitialStates[] = {1.0, 0.8};
 const double BatteryAgingMultipliers[] = {1.0, 1.0};
 
 // ----------------------- cycling methodology -----------------------
