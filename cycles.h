@@ -317,7 +317,7 @@ class FileCyclerWithCharging: public OnTimeEventHandler
 	int _cycNum;
 	double _lastTime;
 public:
-	FileCyclerWithCharging(double chargingCurrent, double chargingVoltage):_cc(chargingCurrent, chargingVoltage),_cycNum(0),_lastTime(-1.0){_act = &_cc;}
+	FileCyclerWithCharging(double chargingCurrent, double chargingVoltage):_cc(chargingCurrent, chargingVoltage),_cycNum(0),_lastTime(-1.0){_act = &_fc;}
 	void init(const char* path){_fc.init(path);}
 	bool initialized() const { return _fc.initialized(); }
 	virtual void onStep(double t)
