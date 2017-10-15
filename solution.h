@@ -273,6 +273,7 @@ struct Solution : DataVector
 	double betaB_int(SimParts ei, int ii) const;
 	double gamma() const;
 	double delta(SimParts ei, int ii) const;
+	double delta(SimParts ei, int ii, double iapp) const;
 	int equation(Vector &J, Vector &j, Vector &eta, SimParts ei, bool init_step, double Vlada_damping, double iIapp) const;
 	double aei(int i, SimParts ei) const;
 	double bei(int i, SimParts ei) const;

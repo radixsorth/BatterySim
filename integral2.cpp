@@ -58,6 +58,33 @@ double Solution::delta(SimParts ei, int ii) const
 	return reg;
 }
 
+double Solution::delta(SimParts ei, int ii, double iapp) const
+{
+	int i = IinEi(ei, ii);
+	const double reg = 0.1;
+	double cex = c_el(i);
+
+	if (ei == 1) {
+		double csurfx = csR1[ii];
+		double coeff = 0;
+		if (iapp < 0)
+			coeff = sqrt(csmax1 - csurfx) * sqrt(std::max(csurfx, reg*csmax1));
+		else
+			coeff = sqrt(std::max(csmax1 - csurfx, reg*csmax1)) * sqrt(csurfx);
+		return K1 * coeff * sqrt(cex);	// pouzivame exp - exp, takze tu neni krat 2 jako u sinh verze
+	}
+	if (ei == 3) {
+		double csurfx = csR3[ii];
+		double coeff = 0;
+		if (iapp > 0)
+			coeff = sqrt(csmax3 - csurfx) * sqrt(std::max(csurfx, reg*csmax3));
+		else
+			coeff = sqrt(std::max(csmax3 - csurfx, reg*csmax3)) * sqrt(csurfx);
+		return K3 * coeff * sqrt(cex);	// pouzivame exp - exp, takze tu neni krat 2 jako u sinh verze
+	}
+	return 0;
+}
+
 double epsilon(int ei, double iIapp)
 {
 	if (ei==1) return iIapp/a1/F;
@@ -178,8 +205,9 @@ again:
 			expz_a = exp(  alpha_a*gamma()*expzarg );
 			expz_c = exp( -alpha_c*gamma()*expzarg );
 			if (V>=20) if (ei==E3) printf("expzarg(%d)=%e parts: %e %e %e : %e %e : j %e\n",ii,expzarg, inner_int[ii], cache_int[ii], - (j[ii]*F*RFilm3(ii) - j[0]*F*RFilm3(0)), -j[ii]*F*RFilm3(ii), j[0]*F*RFilm3(0), j[ii]);
-			arg1[ii]=delta(ei,ii)*expz_a;
-			arg2[ii]=(delta(ei,ii) + ((ei==E3 && simulate_aging && iIapp>0) ? AgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
+			double deltaI = iappBasedDelta ? delta(ei, ii, iIapp) : delta(ei, ii);
+			arg1[ii] = deltaI*expz_a;
+			arg2[ii] = (deltaI + ((ei==E3 && simulate_aging && iIapp>0) ? AgingMultiplier * ios * exp( -alpha_c*gamma()*( U(i) - URefS ) )  : 0) )*expz_c; // BE CAREFUL, THIS IS IMPORTANT: eta_s !=eta_3
 		}
 		if (V>=20) j.print("j");
 		if (V>=20) arg1.print("arg1: delta*expz_a");

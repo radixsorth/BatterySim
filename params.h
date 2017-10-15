@@ -74,6 +74,7 @@ const double rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const double rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 // Butler-Volmer general coefficients
+const bool iappBasedDelta = false; //Whether butler-volmer coefficient should change based on the iapp direction
 const double alpha_a =0.5;
 const double alpha_c =0.5;
 //const double alpha_a =0.3;
