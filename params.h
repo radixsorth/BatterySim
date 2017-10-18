@@ -49,7 +49,7 @@ const double delta3 = 7.5 / F;
 const double csmax3=30555.0;
 const double K3 = delta3 / (csmax3 * 15.8 );
 const double csurf3_factor= 0.95*2.62/2.78; //0.8551;
-const double diff_solid3 = 6e-15; //[m^2/s]	Diffusivity in solid
+const double diff_solid3 = 10*3e-15;			 //[m^2/s]	Diffusivity in solid (orig. value from literature is 3e-15)
 
 // Separator (2)
 const double brugg2 = 1.5;      	       		// [1]        Brugg coefficient
@@ -74,7 +74,7 @@ const double rho_neg_temp = 1347.33;		// [kg m^-3]		density
 const double rho_sep_temp = 1008.98;		// [kg m^-3]		density
 
 // Butler-Volmer general coefficients
-const bool iappBasedDelta = false; //Whether butler-volmer coefficient should change based on the iapp direction
+const bool iappBasedDelta = true; //Whether butler-volmer coefficient should change based on the iapp direction
 const double alpha_a =0.5;
 const double alpha_c =0.5;
 //const double alpha_a =0.3;
@@ -84,12 +84,12 @@ const double alpha_c =0.5;
 const bool simulate_aging = true;
 const double initPFilm = 1e-9; //[m] initial film size of the byproduct
 const double PFilMax = 17.2e-2; // [m] maximum initial film size for totally aged battery
-const double lithiumDecreaseCoef = 0.04; //Initial lithium = normalInitial * (1- (lithiumDecreaseSpeed * (1-SOH))
+const double lithiumDecreaseCoef = 0.04; //Initial lithium = normalInitial * (1- (lithiumDecreaseCoef * (1-SOH))
 const double rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
 const double Mp = 7.3e4;     //[mol/kg]
 const double ios = 1.5e-6/F;   //[A/m^2]	// RF modif:: bacha na to, Ramadass ma tok vcetne F!!!
 const double RSei = 0.01;	 //[Ohm*m^2] initial resistance of the film
-const double Kp = 1;		 //[S/m] conductivity of the byproduct
+const double Kp = 5.0;		 //[S/m] conductivity of the byproduct
 const double URefS = 0.4;    //[V] reference voltage for the byproduct reaction
 
 // Initial concentration profiles
@@ -123,7 +123,7 @@ inline double tau(SimParts ei)		// [-]        dimensionless tortuosity factor
 // ----------------------- algorithm parameters -----------------------
 
 const int N=100; 		//Number of elements to divide area in
-const int N_solid = 50; //Number of elements for each N element (for simulation of solid diffusion)
+const int N_solid = 200; //Number of elements for each N element (for simulation of solid diffusion)
 const int iB = (int)(xB/L * (N-1.0) + 1.0); //Index of element where separator starts (position xB)
 const int iC = (int)(xC/L * (N-1.0) + 1.0); //Index of element where negative electrode starts (position xC);
 const double hNorm = L/(N-1.0);
@@ -147,9 +147,9 @@ const double Vlada_damping_default = 1.0;//0.005;		// iteration damping 1 ... fu
 const double Vlada_damping_default = 1e-2;			// iteration damping 1 ... full iteration 0... no progress
 #endif
 
-const double time_delta = 1e-3; //dt in simulation
-const int DiffStepsToPotential_default = 10;//(int)1e3; //How many diffusion steps should be done for one potential one
-const int DiffStepsToUpdateIappSplitting_default = 1000;//(int)1e3; //How many diffusion steps should be done for one potential one
+const double time_delta = 1e-2; //dt in simulation
+const int DiffStepsToPotential_default = 1;//(int)1e3; //How many diffusion steps should be done for one potential one
+const int DiffStepsToUpdateIappSplitting_default = 100;//(int)1e3; //How many diffusion steps should be done for one potential one
 const int verboseLevel = 0;
 
 
@@ -177,9 +177,10 @@ inline SimParts SimPart(int i){
 #define DefaultCycleFile "cycle.txt"
 
 // ----------------------- parallel cells --------------------
-const int NumOfBatteries = 2; //Number of batteries to simulate
+
+const int NumOfBatteries = 1; //Number of batteries to simulate
 const double BatteryInitialStates[] = {1.0, 0.8};
-const double BatteryAgingMultipliers[] = {1.0, 1.0};
+const double BatteryAgingMultipliers[] = {4.0, 4.0};
 
 // ----------------------- cycling methodology -----------------------
 
@@ -188,10 +189,10 @@ const double C = 2.5;
 const double current_collector_area = 0.18;
 const double AhPerMol = 26.8; //[Ah/mol]
 
-const int CycleType = 2; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
-const double FileCycleCurrentMultiplier = -0.5*NumOfBatteries/current_collector_area; // The cycle was measured for 2 cells -> multiplier is 0.5*NumOfBatteries (=1 for 2 cells)
-const double FileCycleLengthMultiplier = 1.0; //1.75;
-const double DefaultIapp = -50; //[A/m^2] If cycle is not used Iapp will be this value
+const int CycleType = 3; // 0 - no cycle, 1 - simple cycle, 2 - use file "cycle.txt" 3 - Pavel's validation cycle
+const double FileCycleCurrentMultiplier = -1.75*0.5*NumOfBatteries/current_collector_area; // The cycle was measured for 2 cells -> multiplier is 0.5*NumOfBatteries (=1 for 2 cells)
+const double FileCycleLengthMultiplier = 1.0;
+const double DefaultIapp = -C/current_collector_area*NumOfBatteries; //[A/m^2] If cycle is not used Iapp will be this value
 const double ChargingVoltage = 3.6; // [V] limit voltage to end CC charging, or at which do CV charging
 const double ChargingCurrent = 2*C/current_collector_area * NumOfBatteries; // [A/m^2] Charging current during CC charging
 //double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
