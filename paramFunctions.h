@@ -96,7 +96,7 @@ double Solution::U(int i, bool debug) const
 		double theta = csR3[ii]/csmax3;
 		if (debug) printf("U(%d): theta %e cs %e csmax3 %e\n",i, theta, csR3[ii], csmax3);
 		//return 0.15 - 0.10*theta + 0.00778/theta;   // Dao
-		return 0.15 - 0.10*theta + 0.00778/(theta+1e-2);   // Dao with RF regularization 2017-10-16
+		return 0.15 - 0.10*theta + 0.00778/(theta+theta3_regularization);   // Dao with RF regularization 2017-10-16
 	}
 	return 0;
 }

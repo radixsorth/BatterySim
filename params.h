@@ -49,6 +49,8 @@ const double delta3 = 7.5 / F;
 const double csmax3=30555.0;
 const double K3 = delta3 / (csmax3 * 15.8 );
 const double csurf3_factor= 0.95*2.62/2.78; //0.8551;
+const double theta3_regularization = 0.0;		//		additive term to "theta" in the denominator of the formula for U3
+							//		(WARNING: effectively sets a lower bound for cell voltage => not always desired)
 const double diff_solid3 = 10*3e-15;			 //[m^2/s]	Diffusivity in solid (orig. value from literature is 3e-15)
 
 // Separator (2)
