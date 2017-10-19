@@ -85,13 +85,13 @@ const double alpha_c =0.5;
 //Aging params
 const bool simulate_aging = true;
 const double initPFilm = 1e-9; //[m] initial film size of the byproduct
-const double PFilMax = 17.2e-2; // [m] maximum initial film size for totally aged battery
-const double lithiumDecreaseCoef = 0.04; //Initial lithium = normalInitial * (1- (lithiumDecreaseCoef * (1-SOH))
-const double rho_p = 2.1e3;  //[kg/m^3] density of the byproduct
-const double Mp = 7.3e4;     //[mol/kg]
+const double PFilMax = 1.0501e-6; // [m] maximum initial film size for (theoretically) totally aged battery
+const double lithiumDecreaseCoef = 0.727; //Initial lithium = normalInitial * (1- (lithiumDecreaseCoef * (1-SOH))
+const double rho_p = 1.69e3;  //[kg/m^3] density of the byproduct
+const double Mp = 0.162;     //[kg/mol]
 const double ios = 1.5e-6/F;   //[A/m^2]	// RF modif:: bacha na to, Ramadass ma tok vcetne F!!!
 const double RSei = 0.01;	 //[Ohm*m^2] initial resistance of the film
-const double Kp = 5.0;		 //[S/m] conductivity of the byproduct
+const double Kp = 1.3788e-5; //[S/m] conductivity of the byproduct
 const double URefS = 0.4;    //[V] reference voltage for the byproduct reaction
 
 // Initial concentration profiles
