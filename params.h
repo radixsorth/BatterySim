@@ -85,8 +85,8 @@ const double alpha_c =0.5;
 //Aging params
 const bool simulate_aging = true;
 const double initPFilm = 1e-9; //[m] initial film size of the byproduct
-const double PFilMax = 1.0501e-6; // [m] maximum initial film size for (theoretically) totally aged battery
-const double lithiumDecreaseCoef = 0.727; //Initial lithium = normalInitial * (1- (lithiumDecreaseCoef * (1-SOH))
+const double PFilMax = 4.18e-6; // [m] maximum initial film size for (theoretically) totally aged battery
+const double lithiumDecreaseCoef = 0.724; //Initial lithium = normalInitial * (1- (lithiumDecreaseCoef * (1-SOH))
 const double rho_p = 1.69e3;  //[kg/m^3] density of the byproduct
 const double Mp = 0.162;     //[kg/mol]
 const double ios = 1.5e-6/F;   //[A/m^2]	// RF modif:: bacha na to, Ramadass ma tok vcetne F!!!
@@ -196,7 +196,7 @@ const double FileCycleCurrentMultiplier = -1.75*0.5*NumOfBatteries/current_colle
 const double FileCycleLengthMultiplier = 1.0;
 const double DefaultIapp = -C/current_collector_area*NumOfBatteries; //[A/m^2] If cycle is not used Iapp will be this value
 const double ChargingVoltage = 3.6; // [V] limit voltage to end CC charging, or at which do CV charging
-const double ChargingCurrent = 2*C/current_collector_area * NumOfBatteries; // [A/m^2] Charging current during CC charging
+const double ChargingCurrent = 10*C/current_collector_area * NumOfBatteries; // [A/m^2] Charging current during CC charging
 //double Iapp = 0.25*1e4;				// 0.25 A/cm^2 from https://books.google.cz/books?id=ZDRxBAAAQBAJ&pg=PA182&lpg=PA182&dq=typical+current+density+applied+to+lithium+ion+battery&source=bl&ots=F9hD8GIby4&sig=fBAGWaOc4gJyeeayGGkMVnvEhnk&hl=en&sa=X&ved=0CGQQ6AEwCGoVChMI47TziqSryAIVCwUsCh2TKAcl#v=onepage&q=typical%20current%20density%20applied%20to%20lithium%20ion%20battery&f=false
 
 
