@@ -171,10 +171,12 @@ struct Solution : DataVector
 		phis3.setSizeAndX(Nn, xC, xD); eta3.setSizeAndX(Nn, xC, xD); csR3.setSizeAndX(Nn, xC, xD);
 		PFilm3.setSizeAndX(Nn, xC, xD); js3.setSizeAndX(Nn, xC, xD); int_js3.setSizeAndX(Nn, xC, xD); Qs3.setSizeAndX(Nn, xC, xD);
 
-		double lastSolid = R1s*(N_solid - 1) / (N_solid - 2); cs_aux.setSizeAndX(N_solid, 0, lastSolid);
+		double lastSolid1 = R1s*(N_solid - 1) / (N_solid - 2);
+		double lastSolid3 = R3s*(N_solid - 1) / (N_solid - 2);
+		cs_aux.setSizeAndX(N_solid, 0, lastSolid1);
 		cs1.resize(Np); cs3.resize(Nn);
-		for (unsigned int i = 0; i < cs1.size(); i++) { cs1[i].setSizeAndX(N_solid, 0, lastSolid); cs1[i].fill(csurf1_factor*csmax1); }
-		for (unsigned int i = 0; i < cs3.size(); i++) { cs3[i].setSizeAndX(N_solid, 0, lastSolid); cs3[i].fill(csurf3_factor*csmax3); }
+		for (unsigned int i = 0; i < cs1.size(); i++) { cs1[i].setSizeAndX(N_solid, 0, lastSolid1); cs1[i].fill(csurf1_factor*csmax1); }
+		for (unsigned int i = 0; i < cs3.size(); i++) { cs3[i].setSizeAndX(N_solid, 0, lastSolid3); cs3[i].fill(csurf3_factor*csmax3); }
 
 		//Temperature
 		ocpv.resize(N);
