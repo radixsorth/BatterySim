@@ -75,11 +75,11 @@ inline int CopyFile(const char *from, const char *to)
 	ssize_t nread;
 
 	fd_from = fopen(from, "r");
-	if (fd_from < 0)
+	if (fd_from == NULL)
 		return -1;
 
 	fd_to = fopen(to, "w");
-	if (fd_to < 0)
+	if (fd_to == NULL)
 		goto out_error;
 
 	while ((nread = fread(buf, 1, sizeof(buf), fd_from)))
