@@ -27,18 +27,16 @@ int main(int argc, char **argv)
 		if (steps % 1000 == 0) printf("Simulation time: %lf, voltage: %lf\n", bSystem._t, bSystem.voltage());
 //		if (sol.t > 10000) break;
 
-/*
-		// export iapp
+		// export iapp vs voltage curve
 		if (steps % 100 == 0)
 		{
 			char txt[200];
-			sprintf(txt, "res/iapp_vs_voltage_step_%08d.txt",steps);
-			FILE*fout = fopen(txt,"wt");
-			for (double iapp=-200.0;iapp<=200;iapp+=1.0) fprintf(fout,"%e\t%e\n",iapp,sol.computeVoltage(iapp));
+			sprintf(txt, "res/iapp_vs_voltage_step_%08d.txt", steps);
+			FILE *fout = fopen(txt, "wt");
+			for (double iapp = -1000.0; iapp <= 1000.0; iapp += 2.0)
+				fprintf(fout, "%e\t%e\n", iapp, bSystem.mainBattery().computeVoltage(iapp));
 			fclose(fout);
-			sol.computeVoltage(Iapp);
 		}
-*/
 	}
 
 
