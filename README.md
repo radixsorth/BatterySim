@@ -66,13 +66,13 @@ Each electrode consists of porous material modelled as a bed of small spherical 
 
 **1. Li⁺ diffusion in the electrolyte (macroscale)**
 
-$$\varepsilon_k \frac{\partial c_{e,k}}{\partial t} = \frac{\partial}{\partial x}\!\left(D_e \tau_k \frac{\partial c_{e,k}}{\partial x}\right) + (1-t_+^0)\,a_k\,j_k$$
+$$\varepsilon_k \frac{\partial c_{e,k}}{\partial t} = \frac{\partial}{\partial x}\left(D_e \tau_k \frac{\partial c_{e,k}}{\partial x}\right) + (1-t_+^0)\,a_k\,j_k$$
 
 where *c*_{e,k} [mol m⁻³] is the Li⁺ concentration, *ε*_k is the electrode porosity, *D*_e the diffusion coefficient, *τ*_k = *ε*_k^{brugg} the Bruggeman tortuosity factor, *t*₊⁰ the transference number, *a*_k the specific internal surface area, and *j*_k the intercalation flux from the electrode particles into the electrolyte.
 
 **2. Li diffusion inside electrode particles (microscale)**
 
-$$\frac{\partial c_{s,k}}{\partial t} = \frac{D_s}{r^2}\frac{\partial}{\partial r}\!\left(r^2 \frac{\partial c_{s,k}}{\partial r}\right)$$
+$$\frac{\partial c_{s,k}}{\partial t} = \frac{D_s}{r^2}\frac{\partial}{\partial r}\left(r^2 \frac{\partial c_{s,k}}{\partial r}\right)$$
 
 solved in spherical coordinates *r* ∈ [0, *R*_{s,k}] for each spatial node *x*_i ∈ Ω_k, *k* ∈ {1, 3}.
 
@@ -86,7 +86,7 @@ $$\left(\kappa_k^{\text{eff}}\,\phi_{e,k}'\right)' = -a_k F j_k + \frac{2RT}{F}(
 
 **5. Butler–Volmer electrochemical kinetics**:
 
-$$j_k = \delta_k\!\left[\exp\!\left(\frac{\alpha_a F}{RT}\eta_k\right) - \exp\!\left(-\frac{\alpha_c F}{RT}\eta_k\right)\right]$$
+$$j_k = \delta_k\left[\exp\left(\frac{\alpha_a F}{RT}\eta_k\right) - \exp\left(-\frac{\alpha_c F}{RT}\eta_k\right)\right]$$
 
 where *η*_k = *φ*_{s,k} − *φ*_{e,k} − *U*_k − *j*_k *F R*_{f,k} is the intercalation overpotential (including SEI film resistance during aging).
 
@@ -101,7 +101,7 @@ The SEI film grows by the parasitic reduction of ethylene carbonate at the anode
 
 $$\frac{\partial \delta_{f,3}}{\partial t} = -\frac{j_{\text{para},3} M_f}{\rho_f}$$
 
-$$j_{\text{para},3} = -j_{\text{para},3}^0 \exp\!\left(-\frac{\alpha_c F}{RT}\eta_{s,3}\right), \quad I_{\text{app}} > 0$$
+$$j_{\text{para},3} = -j_{\text{para},3}^0 \exp\left(-\frac{\alpha_c F}{RT}\eta_{s,3}\right), \quad I_{\text{app}} > 0$$
 
 The growing film increases the SEI resistance *R*_{f,3} = *R*_{f,3,ini} + *δ*_{f,3} / *κ*_f, directly reducing intercalation capacity and raising the electrode overpotential.
 
@@ -356,7 +356,7 @@ $$V_i \approx R_i I_i + E_i,$$
 
 where *R*_i is the local differential resistance and *E*_i is the OCV-like intercept, both computed from two nearby voltage evaluations. Given the constraint that all cells share the same terminal voltage and their currents sum to *I*_total, the individual currents are
 
-$$I_i = \frac{1}{R_i}\!\left(\frac{\sum_k E_k/R_k + I}{\sum_k 1/R_k} - E_i\right)$$
+$$I_i = \frac{1}{R_i}\left(\frac{\sum_k E_k/R_k + I}{\sum_k 1/R_k} - E_i\right)$$
 
 This correctly captures the redistribution of current toward healthier (lower-impedance) cells as the pack ages non-uniformly, and can reveal potential overload situations in mixed-SOH packs.
 
