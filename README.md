@@ -379,13 +379,18 @@ To simulate a pack, set `NumOfBatteries` to the desired count and populate `Batt
 
 ## Authors
 
-- **Michal Beneš** — Czech Technical University in Prague, Faculty of Nuclear Sciences and Physical Engineering
-- **Radek Fučík** — Czech Technical University in Prague
-- **Vladimír Havlena** — Czech Technical University in Prague, Faculty of Electrical Engineering
-- **Vladimír Klement** — Czech Technical University in Prague
-- **Miroslav Kolář** — Czech Technical University in Prague
-- **Ondřej Polívka** — Czech Technical University in Prague
-- **Jakub Solovský** — Czech Technical University in Prague
-- **Pavel Strachota** — Czech Technical University in Prague *(corresponding author)*
+- **Pavel Strachota** ${}^1$
+- **Radek Fučík** ${}^1$
+- **Vladimír Klement** ${}^1$
+- **Michal Beneš** ${}^1$
+- **Vladimír Havlena** ${}^2$
+- **Ondřej Polívka** ${}^1$
+- **Miroslav Kolář** ${}^1$
+- **Jakub Solovský** ${}^1$
+
+## Institutions:
+
+1. Czech Technical University in Prague, Faculty of Nuclear Sciences and Physical Engineering
+2. Czech Technical University in Prague, Faculty of Electrical Engineering
 
 This work was supported by the Technology Agency of the Czech Republic, project No. TA04021244: *Dynamic Lithium-ion battery management for hybrid electric vehicles*, and by the Grant Agency of CTU in Prague, grant No. SGS26/161/OHK4/3T/14.
